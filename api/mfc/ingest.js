@@ -53,34 +53,51 @@ console.log("CHANNELS ARRAY:", Array.isArray(data?.channels));
     // FORMAT MQTT: 4 CHANNEL SEKALIGUS
     // ==========================================
     if (Array.isArray(data.channels)) {
-      const timestamp = data.timestamp;
+const timestamp = data.timestamp;
 
-      let measuredAt;
+let measuredAt;
 
-      if (timestamp !== undefined && timestamp !== null) {
-        const ts = Number(timestamp);
+if (timestamp !== undefined && timestamp !== null) {
+  let date;
 
-        // Unix timestamp seconds atau milliseconds
-        const date = new Date(
-          ts < 1000000000000 ? ts * 1000 : ts
-        );
+  // Timestamp berupa angka Unix
+  if (typeof timestamp === "number" || !isNaN(Number(timestamp))) {
+    const ts = Number(timestamp);
 
-        if (isNaN(date.getTime())) {
-          return res.status(400).json({
-            success: false,
-            message: "Invalid timestamp",
-          });
-        }
+    date = new Date(
+      ts < 1000000000000 ? ts * 1000 : ts
+    );
+  } else {
+    // Timestamp berupa ISO datetime
+    let timeString = String(timestamp);
 
-        measuredAt = date.toISOString()
-          .slice(0, 19)
-          .replace("T", " ");
-      } else {
-        measuredAt = new Date()
-          .toISOString()
-          .slice(0, 19)
-          .replace("T", " ");
-      }
+    // Jika tidak ada timezone, anggap waktu WIB (UTC+7)
+    if (
+      !timeString.endsWith("Z") &&
+      !/[+-]\d{2}:\d{2}$/.test(timeString)
+    ) {
+      timeString += "+07:00";
+    }
+
+    date = new Date(timeString);
+  }
+
+  if (isNaN(date.getTime())) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid timestamp",
+    });
+  }
+
+  measuredAt = date.toISOString()
+    .slice(0, 19)
+    .replace("T", " ");
+} else {
+  measuredAt = new Date()
+    .toISOString()
+    .slice(0, 19)
+    .replace("T", " ");
+}
 
       const results = [];
 
