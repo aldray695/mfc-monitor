@@ -27,9 +27,15 @@ export default async function handler(req, res) {
     let data = req.body;
 
     // Jika payload berupa string JSON
-    if (typeof data === "string") {
-      data = JSON.parse(data);
-    }
+   if (typeof data === "string") {
+  data = JSON.parse(data);
+}
+
+// DEBUG: melihat bentuk payload yang diterima
+console.log("MQTT PAYLOAD RECEIVED:", JSON.stringify(data));
+console.log("PAYLOAD TYPE:", typeof data);
+console.log("PAYLOAD KEYS:", data ? Object.keys(data) : "null");
+console.log("CHANNELS ARRAY:", Array.isArray(data?.channels));
 
     // Koneksi ke TiDB
     connection = await mysql.createConnection({
