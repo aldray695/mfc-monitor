@@ -48,7 +48,7 @@ console.log("CHANNELS ARRAY:", Array.isArray(data?.channels));
         rejectUnauthorized: true,
       },
     });
-
+await connection.query("SET time_zone = '+07:00'");
     // ==========================================
     // FORMAT MQTT: 4 CHANNEL SEKALIGUS
     // ==========================================
@@ -60,18 +60,18 @@ let measuredAt;
 if (timestamp !== undefined && timestamp !== null) {
   let date;
 
-  // Timestamp berupa angka Unix
-  if (typeof timestamp === "number" || !isNaN(Number(timestamp))) {
+  if (
+    typeof timestamp === "number" ||
+    !isNaN(Number(timestamp))
+  ) {
     const ts = Number(timestamp);
 
     date = new Date(
       ts < 1000000000000 ? ts * 1000 : ts
     );
   } else {
-    // Timestamp berupa ISO datetime
     let timeString = String(timestamp);
 
-    // Jika tidak ada timezone, anggap waktu WIB (UTC+7)
     if (
       !timeString.endsWith("Z") &&
       !/[+-]\d{2}:\d{2}$/.test(timeString)
@@ -89,14 +89,25 @@ if (timestamp !== undefined && timestamp !== null) {
     });
   }
 
-  measuredAt = date.toISOString()
-    .slice(0, 19)
-    .replace("T", " ");
+  const wib = new Date(date.getTime() + 7 * 60 * 60 * 1000);
+
+  measuredAt =
+    `${wib.getUTCFullYear()}-` +
+    `${String(wib.getUTCMonth() + 1).padStart(2, "0")}-` +
+    `${String(wib.getUTCDate()).padStart(2, "0")} ` +
+    `${String(wib.getUTCHours()).padStart(2, "0")}:` +
+    `${String(wib.getUTCMinutes()).padStart(2, "0")}:` +
+    `${String(wib.getUTCSeconds()).padStart(2, "0")}`;
 } else {
-  measuredAt = new Date()
-    .toISOString()
-    .slice(0, 19)
-    .replace("T", " ");
+  const now = new Date(Date.now() + 7 * 60 * 60 * 1000);
+
+  measuredAt =
+    `${now.getUTCFullYear()}-` +
+    `${String(now.getUTCMonth() + 1).padStart(2, "0")}-` +
+    `${String(now.getUTCDate()).padStart(2, "0")} ` +
+    `${String(now.getUTCHours()).padStart(2, "0")}:` +
+    `${String(now.getUTCMinutes()).padStart(2, "0")}:` +
+    `${String(now.getUTCSeconds()).padStart(2, "0")}`;
 }
 
       const results = [];
