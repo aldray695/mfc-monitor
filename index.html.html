@@ -638,22 +638,6 @@
         <section class="page-section" id="page-settings">
 
             <div class="settings-section">
-                                <!-- Konfigurasi Resistor Beban -->
-                <div class="settings-card">
-                    <h3><i class="fas fa-microchip" style="color:var(--unand-gold);"></i> Konfigurasi Resistor Beban (Arus)</h3>
-                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 16px;">
-                        Ubah nilai hambatan (1 - 1000 Ω). Perintah akan dikirim ke ESP32 secara nirkabel.
-                    </p>
-                    
-                    <div class="settings-group">
-                        <label>Nilai Hambatan</label>
-                        <div class="input-group">
-                            <input type="number" id="inputResistor" value="510" min="1" max="1000" />
-                            <span class="input-suffix">Ω (Ohm)</span>
-                        </div>
-                        <button class="btn-primary" onclick="kirimNilaiResistor()"><i class="fas fa-paper-plane"></i> Kirim ke ESP32</button>
-                    </div>
-                </div>
                                 <!-- System Config -->
                 <div class="settings-card">
                     <h3><i class="fas fa-clock" style="color:var(--unand-green);"></i> Konfigurasi Pengukuran</h3>
@@ -818,7 +802,6 @@
         // KONFIGURASI LUAS ELEKTRODA (Untuk Power Density)
         // ============================================================
         const AREA_ELECTRODE_M2 = 0.005; // 50 cm2 = 0.005 m2. Sesuaikan dengan penelitian!
-        let nilaiResistorAktif = 510;
 
         // ============================================================
         // DATA GENERATOR (Simulasi 4 Kanal MFC)
@@ -921,12 +904,8 @@
         }
 
         function getResistor(channel) {
-                   function getResistor(channel) {
-            return nilaiResistorAktif;
-        }
-        function calculateCurrent(voltage, channel) {
-            // I (mA) = V (mV) / R (Ohm)
-            return (voltage / nilaiResistorAktif);
+            // Semua kanal menggunakan resistor 510 Ohm (0.51 kΩ)
+            return 0.51;
         }
 
         function calculateCurrent(voltage, channel) {
@@ -1642,33 +1621,6 @@
         }
 
         function sendCommand(action) {
-                    // Fungsi untuk mengirim nilai resistor ke ESP32
-        function kirimNilaiResistor() {
-            let r = document.getElementById('inputResistor').value;
-            
-            // Validasi input (1 sampai 1000 Ohm)
-            if (r < 1 || r > 1000) {
-                showToast('warning', 'Nilai resistor harus antara 1 sampai 1000 Ohm!');
-                return;
-            }
-
-            if (!mqttClient || !mqttConnected) { 
-                showToast('warning', '⚠️ MQTT belum terhubung'); 
-                return; 
-            }
-            
-            // Buat payload JSON untuk dikirim ke topik command
-            const command = { 
-                action: "set_resistor", 
-                value: parseFloat(r),
-                timestamp: new Date().toISOString() 
-            };
-            
-            mqttClient.publish(MQTT_CONFIG.topics.command, JSON.stringify(command), { qos: 1 });
-            nilaiResistorAktif = parseFloat(r); // Update nilai di web
-            renderChannels(); // Gambar ulang kartu agar angka arus langsung berubah
-            showToast('success', `📤 Perintah ubah resistor (${r} Ω) terkirim ke ESP32!`);
-        }
             if (!mqttClient || !mqttConnected) { showToast('warning', '⚠️ MQTT belum terhubung'); return; }
             const command = { action, timestamp: new Date().toISOString() };
             mqttClient.publish(MQTT_CONFIG.topics.command, JSON.stringify(command), { qos: 1 });
