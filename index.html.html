@@ -464,7 +464,7 @@
                     <div class="stat-icon"><i class="fas fa-clock"></i></div>
                     <div class="stat-info">
                         <span class="stat-label">Total Pengukuran</span>
-                        <span class="stat-value" id="totalMeasurements">0</span>
+                        <span class="stat-value" id="totalMeasurements">144</span>
                         <span class="stat-sub">Jam</span>
                     </div>
                 </div>
@@ -638,8 +638,7 @@
         <section class="page-section" id="page-settings">
 
             <div class="settings-section">
-                
-                <!-- System Config -->
+                                <!-- System Config -->
                 <div class="settings-card">
                     <h3><i class="fas fa-clock" style="color:var(--unand-green);"></i> Konfigurasi Pengukuran</h3>
                     <div class="settings-group">
@@ -658,40 +657,12 @@
                         </div>
                         <button class="btn-primary btn-save" data-setting="sendInterval"><i class="fas fa-save"></i> Simpan</button>
                     </div>
-                                        <div class="settings-group">
-                        <label>Batas Waktu Pengukuran</label>
-                        <div class="input-group">
-                            <input type="number" id="limitDuration" value="0" min="0" />
-                            <span class="input-suffix">Jam</span>
-                        </div>
-                        <button class="btn-primary btn-save" data-setting="duration"><i class="fas fa-save"></i> Simpan</button>
-                    </div>
-                    <p style="font-size: 11px; color: var(--text-muted); margin-top: -8px; margin-bottom: 12px; margin-left: 140px;">
-                        *Isi 0 jika ingin berjalan tanpa batas (selamanya).
-                    </p>
                     <div class="settings-group">
                         <label>Server URL</label>
                         <div class="input-group full">
                             <input type="url" id="serverUrl" value="https://api.mfc-monitor.com/data" />
                         </div>
                         <button class="btn-primary btn-save" data-setting="serverUrl"><i class="fas fa-save"></i> Simpan</button>
-                    </div>
-                </div>
-
-                <!-- TAMBAHAN BARU: Konfigurasi Resistor Beban -->
-                <div class="settings-card">
-                    <h3><i class="fas fa-microchip" style="color:var(--unand-gold);"></i> Konfigurasi Resistor Beban (Arus)</h3>
-                    <p style="font-size: 13px; color: var(--text-secondary); margin-bottom: 16px;">
-                        Ubah nilai hambatan (1 - 1000 Ω). Perintah akan dikirim ke ESP32 secara nirkabel.
-                    </p>
-                    
-                    <div class="settings-group">
-                        <label>Nilai Hambatan</label>
-                        <div class="input-group">
-                            <input type="number" id="inputResistor" value="510" min="1" max="1000" />
-                            <span class="input-suffix">Ω (Ohm)</span>
-                        </div>
-                        <button class="btn-primary" onclick="kirimNilaiResistor()"><i class="fas fa-paper-plane"></i> Kirim ke ESP32</button>
                     </div>
                 </div>
 
@@ -754,10 +725,10 @@
                     </div>
                 </div>
 
-            </div> <!-- INI TAG PENUTUP YANG HILANG SEBELUMNYA -->
         </section>
 
-        
+    </main>
+
     <!-- ============================================================
     TOAST CONTAINER
     ============================================================ -->
@@ -831,7 +802,6 @@
         // KONFIGURASI LUAS ELEKTRODA (Untuk Power Density)
         // ============================================================
         const AREA_ELECTRODE_M2 = 0.005; // 50 cm2 = 0.005 m2. Sesuaikan dengan penelitian!
-        let nilaiResistorAktif = 510;
 
         // ============================================================
         // DATA GENERATOR (Simulasi 4 Kanal MFC)
@@ -905,8 +875,6 @@
             filterTo: null,
             currentPage: 1,
             rowsPerPage: 10,
-            startTime: Date.now(),     // <--- TAMBAHKAN INI (Waktu mulai)
-            limitDuration: 0,          // <--- TAMBAHKAN INI (0 = tanpa batas)
             thresholds: [
                 { channel: 1, min: 150, max: 500 },
                 { channel: 2, min: 150, max: 500 },
@@ -935,12 +903,9 @@
             return `<span class="status-badge ${s.class}">${s.label}</span>`;
         }
 
-                function getResistor(channel) {
-            return nilaiResistorAktif;
-        }
-        function calculateCurrent(voltage, channel) {
-            // I (mA) = V (mV) / R (Ohm)
-            return (voltage / nilaiResistorAktif);
+        function getResistor(channel) {
+            // Semua kanal menggunakan resistor 510 Ohm (0.51 kΩ)
+            return 0.51;
         }
 
         function calculateCurrent(voltage, channel) {
@@ -1095,7 +1060,8 @@
             const avg = Math.round(data.reduce((a, b) => a + b, 0) / data.length);
             const max = Math.max(...data);
             const maxIdx = data.indexOf(max) + 1;
-            
+
+            $('totalMeasurements').textContent = '144';
             $('avgVoltage').textContent = avg;
             $('maxVoltage').textContent = max;
             $('maxVoltage').nextElementSibling.textContent = `mV (CH${maxIdx})`;
@@ -1349,7 +1315,6 @@
                 state.historicalData = generateHistoricalData();
                 state.currentData = generateCurrentData();
                 state.logs = generateLogs();
-            
                 renderAll();
                 showToast('warning', 'Semua data telah direset!');
             }
@@ -1519,7 +1484,6 @@
             $('datetime').textContent = now.toLocaleString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
         }
         setInterval(updateClock, 1000);
-        setInterval(updateTotalTime, 1000); // <--- TAMBAHKAN INI
         updateClock();
         setInterval(() => {
     if (mqttConnected && !isDeviceOffline && (Date.now() - lastDeviceTime > 60000)) {
@@ -1535,21 +1499,6 @@
         isDeviceOffline = true; 
     }
 }, 1000);
-
-            function updateTotalTime() {
-            const now = Date.now();
-            const diffMs = now - state.startTime;
-            let totalHours = Math.floor(diffMs / 3600000);
-
-            // Jika ada batas waktu, jangan tampilkan lebih dari batas
-            if (state.limitDuration > 0 && totalHours > state.limitDuration) {
-                totalHours = state.limitDuration;
-            }
-
-            // Tampilkan ke Dashboard
-            const el = document.getElementById('totalMeasurements');
-            if (el) el.textContent = totalHours;
-        }
 
         function renderAll() {
             renderStats();
@@ -1669,91 +1618,19 @@
                 document.querySelector('.status-text').textContent = 'MQTT Offline';
                 document.querySelector('.status-dot').className = 'status-dot offline';
             });
-     
+        }
+
+        function sendCommand(action) {
+            if (!mqttClient || !mqttConnected) { showToast('warning', '⚠️ MQTT belum terhubung'); return; }
+            const command = { action, timestamp: new Date().toISOString() };
+            mqttClient.publish(MQTT_CONFIG.topics.command, JSON.stringify(command), { qos: 1 });
+        }
+
         // Cek koneksi internet saat halaman dimuat
         window.addEventListener('online', function() {
             showToast('success', '🌐 Internet kembali!');
             if (mqttClient) syncOfflineData();
         });
-
-        // ============================================================
-        // KONFIGURASI & KONEKSI MQTT
-        // ============================================================
-
-        function connectMQTT() {
-            const options = {
-                clientId: MQTT_CONFIG.clientId, username: MQTT_CONFIG.username, password: MQTT_CONFIG.password,
-                clean: true, connectTimeout: 4000, reconnectPeriod: 5000, keepAlive: 60
-            };
-
-            mqttClient = mqtt.connect(MQTT_CONFIG.brokerUrl, options);
-
-            mqttClient.on('connect', () => {
-                console.log('✅ Terhubung ke EMQX Cloud');
-                mqttConnected = true;
-                showToast('success', '📡 Terhubung ke EMQX Cloud!');
-                mqttClient.subscribe(MQTT_CONFIG.topics.data);
-                mqttClient.subscribe(MQTT_CONFIG.topics.status);
-                document.querySelector('.status-text').textContent = 'MQTT Connected';
-                document.querySelector('.status-dot').className = 'status-dot online';
-                
-                // Cek dan kirim data offline jika ada
-                syncOfflineData();
-            });
-
-            mqttClient.on('message', (topic, payload) => {
-                try {
-                    const message = JSON.parse(payload.toString());
-                    if (topic === MQTT_CONFIG.topics.data && message.channels) {
-                        const newData = [];
-                        message.channels.forEach(ch => { newData[ch.channel - 1] = ch.voltage; });
-
-                        if (newData.length === 4 && newData.every(v => v !== undefined)) {
-                            
-                            // JIKA DATA DARI MASA LALU (SINKRONISASI)
-                            if (message.is_sync) {
-                                const timeStr = new Date(message.timestamp).toISOString().replace('T', ' ').slice(0, 16);
-                                state.historicalData.push({ time: timeStr, channels: newData });
-                                state.historicalData.sort((a, b) => new Date(a.time) - new Date(b.time));
-                                if (document.getElementById('page-historical').classList.contains('active')) {
-                                    renderHistoricalChart(); renderTable();
-                                }
-                                return;
-                            }
-
-                            // JIKA DATA REAL-TIME
-                            state.currentData = newData;
-                            renderStats(); renderChannels(); renderMainCharts();
-                            
-                            // Simpan ke LocalStorage sebagai backup
-                            simpanKeLocalStorage(newData);
-                            
-                            lastDeviceTime = Date.now();
-                            if (isDeviceOffline) {
-                                isDeviceOffline = false;
-                                document.querySelector('.status-text').textContent = 'Device Online';
-                                document.querySelector('.status-dot').className = 'status-dot online';
-                                showToast('success', '📡 ESP32 Terhubung Kembali!');
-                            }
-                        }
-                    }
-                } catch (error) { console.error('❌ Error:', error); }
-            });
-
-            mqttClient.on('error', (error) => {
-                console.error('❌ MQTT Error:', error);
-                mqttConnected = false;
-                document.querySelector('.status-text').textContent = 'MQTT Error';
-                document.querySelector('.status-dot').className = 'status-dot offline';
-            });
-
-            mqttClient.on('offline', () => {
-                console.log('📴 MQTT Offline');
-                mqttConnected = false;
-                document.querySelector('.status-text').textContent = 'MQTT Offline';
-                document.querySelector('.status-dot').className = 'status-dot offline';
-            });
-        }
 
         // ============================================================
         // INIT
