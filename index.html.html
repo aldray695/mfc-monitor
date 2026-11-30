@@ -1236,7 +1236,7 @@
                         const voltage = row.channels?.[i];
                         const current = row.currents?.[i];
                         cells.push(
-                            voltage === null || voltage === undefined || !Number.isFinite(Number(voltage)) ? '--' : Number(voltage).toFixed(2),
+                            voltage === null || voltage === undefined || !Number.isFinite(Number(voltage)) ? '--' : Number(voltage).toFixed(6),
                             current === null || current === undefined || !Number.isFinite(Number(current)) ? '--' : Number(current).toFixed(3)
                         );
                     }
@@ -1432,7 +1432,7 @@
             const data = state.currentData;
             grid.innerHTML = '';
             data.forEach((voltage, idx) => {
-                const voltageDisplay = Number.isFinite(Number(voltage)) ? Number(voltage).toFixed(0) : '--';
+                const voltageDisplay = Number.isFinite(Number(voltage)) ? Number(voltage).toFixed(6) : '--';
                 const channel = idx + 1;
                 // Arus dan daya utama berasal dari ESP32 melalui MQTT.
                 // Sebelum ESP32 mengirim field tersebut, tampilkan tanda "--".
@@ -1500,7 +1500,7 @@
         function renderStats() {
             const data = state.currentData;
             const valid = data.filter(v => Number.isFinite(Number(v)));
-            const avg = valid.length ? Math.round(valid.reduce((a, b) => a + Number(b), 0) / valid.length) : '--';
+            const avg = valid.length ? (valid.reduce((a, b) => a + Number(b), 0) / valid.length).toFixed(6) : '--';
             const max = valid.length ? Math.max(...valid.map(Number)) : '--';
             const maxIdx = valid.length ? data.findIndex(v => Number(v) === max) + 1 : '--';
 
@@ -1511,7 +1511,7 @@
                 ? 'Tanpa batas waktu'
                 : 'Jam';
             $('avgVoltage').textContent = avg;
-            $('maxVoltage').textContent = max;
+            $('maxVoltage').textContent = Number.isFinite(Number(max)) ? Number(max).toFixed(6) : max;
             $('maxVoltage').nextElementSibling.textContent = `mV (CH${maxIdx})`;
         }
 
@@ -1543,11 +1543,11 @@
                             backgroundColor: 'rgba(255,255,255,0.95)',
                             titleColor: '#1e293b', bodyColor: '#64748b',
                             borderColor: '#e2e8f0', borderWidth: 1,
-                            callbacks: { label: context => `${Number(context.parsed.y).toFixed(4)} ${unit}` }
+                            callbacks: { label: context => `${Number(context.parsed.y).toFixed(6)} ${unit}` }
                         }
                     },
                     scales: {
-                        y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { color: '#64748b', font: { size: 10 } }, title: { display: true, text: unit } },
+                        y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { color: '#64748b', font: { size: 10 }, callback: value => Number(value).toFixed(6) }, title: { display: true, text: unit } },
                         x: { grid: { display: false }, ticks: { color: '#64748b', font: { size: 9 }, maxTicksLimit: 5 } }
                     },
                     interaction: { intersect: false, mode: 'index' }
@@ -1588,10 +1588,10 @@
                     plugins: {
                         legend: { display: false },
                         tooltip: { backgroundColor: 'rgba(255,255,255,0.95)', titleColor: '#1e293b', bodyColor: '#64748b', borderColor: '#e2e8f0', borderWidth: 1,
-                            callbacks: { label: context => context.parsed.y === null ? 'Tidak ada data' : `${Number(context.parsed.y).toFixed(4)} ${unit}` } }
+                            callbacks: { label: context => context.parsed.y === null ? 'Tidak ada data' : `${Number(context.parsed.y).toFixed(6)} ${unit}` } }
                     },
                     scales: {
-                        y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { color: '#64748b', font: { size: 10 } }, title: { display: true, text: unit } },
+                        y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { color: '#64748b', font: { size: 10 }, callback: value => Number(value).toFixed(6) }, title: { display: true, text: unit } },
                         x: { grid: { display: false }, ticks: { color: '#64748b', font: { size: 9 }, maxTicksLimit: 8 } }
                     }, interaction: { intersect: false, mode: 'index' }
                 });
@@ -1857,7 +1857,8 @@
                         message.channels.forEach(ch => {
                             const idx = Number(ch.channel) - 1;
                             if (idx >= 0 && idx < 4) {
-                                newData[idx] = Number(ch.voltage);
+                                const rawVoltage = ch.voltage_mV ?? ch.voltage;
+                                newData[idx] = rawVoltage === null || rawVoltage === undefined || rawVoltage === '' ? NaN : Number(rawVoltage);
                                 if (ch.current_mA !== undefined) state.currentFromDevice[idx] = Number(ch.current_mA);
                                 if (ch.power_mW !== undefined) state.powerFromDevice[idx] = Number(ch.power_mW);
                                 if (ch.resistance_ohm !== undefined) state.resistorsOhm[idx] = Number(ch.resistance_ohm);
