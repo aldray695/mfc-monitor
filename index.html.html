@@ -685,6 +685,27 @@
                     <button class="btn-primary" id="addThreshold" style="margin-top:12px;"><i class="fas fa-plus"></i> Tambah Konfigurasi</button>
                 </div>
 
+                <!-- Resistor Configuration -->
+                <div class="settings-card">
+                    <h3><i class="fas fa-resistance" style="color:var(--unand-green);"></i> Konfigurasi Resistor (Hambatan)</h3>
+                    <p style="font-size:12px;color:var(--text-secondary);margin-bottom:14px;">Atur nilai resistor untuk setiap kanal. Rentang nilai 1–1000 Ω.</p>
+                    <div class="table-container">
+                        <table class="threshold-table">
+                            <thead><tr><th>Kanal</th><th>Resistor (Ω)</th><th>Toleransi (%)</th></tr></thead>
+                            <tbody>
+                                <tr><td>CH1</td><td><input type="number" id="resistorCH1" min="1" max="1000" step="1" value="510"></td><td rowspan="4" style="vertical-align:middle;"><input type="number" id="resistorTolerance" min="0" max="100" step="0.1" value="5"></td></tr>
+                                <tr><td>CH2</td><td><input type="number" id="resistorCH2" min="1" max="1000" step="1" value="510"></td></tr>
+                                <tr><td>CH3</td><td><input type="number" id="resistorCH3" min="1" max="1000" step="1" value="510"></td></tr>
+                                <tr><td>CH4</td><td><input type="number" id="resistorCH4" min="1" max="1000" step="1" value="510"></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;">
+                        <button class="btn-primary" id="saveResistorConfig"><i class="fas fa-save"></i> Simpan & Kirim ke ESP32</button>
+                        <span id="resistorConfigStatus" style="font-size:12px;color:var(--text-secondary);">Belum ada konfigurasi baru dikirim.</span>
+                    </div>
+                </div>
+
                 <!-- Device Info -->
                 <div class="settings-card">
                     <h3><i class="fas fa-server" style="color:var(--unand-green);"></i> Informasi Perangkat</h3>
@@ -868,6 +889,12 @@
         let state = {
             historicalData: generateHistoricalData(),
             currentData: generateCurrentData(),
+            // Nilai resistor per kanal (Ohm), dapat diubah dari menu Pengaturan
+            resistorsOhm: JSON.parse(localStorage.getItem('mfc_resistors_ohm') || '[510,510,510,510]'),
+            resistorTolerance: Number(localStorage.getItem('mfc_resistor_tolerance') || 5),
+            // Arus dan daya yang diterima dari ESP32 melalui MQTT
+            currentFromDevice: [null, null, null, null],
+            powerFromDevice: [null, null, null, null],
             logs: generateLogs(),
             chartRange: '1h',
             filterChannel: 'all',
@@ -904,13 +931,56 @@
         }
 
         function getResistor(channel) {
-            // Semua kanal menggunakan resistor 510 Ohm (0.51 kΩ)
-            return 0.51;
+            // Nilai dalam Ohm; channel menggunakan nomor 1 sampai 4
+            return Number(state.resistorsOhm[channel - 1] || 510);
         }
 
-        function calculateCurrent(voltage, channel) {
-            const r = getResistor(channel);
-            return (voltage / (r * 1000));
+        function formatResistor(ohm) {
+            return (ohm / 1000).toFixed(3); // Dashboard menampilkan kΩ
+        }
+
+        function loadResistorInputs() {
+            for (let i = 0; i < 4; i++) {
+                const input = $('resistorCH' + (i + 1));
+                if (input) input.value = getResistor(i + 1);
+            }
+            if ($('resistorTolerance')) $('resistorTolerance').value = state.resistorTolerance;
+        }
+
+        function saveAndSendResistorConfig() {
+            const values = [1, 2, 3, 4].map(ch => Number($('resistorCH' + ch).value));
+            const tolerance = Number($('resistorTolerance').value);
+            if (values.some(v => !Number.isFinite(v) || v < 1 || v > 1000) ||
+                !Number.isFinite(tolerance) || tolerance < 0 || tolerance > 100) {
+                showToast('error', 'Resistor harus 1–1000 Ω dan toleransi 0–100%.');
+                return;
+            }
+            state.resistorsOhm = values;
+            state.resistorTolerance = tolerance;
+            localStorage.setItem('mfc_resistors_ohm', JSON.stringify(values));
+            localStorage.setItem('mfc_resistor_tolerance', String(tolerance));
+            renderChannels();
+
+            if (!mqttClient || !mqttConnected) {
+                $('resistorConfigStatus').textContent = 'Tersimpan di browser; MQTT belum terhubung, belum dikirim ke ESP32.';
+                showToast('warning', 'Konfigurasi tersimpan lokal, tetapi MQTT belum terhubung.');
+                return;
+            }
+            const command = {
+                command: 'set_resistance',
+                tolerance_percent: tolerance,
+                channels: values.map((resistance, index) => ({ channel: index + 1, resistance_ohm: resistance })),
+                timestamp: new Date().toISOString()
+            };
+            mqttClient.publish(MQTT_CONFIG.topics.command, JSON.stringify(command), { qos: 1 }, (err) => {
+                if (err) {
+                    $('resistorConfigStatus').textContent = 'Gagal mengirim konfigurasi ke ESP32.';
+                    showToast('error', 'Gagal mengirim konfigurasi resistor.');
+                } else {
+                    $('resistorConfigStatus').textContent = 'Perintah dikirim melalui MQTT; menunggu konfirmasi/data ESP32.';
+                    showToast('success', 'Konfigurasi resistor dikirim ke ESP32.');
+                }
+            });
         }
 
         function getFilteredData() {
@@ -994,12 +1064,14 @@
             grid.innerHTML = '';
             data.forEach((voltage, idx) => {
                 const channel = idx + 1;
-                const current = calculateCurrent(voltage, channel);
-                const resistor = getResistor(channel);
-                
-                // FITUR 1: Perhitungan Daya & Power Density
-                const power_mW = voltage * current / 1000;
-                const powerDensity = power_mW / AREA_ELECTRODE_M2;
+                // Arus dan daya utama berasal dari ESP32 melalui MQTT.
+                // Sebelum ESP32 mengirim field tersebut, tampilkan tanda "--".
+                const current = state.currentFromDevice[idx];
+                const resistorOhm = getResistor(channel);
+                const resistor = formatResistor(resistorOhm);
+                const power_mW = state.powerFromDevice[idx];
+                const powerDensity = (power_mW !== null && power_mW !== undefined)
+                    ? power_mW / AREA_ELECTRODE_M2 : null;
 
                 const card = document.createElement('div');
                 card.className = 'channel-card';
@@ -1016,7 +1088,7 @@
                                 </div>
                                 <div class="value-box">
                                     <span class="label">Arus</span>
-                                    <span class="value">${current.toFixed(3)}</span>
+                                    <span class="value">${current === null || current === undefined ? '--' : Number(current).toFixed(3)}</span>
                                     <span class="unit">mA</span>
                                 </div>
                                 <div class="value-box">
@@ -1026,18 +1098,18 @@
                                 </div>
                                 <div class="value-box">
                                     <span class="label">Daya</span>
-                                    <span class="value">${power_mW.toFixed(3)}</span>
+                                    <span class="value">${power_mW === null || power_mW === undefined ? '--' : Number(power_mW).toFixed(3)}</span>
                                     <span class="unit">mW</span>
                                 </div>
                                 <div class="value-box">
                                     <span class="label">Pwr D.</span>
-                                    <span class="value">${powerDensity.toFixed(0)}</span>
+                                    <span class="value">${powerDensity === null ? '--' : powerDensity.toFixed(0)}</span>
                                     <span class="unit">mW/m²</span>
                                 </div>
                             </div>
                             <div class="channel-footer">
                                 <span>Update: ${new Date().toTimeString().slice(0, 8)}</span>
-                                <button class="btn-detail" onclick="showToast('info', 'Detail CH${channel}: ${voltage} mV, ${current.toFixed(3)} mA')">Detail <i class="fas fa-chevron-right"></i></button>
+                                <button class="btn-detail" onclick="showToast('info', 'Detail CH${channel}: ${voltage} mV, arus ${current === null || current === undefined ? '--' : Number(current).toFixed(3) + ' mA'}')">Detail <i class="fas fa-chevron-right"></i></button>
                             </div>
                         `;
                 grid.appendChild(card);
@@ -1342,6 +1414,10 @@
             showToast('success', `Threshold CH${newChannel} berhasil ditambahkan!`);
         });
 
+        // Simpan konfigurasi resistor dan kirim ke ESP32 melalui MQTT
+        $('saveResistorConfig').addEventListener('click', saveAndSendResistorConfig);
+        loadResistorInputs();
+
         // ============================================================
         // FITUR 2: EKSPOR LAPORAN PDF
         // ============================================================
@@ -1569,7 +1645,15 @@
                     const message = JSON.parse(payload.toString());
                     if (topic === MQTT_CONFIG.topics.data && message.channels) {
                         const newData = [];
-                        message.channels.forEach(ch => { newData[ch.channel - 1] = ch.voltage; });
+                        message.channels.forEach(ch => {
+                            const idx = Number(ch.channel) - 1;
+                            if (idx >= 0 && idx < 4) {
+                                newData[idx] = Number(ch.voltage);
+                                if (ch.current_mA !== undefined) state.currentFromDevice[idx] = Number(ch.current_mA);
+                                if (ch.power_mW !== undefined) state.powerFromDevice[idx] = Number(ch.power_mW);
+                                if (ch.resistance_ohm !== undefined) state.resistorsOhm[idx] = Number(ch.resistance_ohm);
+                            }
+                        });
 
                         if (newData.length === 4 && newData.every(v => v !== undefined)) {
                             
@@ -1586,6 +1670,7 @@
 
                             // JIKA DATA REAL-TIME
                             state.currentData = newData;
+                            localStorage.setItem('mfc_resistors_ohm', JSON.stringify(state.resistorsOhm));
                             renderStats(); renderChannels(); renderMainCharts();
                             
                             // Simpan ke LocalStorage sebagai backup
