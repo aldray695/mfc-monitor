@@ -252,6 +252,8 @@
         .settings-card.danger h3 { color: var(--unand-red); }
         .settings-group { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
         .settings-group label { min-width: 140px; font-size: 14px; color: var(--text-secondary); font-weight: 500; }
+        .duration-unlimited-option { display: inline-flex; align-items: center; gap: 8px; min-width: unset !important; cursor: pointer; }
+        .duration-unlimited-option input { accent-color: var(--unand-green); width: 16px; height: 16px; }
         .input-group { display: flex; align-items: center; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; }
         .input-group input { background: none; border: none; padding: 8px 14px; color: var(--text-primary); font-size: 14px; font-family: inherit; outline: none; min-width: 80px; }
         .input-group input:focus { outline: 2px solid var(--unand-green); }
@@ -463,9 +465,9 @@
                 <div class="stat-card">
                     <div class="stat-icon"><i class="fas fa-clock"></i></div>
                     <div class="stat-info">
-                        <span class="stat-label">Total Pengukuran</span>
+                        <span class="stat-label">Total Waktu Pengukuran</span>
                         <span class="stat-value" id="totalMeasurements">144</span>
-                        <span class="stat-sub">Jam</span>
+                        <span class="stat-sub" id="measurementDurationUnit">Jam</span>
                     </div>
                 </div>
                 <div class="stat-card">
@@ -648,6 +650,19 @@
                             <span class="input-suffix">Jam</span>
                         </div>
                         <button class="btn-primary btn-save" data-setting="interval"><i class="fas fa-save"></i> Simpan</button>
+                    </div>
+                    <div class="settings-group duration-setting-group">
+                        <label for="measurementDurationHours">Durasi Total Pengukuran</label>
+                        <div class="input-group">
+                            <input type="number" id="measurementDurationHours" value="144" min="1" step="1" />
+                            <span class="input-suffix">Jam</span>
+                        </div>
+                        <label class="duration-unlimited-option" for="measurementUnlimited">
+                            <input type="checkbox" id="measurementUnlimited" />
+                            Tanpa batas waktu
+                        </label>
+                        <button class="btn-primary" id="saveMeasurementDuration"><i class="fas fa-save"></i> Simpan Durasi</button>
+                        <span id="measurementDurationStatus" style="font-size:12px;color:var(--text-secondary);">Durasi saat ini: 144 jam.</span>
                     </div>
                     <div class="settings-group">
                         <label>Interval Pengiriman Data</label>
@@ -892,6 +907,12 @@
             // Nilai resistor per kanal (Ohm), dapat diubah dari menu Pengaturan
             resistorsOhm: JSON.parse(localStorage.getItem('mfc_resistors_ohm') || '[510,510,510,510]'),
             resistorTolerance: Number(localStorage.getItem('mfc_resistor_tolerance') || 5),
+            // Durasi total pengukuran. Tidak ada batas maksimum; mode tanpa batas disimpan terpisah.
+            measurementUnlimited: localStorage.getItem('mfc_measurement_unlimited') === 'true',
+            measurementDurationHours: (() => {
+                const saved = Number(localStorage.getItem('mfc_measurement_duration_hours') || 144);
+                return Number.isSafeInteger(saved) && saved >= 1 ? saved : 144;
+            })(),
             // Arus dan daya yang diterima dari ESP32 melalui MQTT
             currentFromDevice: [null, null, null, null],
             powerFromDevice: [null, null, null, null],
@@ -1133,7 +1154,12 @@
             const max = Math.max(...data);
             const maxIdx = data.indexOf(max) + 1;
 
-            $('totalMeasurements').textContent = '144';
+            $('totalMeasurements').textContent = state.measurementUnlimited
+                ? '∞'
+                : state.measurementDurationHours.toLocaleString('id-ID');
+            $('measurementDurationUnit').textContent = state.measurementUnlimited
+                ? 'Tanpa batas waktu'
+                : 'Jam';
             $('avgVoltage').textContent = avg;
             $('maxVoltage').textContent = max;
             $('maxVoltage').nextElementSibling.textContent = `mV (CH${maxIdx})`;
@@ -1354,6 +1380,70 @@
         }
 
         // ============================================================
+        // KONFIGURASI DURASI TOTAL PENGUKURAN
+        // ============================================================
+        function loadMeasurementDurationInputs() {
+            $('measurementDurationHours').value = state.measurementDurationHours;
+            $('measurementUnlimited').checked = state.measurementUnlimited;
+            $('measurementDurationHours').disabled = state.measurementUnlimited;
+            $('measurementDurationStatus').textContent = state.measurementUnlimited
+                ? 'Durasi saat ini: tanpa batas waktu.'
+                : `Durasi saat ini: ${state.measurementDurationHours.toLocaleString('id-ID')} jam.`;
+        }
+
+        function saveMeasurementDuration() {
+            const unlimited = $('measurementUnlimited').checked;
+            const hours = Number($('measurementDurationHours').value);
+
+            if (!unlimited && (!Number.isSafeInteger(hours) || hours < 1)) {
+                showToast('error', 'Masukkan durasi minimal 1 jam atau aktifkan Tanpa batas waktu.');
+                $('measurementDurationHours').focus();
+                return;
+            }
+
+            state.measurementUnlimited = unlimited;
+            if (!unlimited) state.measurementDurationHours = hours;
+
+            localStorage.setItem('mfc_measurement_unlimited', String(state.measurementUnlimited));
+            localStorage.setItem('mfc_measurement_duration_hours', String(state.measurementDurationHours));
+            renderStats();
+            loadMeasurementDurationInputs();
+
+            const command = {
+                command: 'set_measurement_duration',
+                unlimited: state.measurementUnlimited,
+                duration_hours: state.measurementUnlimited ? null : state.measurementDurationHours,
+                timestamp: new Date().toISOString()
+            };
+
+            if (!mqttClient || !mqttConnected) {
+                $('measurementDurationStatus').textContent = state.measurementUnlimited
+                    ? 'Tersimpan di browser: tanpa batas waktu. MQTT belum terhubung; ESP32 belum menerima perintah.'
+                    : `Tersimpan di browser: ${state.measurementDurationHours} jam. MQTT belum terhubung; ESP32 belum menerima perintah.`;
+                showToast('warning', 'Durasi tersimpan di browser, tetapi belum dikirim ke ESP32 karena MQTT belum terhubung.');
+                return;
+            }
+
+            mqttClient.publish(MQTT_CONFIG.topics.command, JSON.stringify(command), { qos: 1 }, (err) => {
+                if (err) {
+                    $('measurementDurationStatus').textContent = 'Gagal mengirim durasi ke ESP32.';
+                    showToast('error', 'Gagal mengirim pengaturan durasi pengukuran.');
+                } else {
+                    $('measurementDurationStatus').textContent = state.measurementUnlimited
+                        ? 'Perintah tanpa batas waktu dikirim; menunggu penerapan oleh ESP32.'
+                        : `Perintah durasi ${state.measurementDurationHours} jam dikirim; menunggu penerapan oleh ESP32.`;
+                    showToast('success', 'Pengaturan durasi pengukuran dikirim melalui MQTT.');
+                }
+            });
+        }
+
+        $('measurementUnlimited').addEventListener('change', function () {
+            $('measurementDurationHours').disabled = this.checked;
+        });
+        $('saveMeasurementDuration').addEventListener('click', saveMeasurementDuration);
+        loadMeasurementDurationInputs();
+
+        // ============================================================
         // INTERACTION & LOGIC FUNCTIONS
         // ============================================================
         function saveThreshold(idx) {
@@ -1401,6 +1491,12 @@
                 $('measureInterval').value = 8;
                 $('sendInterval').value = 1;
                 $('serverUrl').value = 'https://api.mfc-monitor.com/data';
+                state.measurementUnlimited = false;
+                state.measurementDurationHours = 144;
+                localStorage.setItem('mfc_measurement_unlimited', 'false');
+                localStorage.setItem('mfc_measurement_duration_hours', '144');
+                loadMeasurementDurationInputs();
+                renderStats();
                 renderThresholds();
                 showToast('warning', 'Factory Reset berhasil!');
             }
