@@ -1095,8 +1095,7 @@
             const avg = Math.round(data.reduce((a, b) => a + b, 0) / data.length);
             const max = Math.max(...data);
             const maxIdx = data.indexOf(max) + 1;
-
-            $('totalMeasurements').textContent = '144';
+            
             $('avgVoltage').textContent = avg;
             $('maxVoltage').textContent = max;
             $('maxVoltage').nextElementSibling.textContent = `mV (CH${maxIdx})`;
@@ -1671,50 +1670,27 @@
                 document.querySelector('.status-dot').className = 'status-dot offline';
             });
         }
-
         function sendCommand(action) {
             if (!mqttClient || !mqttConnected) { showToast('warning', '⚠️ MQTT belum terhubung'); return; }
             const command = { action, timestamp: new Date().toISOString() };
             mqttClient.publish(MQTT_CONFIG.topics.command, JSON.stringify(command), { qos: 1 });
         }
 
-                // Fungsi untuk mengirim nilai resistor ke ESP32
+        // ============================================================
+        // FUNGSI UNTUK MENGIRIM NILAI RESISTOR (DARI PENGATURAN)
+        // ============================================================
         function kirimNilaiResistor() {
-                    // --- FUNGSI UNTUK MENYIMPAN BATAS WAKTU ---
-        document.querySelector('button[data-setting="duration"]').addEventListener('click', function() {
-            let inputVal = document.getElementById('limitDuration').value;
-            let duration = parseInt(inputVal);
-
-            if (isNaN(duration) || duration < 0) {
-                showToast('warning', 'Masukkan angka yang valid (0 atau lebih)!');
-                return;
-            }
-
-            // Simpan ke state
-            state.limitDuration = duration;
-            
-            // Reset waktu mulai dari awal (saat ini)
-            state.startTime = Date.now(); 
-            
-            // Update tampilan saat itu juga
-            updateTotalTime(); 
-
-            showToast('success', `Batas waktu diatur ke: ${duration === 0 ? 'Tanpa Batas' : duration + ' Jam'}`);
-        });
             let r = document.getElementById('inputResistor').value;
             
-            // Validasi input (1 sampai 1000 Ohm)
             if (r < 1 || r > 1000) {
                 showToast('warning', 'Nilai resistor harus antara 1 sampai 1000 Ohm!');
                 return;
             }
-
             if (!mqttClient || !mqttConnected) { 
                 showToast('warning', '⚠️ MQTT belum terhubung'); 
                 return; 
             }
             
-            // Buat payload JSON untuk dikirim ke topik command
             const command = { 
                 action: "set_resistor", 
                 value: parseFloat(r),
@@ -1724,10 +1700,179 @@
             mqttClient.publish(MQTT_CONFIG.topics.command, JSON.stringify(command), { qos: 1 });
             showToast('success', `📤 Perintah ubah resistor (${r} Ω) terkirim ke ESP32!`);
 
-             // --- TAMBAHKAN 2 BARIS INI ---
-            nilaiResistorAktif = parseFloat(r); // Update nilai di web
-            renderChannels(); // Gambar ulang kartu agar angka arus langsung berubah
-            // -----------------------------
+            nilaiResistorAktif = parseFloat(r);
+            renderChannels(); 
+        }
+
+        // ============================================================
+        // FUNGSI UNTUK MENYIMPAN BATAS WAKTU PENGUKURAN
+        // ============================================================
+        document.querySelector('button[data-setting="duration"]').addEventListener('click', function() {
+            let inputVal = document.getElementById('limitDuration').value;
+            let duration = parseInt(inputVal);
+
+            if (isNaN(duration) || duration < 0) {
+                showToast('warning', 'Masukkan angka yang valid (0 atau lebih)!');
+                return;
+            }
+
+            state.limitDuration = duration;
+            state.startTime = Date.now(); 
+            updateTotalTime(); 
+
+            showToast('success', `Batas waktu diatur ke: ${duration === 0 ? 'Tanpa Batas' : duration + ' Jam'}`);
+        });
+
+        // ============================================================
+        // FUNGSI HITUNG TOTAL WAKTU (TIMER)
+        // ============================================================
+        function updateTotalTime() {
+            const now = Date.now();
+            const diffMs = now - state.startTime;
+            let totalHours = Math.floor(diffMs / 3600000);
+
+            if (state.limitDuration > 0 && totalHours > state.limitDuration) {
+                totalHours = state.limitDuration;
+            }
+
+            const el = document.getElementById('totalMeasurements');
+            if (el) el.textContent = totalHours;
+        }
+
+        // ============================================================
+        // FUNGSI RENDER UTAMA
+        // ============================================================
+        function renderAll() {
+            renderStats();
+            renderChannels();
+            renderLogs();
+            renderMainCharts();
+            renderThresholds();
+            if (document.getElementById('page-historical').classList.contains('active')) {
+                renderHistoricalChart();
+                renderTable();
+            }
+        }
+
+        // ============================================================
+        // ALARM DETEKSI ESP32 MATI (OFFLINE)
+        // ============================================================
+        setInterval(() => {
+            if (mqttConnected && !isDeviceOffline && (Date.now() - lastDeviceTime > 60000)) {
+                document.querySelector('.status-text').textContent = 'Device Offline';
+                document.querySelector('.status-dot').className = 'status-dot offline';
+                showToast('error', '❌ ESP32 Terputus! Tidak ada data masuk.');
+                
+                state.logs.unshift({ 
+                    time: new Date().toTimeString().slice(0, 5), 
+                    message: 'Peringatan: Koneksi ke ESP32 terputus.' 
+                });
+                renderLogs();
+                isDeviceOffline = true; 
+            }
+        }, 1000);
+
+        // ============================================================
+        // SIMULASI DATA (JIKA INTERNET/MQTT OFFLINE)
+        // ============================================================
+        setInterval(() => {
+            if (!mqttConnected) {
+                state.currentData = generateCurrentData();
+                if (Math.random() > 0.7) {
+                    const actions = ['Data real-time diperbarui', 'Pembacaan sensor berhasil', 'Kanal ' + (Math.floor(Math.random() * 4) + 1) + ': pembacaan stabil'];
+                    state.logs.unshift({ time: new Date().toTimeString().slice(0, 5), message: actions[Math.floor(Math.random() * actions.length)] });
+                    if (state.logs.length > 50) state.logs.pop();
+                }
+                if (document.getElementById('page-dashboard').classList.contains('active')) {
+                    renderChannels(); renderStats(); renderLogs(); renderMainCharts();
+                }
+            }
+        }, 5000);
+
+        // ============================================================
+        // KONFIGURASI & KONEKSI MQTT (EMQX)
+        // ============================================================
+        const MQTT_CONFIG = {
+            brokerUrl: 'wss://tfb81266.ala.us-east-1.emqxsl.com:8084/mqtt', // <-- GANTI URL JIKA PERLU
+            username: 'mfcproject',                                         // <-- USERNAME EMQX
+            password: 'project1234',                                        // <-- PASSWORD EMQX
+            clientId: `mfc_web_${Math.random().toString(16).substring(2, 10)}`,
+            topics: { data: 'mfc/data', status: 'mfc/status', command: 'mfc/command' }
+        };
+
+        let mqttClient = null;
+        let mqttConnected = false;
+        let lastDeviceTime = Date.now();
+        let isDeviceOffline = false;
+
+        function connectMQTT() {
+            const options = {
+                clientId: MQTT_CONFIG.clientId, username: MQTT_CONFIG.username, password: MQTT_CONFIG.password,
+                clean: true, connectTimeout: 4000, reconnectPeriod: 5000, keepAlive: 60
+            };
+
+            mqttClient = mqtt.connect(MQTT_CONFIG.brokerUrl, options);
+
+            mqttClient.on('connect', () => {
+                console.log('✅ Terhubung ke EMQX Cloud');
+                mqttConnected = true;
+                showToast('success', '📡 Terhubung ke EMQX Cloud!');
+                mqttClient.subscribe(MQTT_CONFIG.topics.data);
+                mqttClient.subscribe(MQTT_CONFIG.topics.status);
+                document.querySelector('.status-text').textContent = 'MQTT Connected';
+                document.querySelector('.status-dot').className = 'status-dot online';
+                
+                syncOfflineData();
+            });
+
+            mqttClient.on('message', (topic, payload) => {
+                try {
+                    const message = JSON.parse(payload.toString());
+                    if (topic === MQTT_CONFIG.topics.data && message.channels) {
+                        const newData = [];
+                        message.channels.forEach(ch => { newData[ch.channel - 1] = ch.voltage; });
+
+                        if (newData.length === 4 && newData.every(v => v !== undefined)) {
+                            
+                            if (message.is_sync) {
+                                const timeStr = new Date(message.timestamp).toISOString().replace('T', ' ').slice(0, 16);
+                                state.historicalData.push({ time: timeStr, channels: newData });
+                                state.historicalData.sort((a, b) => new Date(a.time) - new Date(b.time));
+                                if (document.getElementById('page-historical').classList.contains('active')) {
+                                    renderHistoricalChart(); renderTable();
+                                }
+                                return;
+                            }
+
+                            state.currentData = newData;
+                            renderStats(); renderChannels(); renderMainCharts();
+                            simpanKeLocalStorage(newData);
+                            
+                            lastDeviceTime = Date.now();
+                            if (isDeviceOffline) {
+                                isDeviceOffline = false;
+                                document.querySelector('.status-text').textContent = 'Device Online';
+                                document.querySelector('.status-dot').className = 'status-dot online';
+                                showToast('success', '📡 ESP32 Terhubung Kembali!');
+                            }
+                        }
+                    }
+                } catch (error) { console.error('❌ Error:', error); }
+            });
+
+            mqttClient.on('error', (error) => {
+                console.error('❌ MQTT Error:', error);
+                mqttConnected = false;
+                document.querySelector('.status-text').textContent = 'MQTT Error';
+                document.querySelector('.status-dot').className = 'status-dot offline';
+            });
+
+            mqttClient.on('offline', () => {
+                console.log('📴 MQTT Offline');
+                mqttConnected = false;
+                document.querySelector('.status-text').textContent = 'MQTT Offline';
+                document.querySelector('.status-dot').className = 'status-dot offline';
+            });
         }
 
         // Cek koneksi internet saat halaman dimuat
@@ -1737,13 +1882,12 @@
         });
 
         // ============================================================
-        // INIT
+        // INIT (JALANKAN SAAT HALAMAN DIBUKA)
         // ============================================================
-        
-        // Cek sesi login terlebih dahulu
         cekSesiLogin();
-
         renderAll();
+        setInterval(updateTotalTime, 1000); // Mulai timer jam
+        
         const now = new Date();
         const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 3600000);
         $('filterFrom').value = oneWeekAgo.toISOString().slice(0, 16);
