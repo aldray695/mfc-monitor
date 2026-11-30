@@ -464,7 +464,7 @@
                     <div class="stat-icon"><i class="fas fa-clock"></i></div>
                     <div class="stat-info">
                         <span class="stat-label">Total Pengukuran</span>
-                        <span class="stat-value" id="totalMeasurements">144</span>
+                        <span class="stat-value" id="totalMeasurements">0</span>
                         <span class="stat-sub">Jam</span>
                     </div>
                 </div>
@@ -658,6 +658,17 @@
                         </div>
                         <button class="btn-primary btn-save" data-setting="sendInterval"><i class="fas fa-save"></i> Simpan</button>
                     </div>
+                                        <div class="settings-group">
+                        <label>Batas Waktu Pengukuran</label>
+                        <div class="input-group">
+                            <input type="number" id="limitDuration" value="0" min="0" />
+                            <span class="input-suffix">Jam</span>
+                        </div>
+                        <button class="btn-primary btn-save" data-setting="duration"><i class="fas fa-save"></i> Simpan</button>
+                    </div>
+                    <p style="font-size: 11px; color: var(--text-muted); margin-top: -8px; margin-bottom: 12px; margin-left: 140px;">
+                        *Isi 0 jika ingin berjalan tanpa batas (selamanya).
+                    </p>
                     <div class="settings-group">
                         <label>Server URL</label>
                         <div class="input-group full">
@@ -894,6 +905,8 @@
             filterTo: null,
             currentPage: 1,
             rowsPerPage: 10,
+            startTime: Date.now(),     // <--- TAMBAHKAN INI (Waktu mulai)
+            limitDuration: 0,          // <--- TAMBAHKAN INI (0 = tanpa batas)
             thresholds: [
                 { channel: 1, min: 150, max: 500 },
                 { channel: 2, min: 150, max: 500 },
@@ -1337,6 +1350,7 @@
                 state.historicalData = generateHistoricalData();
                 state.currentData = generateCurrentData();
                 state.logs = generateLogs();
+            
                 renderAll();
                 showToast('warning', 'Semua data telah direset!');
             }
@@ -1506,6 +1520,7 @@
             $('datetime').textContent = now.toLocaleString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
         }
         setInterval(updateClock, 1000);
+        setInterval(updateTotalTime, 1000); // <--- TAMBAHKAN INI
         updateClock();
         setInterval(() => {
     if (mqttConnected && !isDeviceOffline && (Date.now() - lastDeviceTime > 60000)) {
@@ -1521,6 +1536,21 @@
         isDeviceOffline = true; 
     }
 }, 1000);
+
+            function updateTotalTime() {
+            const now = Date.now();
+            const diffMs = now - state.startTime;
+            let totalHours = Math.floor(diffMs / 3600000);
+
+            // Jika ada batas waktu, jangan tampilkan lebih dari batas
+            if (state.limitDuration > 0 && totalHours > state.limitDuration) {
+                totalHours = state.limitDuration;
+            }
+
+            // Tampilkan ke Dashboard
+            const el = document.getElementById('totalMeasurements');
+            if (el) el.textContent = totalHours;
+        }
 
         function renderAll() {
             renderStats();
@@ -1650,6 +1680,27 @@
 
                 // Fungsi untuk mengirim nilai resistor ke ESP32
         function kirimNilaiResistor() {
+                    // --- FUNGSI UNTUK MENYIMPAN BATAS WAKTU ---
+        document.querySelector('button[data-setting="duration"]').addEventListener('click', function() {
+            let inputVal = document.getElementById('limitDuration').value;
+            let duration = parseInt(inputVal);
+
+            if (isNaN(duration) || duration < 0) {
+                showToast('warning', 'Masukkan angka yang valid (0 atau lebih)!');
+                return;
+            }
+
+            // Simpan ke state
+            state.limitDuration = duration;
+            
+            // Reset waktu mulai dari awal (saat ini)
+            state.startTime = Date.now(); 
+            
+            // Update tampilan saat itu juga
+            updateTotalTime(); 
+
+            showToast('success', `Batas waktu diatur ke: ${duration === 0 ? 'Tanpa Batas' : duration + ' Jam'}`);
+        });
             let r = document.getElementById('inputResistor').value;
             
             // Validasi input (1 sampai 1000 Ohm)
