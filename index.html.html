@@ -646,8 +646,8 @@
                     <div class="settings-group">
                         <label>Interval Pengukuran</label>
                         <div class="input-group">
-                            <input type="number" id="measureInterval" value="8" min="1" max="24" />
-                            <span class="input-suffix">Jam</span>
+                            <input type="number" id="measureInterval" value="1" min="1" step="1" />
+                            <span class="input-suffix">Menit</span>
                         </div>
                         <button class="btn-primary btn-save" data-setting="interval"><i class="fas fa-save"></i> Simpan</button>
                     </div>
@@ -667,8 +667,8 @@
                     <div class="settings-group">
                         <label>Interval Pengiriman Data</label>
                         <div class="input-group">
-                            <input type="number" id="sendInterval" value="1" min="1" max="24" />
-                            <span class="input-suffix">Jam</span>
+                            <input type="number" id="sendInterval" value="1" min="1" step="1" />
+                            <span class="input-suffix">Menit</span>
                         </div>
                         <button class="btn-primary btn-save" data-setting="sendInterval"><i class="fas fa-save"></i> Simpan</button>
                     </div>
@@ -1446,6 +1446,43 @@
         // ============================================================
         // INTERACTION & LOGIC FUNCTIONS
         // ============================================================
+        // Interval disimpan dalam menit. Nilai awal pengukuran dan pengiriman = 1 menit.
+        const savedMeasureInterval = Number(localStorage.getItem('mfc_measure_interval_minutes'));
+        const savedSendInterval = Number(localStorage.getItem('mfc_send_interval_minutes'));
+        $('measureInterval').value = Number.isSafeInteger(savedMeasureInterval) && savedMeasureInterval >= 1 ? savedMeasureInterval : 1;
+        $('sendInterval').value = Number.isSafeInteger(savedSendInterval) && savedSendInterval >= 1 ? savedSendInterval : 1;
+
+        function saveMeasurementIntervals() {
+            const measureMinutes = Number($('measureInterval').value);
+            const sendMinutes = Number($('sendInterval').value);
+            if (!Number.isSafeInteger(measureMinutes) || measureMinutes < 1 ||
+                !Number.isSafeInteger(sendMinutes) || sendMinutes < 1) {
+                showToast('error', 'Interval harus berupa bilangan bulat minimal 1 menit.');
+                return;
+            }
+
+            localStorage.setItem('mfc_measure_interval_minutes', String(measureMinutes));
+            localStorage.setItem('mfc_send_interval_minutes', String(sendMinutes));
+
+            const command = {
+                command: 'set_measurement_intervals',
+                measurement_interval_seconds: measureMinutes * 60,
+                data_interval_seconds: sendMinutes * 60,
+                measurement_interval_minutes: measureMinutes,
+                data_interval_minutes: sendMinutes,
+                timestamp: new Date().toISOString()
+            };
+
+            if (!mqttClient || !mqttConnected) {
+                showToast('warning', 'Interval tersimpan di browser. MQTT belum terhubung; ESP32 belum menerima konfigurasi.');
+                return;
+            }
+            mqttClient.publish(MQTT_CONFIG.topics.command, JSON.stringify(command), { qos: 1 }, (err) => {
+                if (err) showToast('error', 'Gagal mengirim interval ke ESP32.');
+                else showToast('success', `Interval pengukuran ${measureMinutes} menit dan pengiriman ${sendMinutes} menit dikirim ke ESP32.`);
+            });
+        }
+
         function saveThreshold(idx) {
             const row = $('thresholdBody').children[idx];
             const inputs = row.querySelectorAll('input');
@@ -1465,8 +1502,10 @@
             btn.addEventListener('click', function() {
                 const setting = this.dataset.setting;
                 let value = "";
-                if (setting === 'interval') value = $('measureInterval').value;
-                if (setting === 'sendInterval') value = $('sendInterval').value;
+                if (setting === 'interval' || setting === 'sendInterval') {
+                    saveMeasurementIntervals();
+                    return;
+                }
                 if (setting === 'serverUrl') value = $('serverUrl').value;
                 showToast('success', `Pengaturan ${setting} berhasil disimpan: ${value}`);
             });
@@ -1488,8 +1527,10 @@
                     { channel: 1, min: 150, max: 500 }, { channel: 2, min: 150, max: 500 },
                     { channel: 3, min: 150, max: 500 }, { channel: 4, min: 150, max: 500 },
                 ];
-                $('measureInterval').value = 8;
+                $('measureInterval').value = 1;
                 $('sendInterval').value = 1;
+                localStorage.setItem('mfc_measure_interval_minutes', '1');
+                localStorage.setItem('mfc_send_interval_minutes', '1');
                 $('serverUrl').value = 'https://api.mfc-monitor.com/data';
                 state.measurementUnlimited = false;
                 state.measurementDurationHours = 144;
@@ -1658,7 +1699,7 @@
         setInterval(updateClock, 1000);
         updateClock();
         setInterval(() => {
-    if (mqttConnected && !isDeviceOffline && (Date.now() - lastDeviceTime > 60000)) {
+    if (mqttConnected && !isDeviceOffline && (Date.now() - lastDeviceTime > 180000)) {
         document.querySelector('.status-text').textContent = 'Device Offline';
         document.querySelector('.status-dot').className = 'status-dot offline';
         showToast('error', '❌ ESP32 Terputus! Tidak ada data masuk.');
