@@ -1670,13 +1670,6 @@
                 document.querySelector('.status-dot').className = 'status-dot offline';
             });
         }
-        function sendCommand(action) {
-            if (!mqttClient || !mqttConnected) { showToast('warning', '⚠️ MQTT belum terhubung'); return; }
-            const command = { action, timestamp: new Date().toISOString() };
-            mqttClient.publish(MQTT_CONFIG.topics.command, JSON.stringify(command), { qos: 1 });
-        }
-
-             function sendCommand(action) {
             if (!mqttClient || !mqttConnected) { showToast('warning', '⚠️ MQTT belum terhubung'); return; }
             const command = { action, timestamp: new Date().toISOString() };
             mqttClient.publish(MQTT_CONFIG.topics.command, JSON.stringify(command), { qos: 1 });
