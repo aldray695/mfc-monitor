@@ -221,6 +221,12 @@
         .filter-group select:focus, .filter-group input:focus { border-color: var(--unand-green); box-shadow: 0 0 0 3px rgba(26, 138, 63, 0.1); }
         .filter-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 
+        .date-time-picker { display:flex; align-items:center; gap:6px; width:100%; min-width:0; }
+        .date-time-picker input[type="date"] { flex:1; min-width:0; }
+        .date-time-picker select { width:76px; min-width:76px; padding-left:8px; padding-right:6px; }
+        .date-time-picker .time-separator { color:var(--text-secondary); font-weight:700; }
+
+
         /* ============================================================
                    BUTTONS
                    ============================================================ */
@@ -582,11 +588,23 @@
                     </div>
                     <div class="filter-group">
                         <label><i class="far fa-calendar-alt"></i> Dari</label>
-                        <input type="datetime-local" id="filterFrom" />
+                        <div class="date-time-picker">
+                            <input type="date" id="filterFromDate" aria-label="Tanggal mulai" />
+                            <select id="filterFromHour" aria-label="Jam mulai"><option value="00">00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option></select>
+                            <span class="time-separator">:</span>
+                            <select id="filterFromMinute" aria-label="Menit mulai"><option value="00">00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option><option value="31">31</option><option value="32">32</option><option value="33">33</option><option value="34">34</option><option value="35">35</option><option value="36">36</option><option value="37">37</option><option value="38">38</option><option value="39">39</option><option value="40">40</option><option value="41">41</option><option value="42">42</option><option value="43">43</option><option value="44">44</option><option value="45">45</option><option value="46">46</option><option value="47">47</option><option value="48">48</option><option value="49">49</option><option value="50">50</option><option value="51">51</option><option value="52">52</option><option value="53">53</option><option value="54">54</option><option value="55">55</option><option value="56">56</option><option value="57">57</option><option value="58">58</option><option value="59">59</option></select>
+                        </div>
+                        <input type="hidden" id="filterFrom" />
                     </div>
                     <div class="filter-group">
                         <label><i class="far fa-calendar-alt"></i> Sampai</label>
-                        <input type="datetime-local" id="filterTo" />
+                        <div class="date-time-picker">
+                            <input type="date" id="filterToDate" aria-label="Tanggal akhir" />
+                            <select id="filterToHour" aria-label="Jam akhir"><option value="00">00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option></select>
+                            <span class="time-separator">:</span>
+                            <select id="filterToMinute" aria-label="Menit akhir"><option value="00">00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option><option value="31">31</option><option value="32">32</option><option value="33">33</option><option value="34">34</option><option value="35">35</option><option value="36">36</option><option value="37">37</option><option value="38">38</option><option value="39">39</option><option value="40">40</option><option value="41">41</option><option value="42">42</option><option value="43">43</option><option value="44">44</option><option value="45">45</option><option value="46">46</option><option value="47">47</option><option value="48">48</option><option value="49">49</option><option value="50">50</option><option value="51">51</option><option value="52">52</option><option value="53">53</option><option value="54">54</option><option value="55">55</option><option value="56">56</option><option value="57">57</option><option value="58">58</option><option value="59">59</option></select>
+                        </div>
+                        <input type="hidden" id="filterTo" />
                     </div>
                     <div class="filter-actions">
                         <button class="btn-primary" id="applyFilter"><i class="fas fa-check"></i> Terapkan</button>
@@ -669,12 +687,18 @@
                     <table id="dataTable">
                         <thead>
                             <tr>
-                                <th>Waktu</th>
-                                <th>CH1 (mV)</th>
-                                <th>CH2 (mV)</th>
-                                <th>CH3 (mV)</th>
-                                <th>CH4 (mV)</th>
-                                <th>Status</th>
+                                <th rowspan="2">Waktu</th>
+                                <th colspan="2">CH1</th>
+                                <th colspan="2">CH2</th>
+                                <th colspan="2">CH3</th>
+                                <th colspan="2">CH4</th>
+                                <th rowspan="2">Status</th>
+                            </tr>
+                            <tr>
+                                <th>Tegangan (mV)</th><th>Arus (mA)</th>
+                                <th>Tegangan (mV)</th><th>Arus (mA)</th>
+                                <th>Tegangan (mV)</th><th>Arus (mA)</th>
+                                <th>Tegangan (mV)</th><th>Arus (mA)</th>
                             </tr>
                         </thead>
                         <tbody id="tableBody"></tbody>
@@ -928,6 +952,23 @@
             return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
         }
 
+        // Waktu historis disimpan sebagai teks Indonesia (dd/mm/yyyy HH:mm:ss).
+        // Gunakan timestamp ISO jika tersedia agar filter tanggal selalu akurat.
+        function getRowTimestamp(row) {
+            if (row?.timestamp) {
+                const isoTime = new Date(row.timestamp).getTime();
+                if (Number.isFinite(isoTime)) return isoTime;
+            }
+            const raw = String(row?.time || '').trim();
+            const match = raw.match(/^(\\d{1,2})[\\/-](\\d{1,2})[\\/-](\\d{4})(?:[ ,T]+(\\d{1,2}):(\\d{2})(?::(\\d{2}))?)?$/);
+            if (match) {
+                const [, day, month, year, hour = '0', minute = '0', second = '0'] = match;
+                return new Date(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute), Number(second)).getTime();
+            }
+            const parsed = new Date(raw).getTime();
+            return Number.isFinite(parsed) ? parsed : NaN;
+        }
+
         function randomVoltage() {
             return Math.round(200 + Math.random() * 300);
         }
@@ -1103,10 +1144,12 @@
 
         function getHistoryWithinConfiguredDuration() {
             const durationMs = getConfiguredDurationMs();
-            if (!Number.isFinite(durationMs) || state.historicalData.length === 0) return state.historicalData;
-            const newest = new Date(state.historicalData[state.historicalData.length - 1].time).getTime();
+            if (state.historicalData.length === 0) return [];
+            const validRows = state.historicalData.filter(row => Number.isFinite(getRowTimestamp(row)));
+            if (!Number.isFinite(durationMs) || validRows.length === 0) return validRows;
+            const newest = Math.max(...validRows.map(getRowTimestamp));
             const cutoff = newest - durationMs;
-            return state.historicalData.filter(row => new Date(row.time).getTime() >= cutoff);
+            return validRows.filter(row => getRowTimestamp(row) >= cutoff);
         }
 
         function persistHistoricalData() {
@@ -1142,27 +1185,28 @@
             // Hindari duplikasi pesan MQTT dengan timestamp yang sama.
             if (last && last.time === row.time) state.historicalData[state.historicalData.length - 1] = row;
             else state.historicalData.push(row);
-            state.historicalData.sort((a, b) => new Date(a.time) - new Date(b.time));
+            state.historicalData.sort((a, b) => getRowTimestamp(a) - getRowTimestamp(b));
             persistHistoricalData();
         }
 
         function getFilteredData() {
             let data = getHistoryWithinConfiguredDuration();
-            if (state.filterChannel !== 'all') {
-                const idx = parseInt(state.filterChannel) - 1;
-                data = data.map(row => ({
-                    time: row.time,
-                    channels: row.channels.map((v, i) => i === idx ? v : null),
-                    currents: (row.currents || [null, null, null, null]).map((v, i) => i === idx ? v : null)
-                }));
-            }
             if (state.filterFrom) {
-                const from = new Date(state.filterFrom);
-                data = data.filter(row => new Date(row.time) >= from);
+                const from = new Date(state.filterFrom).getTime();
+                data = data.filter(row => getRowTimestamp(row) >= from);
             }
             if (state.filterTo) {
-                const to = new Date(state.filterTo);
-                data = data.filter(row => new Date(row.time) <= to);
+                // Input datetime-local hanya sampai menit; sertakan seluruh detik pada menit akhir.
+                const to = new Date(state.filterTo).getTime() + 59999;
+                data = data.filter(row => getRowTimestamp(row) <= to);
+            }
+            if (state.filterChannel !== 'all') {
+                const idx = Number(state.filterChannel) - 1;
+                data = data.map(row => ({
+                    ...row,
+                    channels: (row.channels || []).map((value, i) => i === idx ? value : null),
+                    currents: (row.currents || [null, null, null, null]).map((value, i) => i === idx ? value : null)
+                }));
             }
             return data;
         }
@@ -1171,6 +1215,39 @@
             const start = (state.currentPage - 1) * state.rowsPerPage;
             const end = start + state.rowsPerPage;
             return data.slice(start, end);
+        }
+
+        // Menampilkan data historis dengan kolom tegangan dan arus untuk setiap kanal.
+        function renderTable() {
+            const data = getFilteredData();
+            const totalPages = Math.max(1, Math.ceil(data.length / state.rowsPerPage));
+            if (state.currentPage > totalPages) state.currentPage = totalPages;
+
+            const pageData = getPaginatedData(data);
+            const tbody = $('tableBody');
+            if (!tbody) return;
+
+            if (!pageData.length) {
+                tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--text-secondary);">Belum ada data historis</td></tr>';
+            } else {
+                tbody.innerHTML = pageData.map(row => {
+                    const cells = [row.time || '--'];
+                    for (let i = 0; i < 4; i++) {
+                        const voltage = row.channels?.[i];
+                        const current = row.currents?.[i];
+                        cells.push(
+                            voltage === null || voltage === undefined || !Number.isFinite(Number(voltage)) ? '--' : Number(voltage).toFixed(2),
+                            current === null || current === undefined || !Number.isFinite(Number(current)) ? '--' : Number(current).toFixed(3)
+                        );
+                    }
+                    const status = row.status || 'Tersimpan';
+                    return '<tr>' + cells.map(value => `<td>${value}</td>`).join('') + `<td>${status}</td></tr>`;
+                }).join('');
+            }
+
+            $('pageInfo').textContent = `Halaman ${state.currentPage} dari ${totalPages}`;
+            $('prevPage').disabled = state.currentPage <= 1 || data.length === 0;
+            $('nextPage').disabled = state.currentPage >= totalPages || data.length === 0;
         }
 
         // ============================================================
@@ -1417,23 +1494,30 @@
         $('downloadCSV').addEventListener('click', function() {
             const data = getFilteredData();
             if (!data.length) { showToast('warning', 'Tidak ada data untuk diekspor!'); return; }
-            const header = ['Waktu','CH1 Tegangan (mV)','CH1 Arus (mA)','CH2 Tegangan (mV)','CH2 Arus (mA)','CH3 Tegangan (mV)','CH3 Arus (mA)','CH4 Tegangan (mV)','CH4 Arus (mA)'];
-            const csvRows = [header.join(',')];
+
+            const header = ['Waktu','CH1 Tegangan (mV)','CH1 Arus (mA)','CH2 Tegangan (mV)','CH2 Arus (mA)','CH3 Tegangan (mV)','CH3 Arus (mA)','CH4 Tegangan (mV)','CH4 Arus (mA)','Status'];
+            const escapeCSV = value => `"${String(value ?? '').replace(/"/g, '""')}"`;
+            const csvRows = [header.map(escapeCSV).join(',')];
+
             data.forEach(row => {
-                const values = [row.time];
+                const values = [row.time || ''];
                 for (let i = 0; i < 4; i++) {
                     values.push(row.channels?.[i] ?? '', row.currents?.[i] ?? '');
                 }
-                csvRows.push(values.join(','));
+                values.push(row.status || 'Tersimpan');
+                csvRows.push(values.map(escapeCSV).join(','));
             });
-            const blob = new Blob([csvRows.join('\n')], { type: 'text/csv;charset=utf-8;' });
+
+            const blob = new Blob(['\\uFEFF' + csvRows.join('\\r\\n')], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
             a.download = `mfc_data_historis_${new Date().toISOString().slice(0,10)}.csv`;
+            document.body.appendChild(a);
             a.click();
+            a.remove();
             URL.revokeObjectURL(url);
-            showToast('success', 'CSV berhasil didownload!');
+            showToast('success', 'Data historis berhasil diunduh dalam format CSV!');
         });
 
         // ============================================================
@@ -1441,26 +1525,39 @@
         // ============================================================
 
         $('applyFilter').addEventListener('click', function() {
-            state.filterChannel = $('filterChannel').value;
-            state.filterFrom = $('filterFrom').value;
-            state.filterTo = $('filterTo').value;
+            const channel = $('filterChannel').value;
+            const fromValue = $('filterFrom').value;
+            const toValue = $('filterTo').value;
+
+            if (fromValue && toValue && new Date(fromValue).getTime() > new Date(toValue).getTime()) {
+                showToast('warning', 'Tanggal Dari tidak boleh melewati tanggal Sampai.');
+                return;
+            }
+
+            state.filterChannel = channel || 'all';
+            state.filterFrom = fromValue || null;
+            state.filterTo = toValue || null;
             state.currentPage = 1;
             renderHistoricalCharts();
             renderTable();
-            showToast('info', 'Filter diterapkan!');
+            showToast('success', 'Filter berhasil diterapkan.');
         });
 
         $('resetFilter').addEventListener('click', function() {
             $('filterChannel').value = 'all';
-            $('filterFrom').value = '';
-            $('filterTo').value = '';
+            ['filterFrom', 'filterTo'].forEach(prefix => {
+                $(prefix).value = '';
+                $(prefix + 'Date').value = '';
+                $(prefix + 'Hour').value = '00';
+                $(prefix + 'Minute').value = '00';
+            });
             state.filterChannel = 'all';
             state.filterFrom = null;
             state.filterTo = null;
             state.currentPage = 1;
             renderHistoricalCharts();
             renderTable();
-            showToast('info', 'Filter direset!');
+            showToast('info', 'Filter berhasil direset.');
         });
 
         // ============================================================
@@ -1700,8 +1797,29 @@
         renderAll();
         const now = new Date();
         const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 3600000);
-        $('filterFrom').value = localDateTimeValue(oneWeekAgo);
-        $('filterTo').value = localDateTimeValue(now);
+        // Pemilih tanggal native + dropdown jam/menit 24 jam (tanpa input manual).
+        function setupDateTimePicker(prefix, initialDate) {
+            const dateEl = $(prefix + 'Date');
+            const hourEl = $(prefix + 'Hour');
+            const minuteEl = $(prefix + 'Minute');
+            function syncValue() {
+                $('' + prefix).value = dateEl.value
+                    ? `${dateEl.value}T${hourEl.value}:${minuteEl.value}`
+                    : '';
+            }
+            dateEl.addEventListener('change', syncValue);
+            hourEl.addEventListener('change', syncValue);
+            minuteEl.addEventListener('change', syncValue);
+
+            const d = new Date(initialDate);
+            const localDate = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+            dateEl.value = localDate.toISOString().slice(0, 10);
+            hourEl.selectedIndex = d.getHours();
+            minuteEl.selectedIndex = d.getMinutes();
+            syncValue();
+        }
+        setupDateTimePicker('filterFrom', oneWeekAgo);
+        setupDateTimePicker('filterTo', now);
 
         connectMQTT();
     </script>
