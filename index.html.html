@@ -1297,6 +1297,134 @@
         }
 
         // ============================================================
+        // THRESHOLD CONFIGURATION
+        // ============================================================
+        function renderThresholds() {
+            const tbody = $('thresholdBody');
+            if (!tbody) return;
+            if (!Array.isArray(state.thresholds)) state.thresholds = [];
+            tbody.innerHTML = state.thresholds.map((item, index) => `
+                <tr data-threshold-index="${index}">
+                    <td>CH${Number(item.channel) || index + 1}</td>
+                    <td><input type="number" class="threshold-min" min="0" step="1" value="${Number(item.min) || 0}" aria-label="Batas minimum kanal ${index + 1}"></td>
+                    <td><input type="number" class="threshold-max" min="0" step="1" value="${Number(item.max) || 0}" aria-label="Batas maksimum kanal ${index + 1}"></td>
+                    <td><button type="button" class="btn-download threshold-delete" data-index="${index}">Hapus</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function saveThresholdsFromUI() {
+            const rows = Array.from(document.querySelectorAll('#thresholdBody tr'));
+            const next = [];
+            for (let i = 0; i < rows.length; i++) {
+                const min = Number(rows[i].querySelector('.threshold-min')?.value);
+                const max = Number(rows[i].querySelector('.threshold-max')?.value);
+                if (!Number.isFinite(min) || !Number.isFinite(max) || min < 0 || max <= min) {
+                    showToast('warning', `Periksa threshold CH${i + 1}: nilai maksimum harus lebih besar dari minimum.`);
+                    return false;
+                }
+                next.push({ channel: i + 1, min, max });
+            }
+            state.thresholds = next;
+            localStorage.setItem('mfc_thresholds', JSON.stringify(next));
+            showToast('success', 'Konfigurasi threshold berhasil disimpan.');
+            return true;
+        }
+
+        function setupSettingsControls() {
+            // Muat konfigurasi yang pernah disimpan.
+            try {
+                const saved = JSON.parse(localStorage.getItem('mfc_thresholds') || 'null');
+                if (Array.isArray(saved)) state.thresholds = saved;
+            } catch (e) { console.warn('Konfigurasi threshold lokal tidak valid:', e); }
+
+            if ($('measurementDurationHours')) $('measurementDurationHours').value = state.measurementDurationHours;
+            if ($('measurementUnlimited')) $('measurementUnlimited').checked = state.measurementUnlimited;
+            if ($('measurementDurationStatus')) {
+                $('measurementDurationStatus').textContent = state.measurementUnlimited
+                    ? 'Durasi saat ini: tanpa batas waktu.'
+                    : `Durasi saat ini: ${state.measurementDurationHours} jam.`;
+            }
+            if ($('sendInterval')) $('sendInterval').value = getConfiguredIntervalMinutes();
+            if ($('serverUrl') && localStorage.getItem('mfc_server_url')) $('serverUrl').value = localStorage.getItem('mfc_server_url');
+            if ($('interval')) $('interval').value = getConfiguredIntervalMinutes();
+            loadResistorInputs();
+            renderThresholds();
+
+            $('saveMeasurementDuration')?.addEventListener('click', () => {
+                const unlimited = $('measurementUnlimited').checked;
+                const hours = Number($('measurementDurationHours').value);
+                if (!unlimited && (!Number.isSafeInteger(hours) || hours < 1)) {
+                    showToast('warning', 'Durasi harus berupa bilangan bulat minimal 1 jam.');
+                    return;
+                }
+                state.measurementUnlimited = unlimited;
+                state.measurementDurationHours = unlimited ? state.measurementDurationHours : hours;
+                localStorage.setItem('mfc_measurement_unlimited', String(unlimited));
+                localStorage.setItem('mfc_measurement_duration_hours', String(state.measurementDurationHours));
+                $('measurementDurationStatus').textContent = unlimited
+                    ? 'Durasi saat ini: tanpa batas waktu.'
+                    : `Durasi saat ini: ${hours} jam.`;
+                renderStats();
+                showToast('success', 'Durasi pengukuran berhasil disimpan.');
+            });
+
+            document.querySelectorAll('.btn-save[data-setting]').forEach(button => {
+                button.addEventListener('click', () => {
+                    const setting = button.dataset.setting;
+                    const inputId = setting === 'interval' ? 'sendInterval' : setting;
+                    const input = $(inputId);
+                    if (!input) {
+                        showToast('warning', 'Kolom pengaturan tidak ditemukan.');
+                        return;
+                    }
+                    if (setting === 'interval' || setting === 'sendInterval') {
+                        const value = Number(input.value);
+                        if (!Number.isSafeInteger(value) || value < 1) {
+                            showToast('warning', 'Interval harus berupa bilangan bulat minimal 1 menit.');
+                            return;
+                        }
+                        localStorage.setItem('mfc_measure_interval_minutes', String(value));
+                        if ($('sendInterval')) $('sendInterval').value = value;
+                        if ($('interval')) $('interval').value = value;
+                        showToast('success', `Interval pengiriman disimpan: ${value} menit.`);
+                    } else if (setting === 'serverUrl') {
+                        try {
+                            const parsed = new URL(input.value);
+                            if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('URL tidak valid');
+                            localStorage.setItem('mfc_server_url', parsed.href);
+                            showToast('success', 'Server URL berhasil disimpan di browser.');
+                        } catch (e) {
+                            showToast('warning', 'Masukkan URL server yang valid (http/https).');
+                        }
+                    }
+                });
+            });
+
+            $('addThreshold')?.addEventListener('click', () => {
+                if (state.thresholds.length >= 4) {
+                    showToast('info', 'Konfigurasi threshold untuk 4 kanal sudah tersedia.');
+                    return;
+                }
+                const nextChannel = state.thresholds.length + 1;
+                state.thresholds.push({ channel: nextChannel, min: 150, max: 500 });
+                renderThresholds();
+            });
+
+            $('thresholdBody')?.addEventListener('click', event => {
+                const button = event.target.closest('.threshold-delete');
+                if (!button) return;
+                const index = Number(button.dataset.index);
+                state.thresholds.splice(index, 1);
+                state.thresholds.forEach((item, i) => item.channel = i + 1);
+                renderThresholds();
+            });
+
+            $('thresholdBody')?.addEventListener('change', () => saveThresholdsFromUI());
+            $('saveResistorConfig')?.addEventListener('click', saveAndSendResistorConfig);
+        }
+
+        // ============================================================
         // RENDER FUNCTIONS
         // ============================================================
         function renderChannels() {
@@ -1508,7 +1636,7 @@
                 csvRows.push(values.map(escapeCSV).join(','));
             });
 
-            const blob = new Blob(['\\uFEFF' + csvRows.join('\\r\\n')], { type: 'text/csv;charset=utf-8;' });
+            const blob = new Blob(['\\uFEFF' + csvRows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
@@ -1525,6 +1653,10 @@
         // ============================================================
 
         $('applyFilter').addEventListener('click', function() {
+            ['filterFrom', 'filterTo'].forEach(prefix => {
+                const date = $(prefix + 'Date').value;
+                $(prefix).value = date ? `${date}T${$(prefix + 'Hour').value}:${$(prefix + 'Minute').value}` : '';
+            });
             const channel = $('filterChannel').value;
             const fromValue = $('filterFrom').value;
             const toValue = $('filterTo').value;
@@ -1575,9 +1707,12 @@
         // ============================================================
         function switchPage(page) {
             document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
-            document.getElementById(`page-${page}`).classList.add('active');
+            const targetPage = document.getElementById(`page-${page}`);
+            const targetNav = document.querySelector(`.nav-item[data-page="${page}"]`);
+            if (!targetPage || !targetNav) return;
+            targetPage.classList.add('active');
             document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
-            document.querySelector(`.nav-item[data-page="${page}"]`).classList.add('active');
+            targetNav.classList.add('active');
 
             const titles = { dashboard: 'Dashboard Monitoring', historical: 'Data Historis', settings: 'Pengaturan Sistem' };
             $('pageTitle').textContent = titles[page] || 'MFC Monitor';
@@ -1788,11 +1923,61 @@
         });
 
         // ============================================================
+        // ACTIONS: PDF EXPORT & DATA RESET
+        // ============================================================
+        function resetAllData() {
+            if (!confirm('Hapus seluruh data historis yang tersimpan di browser?')) return;
+            state.historicalData = [];
+            state.currentData = [null, null, null, null];
+            state.currentFromDevice = [null, null, null, null];
+            state.powerFromDevice = [null, null, null, null];
+            state.logs = [];
+            persistHistoricalData();
+            renderAll();
+            showToast('success', 'Data historis dan log pada browser berhasil dihapus.');
+        }
+
+        function factoryReset() {
+            if (!confirm('Factory Reset akan menghapus konfigurasi dan data MFC dari browser. Lanjutkan?')) return;
+            [
+                'mfc_historical_data', 'mfc_offline_data', 'mfc_resistors_ohm',
+                'mfc_resistor_tolerance', 'mfc_measurement_duration_hours',
+                'mfc_measurement_unlimited', 'mfc_measure_interval_minutes',
+                'mfc_thresholds', 'mfc_server_url'
+            ].forEach(key => localStorage.removeItem(key));
+            location.reload();
+        }
+
+        $('downloadPDFBtn')?.addEventListener('click', () => {
+            if (typeof html2pdf !== 'function') {
+                showToast('error', 'Fitur PDF belum termuat. Periksa koneksi internet lalu muat ulang halaman.');
+                return;
+            }
+            const target = $('dashboard-content-to-pdf');
+            const originalPage = document.querySelector('.page-section.active');
+            const activePageId = originalPage?.id;
+            const options = {
+                margin: 8,
+                filename: `laporan_mfc_${new Date().toISOString().slice(0,10)}.pdf`,
+                image: { type: 'jpeg', quality: 0.96 },
+                html2canvas: { scale: 1.5, useCORS: true, logging: false },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+            };
+            html2pdf().set(options).from(target).save()
+                .then(() => showToast('success', 'Laporan PDF berhasil dibuat.'))
+                .catch(error => {
+                    console.error('PDF export error:', error);
+                    showToast('error', 'Gagal membuat PDF. Periksa Console browser.');
+                });
+        });
+
+        // ============================================================
         // INIT
         // ============================================================
         
         // Cek sesi login terlebih dahulu
         cekSesiLogin();
+        setupSettingsControls();
 
         renderAll();
         const now = new Date();
