@@ -902,8 +902,9 @@
         // STATE
         // ============================================================
         let state = {
-            historicalData: generateHistoricalData(),
-            currentData: generateCurrentData(),
+            // Riwayat hanya berisi data aktual yang diterima dari ESP32.
+            historicalData: JSON.parse(localStorage.getItem('mfc_historical_data') || '[]'),
+            currentData: [null, null, null, null],
             // Nilai resistor per kanal (Ohm), dapat diubah dari menu Pengaturan
             resistorsOhm: JSON.parse(localStorage.getItem('mfc_resistors_ohm') || '[510,510,510,510]'),
             resistorTolerance: Number(localStorage.getItem('mfc_resistor_tolerance') || 5),
@@ -1004,8 +1005,62 @@
             });
         }
 
+        // ============================================================
+        // RIWAYAT AKTUAL: interval, durasi, dan penyimpanan
+        // ============================================================
+        function getConfiguredIntervalMinutes() {
+            const n = Number(localStorage.getItem('mfc_measure_interval_minutes') || 1);
+            return Number.isSafeInteger(n) && n >= 1 ? n : 1;
+        }
+
+        function getConfiguredDurationMs() {
+            if (localStorage.getItem('mfc_measurement_unlimited') === 'true') return Infinity;
+            const hours = Number(localStorage.getItem('mfc_measurement_duration_hours') || 144);
+            return Number.isSafeInteger(hours) && hours > 0 ? hours * 3600000 : 144 * 3600000;
+        }
+
+        function getHistoryWithinConfiguredDuration() {
+            const durationMs = getConfiguredDurationMs();
+            if (!Number.isFinite(durationMs) || state.historicalData.length === 0) return state.historicalData;
+            const newest = new Date(state.historicalData[state.historicalData.length - 1].time).getTime();
+            const cutoff = newest - durationMs;
+            return state.historicalData.filter(row => new Date(row.time).getTime() >= cutoff);
+        }
+
+        function persistHistoricalData() {
+            // Jaga ukuran LocalStorage: simpan maksimum 10.000 sampel aktual.
+            if (state.historicalData.length > 10000) {
+                state.historicalData = state.historicalData.slice(-10000);
+            }
+            try {
+                localStorage.setItem('mfc_historical_data', JSON.stringify(state.historicalData));
+            } catch (e) {
+                // Jika kuota browser penuh, pertahankan 5.000 sampel terakhir.
+                state.historicalData = state.historicalData.slice(-5000);
+                try { localStorage.setItem('mfc_historical_data', JSON.stringify(state.historicalData)); }
+                catch (_) { console.warn('Penyimpanan riwayat browser penuh.'); }
+            }
+        }
+
+        function addActualHistoricalSample(channels, timestamp) {
+            const valid = channels.length === 4 && channels.every(v => Number.isFinite(Number(v)));
+            if (!valid) return;
+            const date = timestamp ? new Date(timestamp) : new Date();
+            const safeDate = Number.isNaN(date.getTime()) ? new Date() : date;
+            const row = {
+                time: safeDate.toISOString().replace('T', ' ').slice(0, 19),
+                channels: channels.map(v => Number(v))
+            };
+            const last = state.historicalData[state.historicalData.length - 1];
+            // Hindari duplikasi pesan MQTT dengan timestamp yang sama.
+            if (last && last.time === row.time) state.historicalData[state.historicalData.length - 1] = row;
+            else state.historicalData.push(row);
+            state.historicalData.sort((a, b) => new Date(a.time) - new Date(b.time));
+            persistHistoricalData();
+        }
+
         function getFilteredData() {
-            let data = state.historicalData;
+            let data = getHistoryWithinConfiguredDuration();
             if (state.filterChannel !== 'all') {
                 const idx = parseInt(state.filterChannel) - 1;
                 data = data.map(row => ({
@@ -1084,6 +1139,7 @@
             const data = state.currentData;
             grid.innerHTML = '';
             data.forEach((voltage, idx) => {
+                const voltageDisplay = Number.isFinite(Number(voltage)) ? Number(voltage).toFixed(0) : '--';
                 const channel = idx + 1;
                 // Arus dan daya utama berasal dari ESP32 melalui MQTT.
                 // Sebelum ESP32 mengirim field tersebut, tampilkan tanda "--".
@@ -1099,12 +1155,12 @@
                 card.innerHTML = `
                             <div class="channel-header">
                                 <span class="channel-number">CH${channel}</span>
-                                ${getStatusBadge(voltage)}
+                                ${Number.isFinite(Number(voltage)) ? getStatusBadge(voltage) : '<span class="status-badge">Menunggu data</span>'}
                             </div>
                             <div class="channel-body">
                                 <div class="value-box">
                                     <span class="label">Tegangan</span>
-                                    <span class="value">${voltage}</span>
+                                    <span class="value">${voltageDisplay}</span>
                                     <span class="unit">mV</span>
                                 </div>
                                 <div class="value-box">
@@ -1150,9 +1206,10 @@
 
         function renderStats() {
             const data = state.currentData;
-            const avg = Math.round(data.reduce((a, b) => a + b, 0) / data.length);
-            const max = Math.max(...data);
-            const maxIdx = data.indexOf(max) + 1;
+            const valid = data.filter(v => Number.isFinite(Number(v)));
+            const avg = valid.length ? Math.round(valid.reduce((a, b) => a + Number(b), 0) / valid.length) : '--';
+            const max = valid.length ? Math.max(...valid.map(Number)) : '--';
+            const maxIdx = valid.length ? data.findIndex(v => Number(v) === max) + 1 : '--';
 
             $('totalMeasurements').textContent = state.measurementUnlimited
                 ? '∞'
@@ -1166,9 +1223,9 @@
         }
 
         function renderMainCharts() {
-            const histData = state.historicalData.slice(-18);
-            const histLabels = histData.map(row => row.time.slice(11, 16));
-            const allLabels = [...histLabels, 'Sekarang'];
+            const histData = getHistoryWithinConfiguredDuration().slice(-60);
+            const histLabels = histData.map(row => row.time.slice(5, 16));
+            const allLabels = histLabels;
 
             const chartConfigs = [
                 { id: 'chartCH1', index: 0, color: CHANNEL_COLORS[0] },
@@ -1186,7 +1243,6 @@
                 if (config.index === 3 && charts.ch4) charts.ch4.destroy();
 
                 const values = histData.map(row => row.channels[config.index]);
-                values.push(state.currentData[config.index]);
 
                 const newChart = new Chart(ctx, {
                     type: 'line',
@@ -1246,9 +1302,10 @@
 
             if (isCompareMode) {
                 // FITUR 3: Mode Perbandingan (Data Awal vs Data Akhir)
-                const midIndex = Math.floor(state.historicalData.length / 2);
-                const data1 = state.historicalData.slice(0, midIndex);
-                const data2 = state.historicalData.slice(midIndex);
+                const history = getHistoryWithinConfiguredDuration();
+                const midIndex = Math.floor(history.length / 2);
+                const data1 = history.slice(0, midIndex);
+                const data2 = history.slice(midIndex);
                 
                 labels = data1.map(row => row.time.slice(11, 16)); // Gunakan label data1
 
@@ -1273,7 +1330,7 @@
             } else {
                 // Mode Normal
                 const data = getFilteredData();
-                labels = data.map(row => row.time.slice(11, 16));
+                labels = data.map(row => row.time.slice(5, 16));
                 datasets = CHANNEL_NAMES.map((name, idx) => {
                     const values = data.map(row => row.channels[idx] !== null ? row.channels[idx] : null);
                     return {
@@ -1341,7 +1398,7 @@
 
             paginated.forEach(row => {
                 const tr = document.createElement('tr');
-                let statuses = row.channels.map(v => getStatus(v).label);
+                let statuses = row.channels.map(v => v === null || v === undefined ? 'No data' : getStatus(v).label);
                 let statusColor = statuses.every(s => s === 'Normal') ? 'var(--unand-green)' :
                     statuses.some(s => s === 'Over') ? 'var(--unand-red)' : 'var(--unand-gold)';
                 let statusLabel = statuses.every(s => s === 'Normal') ? 'Normal' :
@@ -1513,8 +1570,9 @@
 
         function resetAllData() {
             if (confirm('Yakin ingin mereset semua data? Tindakan ini tidak dapat dibatalkan!')) {
-                state.historicalData = generateHistoricalData();
-                state.currentData = generateCurrentData();
+                state.historicalData = [];
+                state.currentData = [null, null, null, null];
+                localStorage.removeItem('mfc_historical_data');
                 state.logs = generateLogs();
                 renderAll();
                 showToast('warning', 'Semua data telah direset!');
@@ -1683,10 +1741,8 @@
         $('sidebarOverlay').addEventListener('click', closeSidebar);
 
         $('refreshBtn').addEventListener('click', function() {
-            state.currentData = generateCurrentData();
-            state.logs = generateLogs();
             renderAll();
-            showToast('success', 'Data berhasil diperbarui!');
+            showToast('info', 'Tampilan diperbarui. Data baru menunggu pengiriman ESP32.');
         });
 
         // ============================================================
@@ -1725,20 +1781,14 @@
             }
         }
 
+        // Tidak membuat data tegangan simulasi. Grafik dan tabel hanya diisi
+        // oleh sampel pengukuran aktual dari ESP32 melalui MQTT.
         setInterval(() => {
-            // Simulasi data baru (Hanya jika tidak ada data real dari MQTT)
-            if (!mqttConnected) {
-                state.currentData = generateCurrentData();
-                if (Math.random() > 0.7) {
-                    const actions = ['Data real-time diperbarui', 'Pembacaan sensor berhasil', 'Kanal ' + (Math.floor(Math.random() * 4) + 1) + ': pembacaan stabil'];
-                    state.logs.unshift({ time: new Date().toTimeString().slice(0, 5), message: actions[Math.floor(Math.random() * actions.length)] });
-                    if (state.logs.length > 50) state.logs.pop();
-                }
-                if (document.getElementById('page-dashboard').classList.contains('active')) {
-                    renderChannels(); renderStats(); renderLogs(); renderMainCharts();
-                }
+            if (document.getElementById('page-historical').classList.contains('active')) {
+                renderHistoricalChart();
+                renderTable();
             }
-        }, 5000);
+        }, 30000);
 
         // ============================================================
         // KONFIGURASI & KONEKSI MQTT
@@ -1794,24 +1844,20 @@
 
                         if (newData.length === 4 && newData.every(v => v !== undefined)) {
                             
-                            // JIKA DATA DARI MASA LALU (SINKRONISASI)
-                            if (message.is_sync) {
-                                const timeStr = new Date(message.timestamp).toISOString().replace('T', ' ').slice(0, 16);
-                                state.historicalData.push({ time: timeStr, channels: newData });
-                                state.historicalData.sort((a, b) => new Date(a.time) - new Date(b.time));
-                                if (document.getElementById('page-historical').classList.contains('active')) {
-                                    renderHistoricalChart(); renderTable();
-                                }
-                                return;
-                            }
+                            // Setiap paket ESP32 menjadi satu sampel historis aktual.
+                            // Timestamp dari perangkat dipakai bila tersedia; jika tidak, waktu browser.
+                            const sampleTimestamp = message.timestamp || message.time || Date.now();
+                            addActualHistoricalSample(newData, sampleTimestamp);
 
-                            // JIKA DATA REAL-TIME
+                            // Perbarui nilai terbaru di Dashboard.
                             state.currentData = newData;
                             localStorage.setItem('mfc_resistors_ohm', JSON.stringify(state.resistorsOhm));
                             renderStats(); renderChannels(); renderMainCharts();
-                            
-                            // Simpan ke LocalStorage sebagai backup
-                            simpanKeLocalStorage(newData);
+
+                            if (document.getElementById('page-historical').classList.contains('active')) {
+                                renderHistoricalChart();
+                                renderTable();
+                            }
                               // --- TAMBAHKAN KODE DI BAWAH INI ---
                             lastDeviceTime = Date.now();
                             if (isDeviceOffline) {
