@@ -130,7 +130,9 @@
         .page-title { font-size: 20px; font-weight: 700; color: var(--text-primary); }
         .page-title-sub { font-size: 12px; color: var(--text-muted); font-weight: 400; }
         .topbar-right { display: flex; align-items: center; gap: 12px; }
-        .datetime { color: var(--text-secondary); font-size: 13px; font-weight: 500; padding: 6px 14px; background: var(--bg-primary); border-radius: 8px; border: 1px solid var(--border-color); }
+        .datetime { color: var(--text-secondary); font-size: 12px; font-weight: 600; padding: 8px 12px; background: var(--bg-primary); border-radius: 8px; border: 1px solid var(--border-color); white-space: nowrap; }
+        .datetime strong { color: var(--text-primary); font-weight: 700; }
+        .topbar-right { flex-wrap: wrap; justify-content: flex-end; }
         .btn-refresh { background: var(--bg-primary); border: 1px solid var(--border-color); color: var(--text-primary); width: 38px; height: 38px; border-radius: 50%; cursor: pointer; font-size: 16px; transition: var(--transition); display: flex; align-items: center; justify-content: center; }
         .btn-refresh:hover { background: var(--unand-green-bg); color: var(--unand-green); border-color: var(--unand-green); transform: rotate(180deg); }
 
@@ -445,7 +447,8 @@
                 </div>
             </div>
             <div class="topbar-right">
-                <span class="datetime" id="datetime">Loading...</span>
+                <span class="datetime" id="datetime"><strong>Waktu sekarang:</strong> --:--:--</span>
+                <span class="datetime" id="lastMeasurementTime"><strong>Pengukuran terakhir:</strong> Belum ada data</span>
                 <button class="btn-primary" id="downloadPDFBtn" title="Download Laporan PDF" style="padding: 8px 16px;">
                     <i class="fas fa-file-pdf"></i> PDF
                 </button>
@@ -845,6 +848,28 @@
         const CHANNEL_COLORS = ['#3B82F6', '#10B981', '#8B5CF6', '#F59E0B'];
         const CHANNEL_NAMES = ['CH1', 'CH2', 'CH3', 'CH4'];
 
+        // Format waktu lokal 24 jam: 00:00 sampai 23:59 (tanpa AM/PM).
+        function formatTime24(date, withSeconds = false) {
+            const d = date instanceof Date ? date : new Date(date);
+            return new Intl.DateTimeFormat('id-ID', {
+                hour: '2-digit', minute: '2-digit',
+                ...(withSeconds ? { second: '2-digit' } : {}),
+                hourCycle: 'h23'
+            }).format(d);
+        }
+        function formatDateTime24(date, withSeconds = true) {
+            const d = date instanceof Date ? date : new Date(date);
+            const datePart = new Intl.DateTimeFormat('id-ID', {
+                day: '2-digit', month: '2-digit', year: 'numeric'
+            }).format(d);
+            return `${datePart} ${formatTime24(d, withSeconds)}`;
+        }
+        function localDateTimeValue(date) {
+            const d = date instanceof Date ? date : new Date(date);
+            const pad = n => String(n).padStart(2, '0');
+            return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+        }
+
         function randomVoltage() {
             return Math.round(200 + Math.random() * 300);
         }
@@ -855,7 +880,7 @@
             for (let i = 0; i < 18; i++) {
                 const time = new Date(now.getTime() - (18 - i) * 8 * 3600000);
                 const row = {
-                    time: time.toISOString().replace('T', ' ').slice(0, 16),
+                    time: formatDateTime24(time, false),
                     channels: []
                 };
                 for (let c = 0; c < 4; c++) {
@@ -891,7 +916,7 @@
             for (let i = 0; i < 12; i++) {
                 const time = new Date(now.getTime() - i * 120000);
                 logs.push({
-                    time: time.toTimeString().slice(0, 5),
+                    time: formatTime24(time, false),
                     message: actions[Math.floor(Math.random() * actions.length)]
                 });
             }
@@ -1048,7 +1073,8 @@
             const date = timestamp ? new Date(timestamp) : new Date();
             const safeDate = Number.isNaN(date.getTime()) ? new Date() : date;
             const row = {
-                time: safeDate.toISOString().replace('T', ' ').slice(0, 19),
+                time: formatDateTime24(safeDate, true),
+                timestamp: safeDate.toISOString(),
                 channels: channels.map(v => Number(v))
             };
             const last = state.historicalData[state.historicalData.length - 1];
@@ -1107,7 +1133,7 @@
         // ============================================================
         function simpanKeLocalStorage(data) {
             let offlineData = JSON.parse(localStorage.getItem('mfc_offline_data')) || [];
-            const waktu = new Date().toISOString().replace('T', ' ').slice(0, 16);
+            const waktu = formatDateTime24(new Date(), false);
             offlineData.push({ time: waktu, channels: data });
             if (offlineData.length > 100) offlineData.shift(); // Batasi 100 data
             localStorage.setItem('mfc_offline_data', JSON.stringify(offlineData));
@@ -1185,7 +1211,7 @@
                                 </div>
                             </div>
                             <div class="channel-footer">
-                                <span>Update: ${new Date().toTimeString().slice(0, 8)}</span>
+                                <span>Update: ${formatTime24(new Date(), true)}</span>
                                 <button class="btn-detail" onclick="showToast('info', 'Detail CH${channel}: ${voltage} mV, arus ${current === null || current === undefined ? '--' : Number(current).toFixed(3) + ' mA'}')">Detail <i class="fas fa-chevron-right"></i></button>
                             </div>
                         `;
@@ -1748,9 +1774,36 @@
         // ============================================================
         // CLOCK & AUTO REFRESH
         // ============================================================
+        function updateLastMeasurementDisplay() {
+            const el = $('lastMeasurementTime');
+            if (!el) return;
+            const rows = state.historicalData || [];
+            if (!rows.length) {
+                el.innerHTML = '<strong>Pengukuran terakhir:</strong> Belum ada data';
+                return;
+            }
+            const latest = rows.reduce((a, b) => {
+                const ta = a.timestamp ? new Date(a.timestamp).getTime() : parseHistoricalTime(a.time);
+                const tb = b.timestamp ? new Date(b.timestamp).getTime() : parseHistoricalTime(b.time);
+                return tb >= ta ? b : a;
+            });
+            const date = latest.timestamp ? new Date(latest.timestamp) : new Date(parseHistoricalTime(latest.time));
+            el.innerHTML = '<strong>Pengukuran terakhir:</strong> ' +
+                (Number.isNaN(date.getTime()) ? 'Waktu tidak valid' : formatDateTime24(date, true));
+        }
+
+        // Kompatibel dengan riwayat lama yang menyimpan waktu sebagai DD/MM/YYYY HH:mm:ss.
+        function parseHistoricalTime(value) {
+            if (!value) return NaN;
+            const m = String(value).match(/(\d{2})\/(\d{2})\/(\d{4})[, ]+([0-2]\d):([0-5]\d)(?::([0-5]\d))?/);
+            if (!m) return new Date(value).getTime();
+            return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(m[4]), Number(m[5]), Number(m[6] || 0)).getTime();
+        }
+
         function updateClock() {
             const now = new Date();
-            $('datetime').textContent = now.toLocaleString('id-ID', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            $('datetime').innerHTML = '<strong>Waktu sekarang:</strong> ' + formatDateTime24(now, true);
+            updateLastMeasurementDisplay();
         }
         setInterval(updateClock, 1000);
         updateClock();
@@ -1761,7 +1814,7 @@
         showToast('error', '❌ ESP32 Terputus! Tidak ada data masuk.');
         
         state.logs.unshift({ 
-            time: new Date().toTimeString().slice(0, 5), 
+            time: formatTime24(new Date(), false), 
             message: 'Peringatan: Koneksi ke ESP32 terputus.' 
         });
         renderLogs();
@@ -1910,8 +1963,8 @@
         renderAll();
         const now = new Date();
         const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 3600000);
-        $('filterFrom').value = oneWeekAgo.toISOString().slice(0, 16);
-        $('filterTo').value = now.toISOString().slice(0, 16);
+        $('filterFrom').value = localDateTimeValue(oneWeekAgo);
+        $('filterTo').value = localDateTimeValue(now);
 
         connectMQTT();
     </script>
