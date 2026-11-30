@@ -164,13 +164,6 @@
         .chart-header h3 { font-size: 15px; font-weight: 600; display: flex; align-items: center; gap: 8px; color: var(--text-primary); }
         .chart-header h3 .accent { color: var(--unand-green); }
         .chart-container { position: relative; height: 220px; }
-        .channel-chart-card { min-width: 0; }
-        .channel-chart-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 14px; }
-        .chart-unit { min-width: 0; }
-        .chart-unit-header { display:flex; align-items:center; justify-content:space-between; gap:8px; margin: 4px 0 10px; color:var(--text-secondary); font-size:13px; }
-        .chart-unit .chart-container { height:210px; }
-        @media (max-width: 700px) { .channel-chart-pair { grid-template-columns:1fr; } .chart-unit .chart-container { height:190px; } }
-
 
         /* ============================================================
                    CHANNELS GRID
@@ -506,34 +499,41 @@
                 </div>
             </div>
 
-            <!-- Grafik tegangan dan arus setiap kanal -->
+            <!-- 4 Chart Terpisah -->
             <div class="charts-grid-container">
-                <section class="chart-section channel-chart-card">
-                    <div class="chart-header"><h3><i class="fas fa-chart-line" style="color:var(--ch1);"></i> Grafik <span class="accent">CH1</span></h3></div>
-                    <div class="channel-chart-pair">
-                        <div class="chart-unit"><div class="chart-unit-header"><strong>Tegangan (mV)</strong><button class="btn-download" onclick="downloadChart('chartCH1Voltage','CH1_Tegangan')"><i class="fas fa-download"></i> Download Chart</button></div><div class="chart-container"><canvas id="chartCH1Voltage"></canvas></div></div>
-                        <div class="chart-unit"><div class="chart-unit-header"><strong>Arus (mA)</strong><button class="btn-download" onclick="downloadChart('chartCH1Current','CH1_Arus')"><i class="fas fa-download"></i> Download Chart</button></div><div class="chart-container"><canvas id="chartCH1Current"></canvas></div></div>
+                <section class="chart-section">
+                    <div class="chart-header">
+                        <h3><i class="fas fa-chart-line" style="color:var(--ch1);"></i> Grafik <span class="accent">CH1</span></h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chartCH1"></canvas>
                     </div>
                 </section>
-                <section class="chart-section channel-chart-card">
-                    <div class="chart-header"><h3><i class="fas fa-chart-line" style="color:var(--ch2);"></i> Grafik <span class="accent">CH2</span></h3></div>
-                    <div class="channel-chart-pair">
-                        <div class="chart-unit"><div class="chart-unit-header"><strong>Tegangan (mV)</strong><button class="btn-download" onclick="downloadChart('chartCH2Voltage','CH2_Tegangan')"><i class="fas fa-download"></i> Download Chart</button></div><div class="chart-container"><canvas id="chartCH2Voltage"></canvas></div></div>
-                        <div class="chart-unit"><div class="chart-unit-header"><strong>Arus (mA)</strong><button class="btn-download" onclick="downloadChart('chartCH2Current','CH2_Arus')"><i class="fas fa-download"></i> Download Chart</button></div><div class="chart-container"><canvas id="chartCH2Current"></canvas></div></div>
+                
+                <section class="chart-section">
+                    <div class="chart-header">
+                        <h3><i class="fas fa-chart-line" style="color:var(--ch2);"></i> Grafik <span class="accent">CH2</span></h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chartCH2"></canvas>
                     </div>
                 </section>
-                <section class="chart-section channel-chart-card">
-                    <div class="chart-header"><h3><i class="fas fa-chart-line" style="color:var(--ch3);"></i> Grafik <span class="accent">CH3</span></h3></div>
-                    <div class="channel-chart-pair">
-                        <div class="chart-unit"><div class="chart-unit-header"><strong>Tegangan (mV)</strong><button class="btn-download" onclick="downloadChart('chartCH3Voltage','CH3_Tegangan')"><i class="fas fa-download"></i> Download Chart</button></div><div class="chart-container"><canvas id="chartCH3Voltage"></canvas></div></div>
-                        <div class="chart-unit"><div class="chart-unit-header"><strong>Arus (mA)</strong><button class="btn-download" onclick="downloadChart('chartCH3Current','CH3_Arus')"><i class="fas fa-download"></i> Download Chart</button></div><div class="chart-container"><canvas id="chartCH3Current"></canvas></div></div>
+
+                <section class="chart-section">
+                    <div class="chart-header">
+                        <h3><i class="fas fa-chart-line" style="color:var(--ch3);"></i> Grafik <span class="accent">CH3</span></h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chartCH3"></canvas>
                     </div>
                 </section>
-                <section class="chart-section channel-chart-card">
-                    <div class="chart-header"><h3><i class="fas fa-chart-line" style="color:var(--ch4);"></i> Grafik <span class="accent">CH4</span></h3></div>
-                    <div class="channel-chart-pair">
-                        <div class="chart-unit"><div class="chart-unit-header"><strong>Tegangan (mV)</strong><button class="btn-download" onclick="downloadChart('chartCH4Voltage','CH4_Tegangan')"><i class="fas fa-download"></i> Download Chart</button></div><div class="chart-container"><canvas id="chartCH4Voltage"></canvas></div></div>
-                        <div class="chart-unit"><div class="chart-unit-header"><strong>Arus (mA)</strong><button class="btn-download" onclick="downloadChart('chartCH4Current','CH4_Arus')"><i class="fas fa-download"></i> Download Chart</button></div><div class="chart-container"><canvas id="chartCH4Current"></canvas></div></div>
+
+                <section class="chart-section">
+                    <div class="chart-header">
+                        <h3><i class="fas fa-chart-line" style="color:var(--ch4);"></i> Grafik <span class="accent">CH4</span></h3>
+                    </div>
+                    <div class="chart-container">
+                        <canvas id="chartCH4"></canvas>
                     </div>
                 </section>
             </div>
@@ -581,18 +581,22 @@
                     <div class="filter-actions">
                         <button class="btn-primary" id="applyFilter"><i class="fas fa-check"></i> Terapkan</button>
                         <button class="btn-secondary" id="resetFilter"><i class="fas fa-undo"></i> Reset</button>
+                        <button class="btn-secondary" id="compareModeBtn"><i class="fas fa-exchange-alt"></i> Bandingkan</button>
                     </div>
                 </div>
             </section>
 
-            <!-- Grafik historis tegangan dan arus dipisahkan -->
-            <section class="chart-section" style="margin-bottom:24px;">
-                <div class="chart-header"><h3><i class="fas fa-chart-line" style="color:var(--unand-green);"></i> Grafik Historis Tegangan</h3><button class="btn-download" onclick="downloadChart('historicalVoltageChart','Historis_Tegangan')"><i class="fas fa-download"></i> Download Chart</button></div>
-                <div class="chart-container" style="height:320px;"><canvas id="historicalVoltageChart"></canvas></div>
-            </section>
-            <section class="chart-section" style="margin-bottom:24px;">
-                <div class="chart-header"><h3><i class="fas fa-chart-line" style="color:var(--unand-gold);"></i> Grafik Historis Arus</h3><button class="btn-download" onclick="downloadChart('historicalCurrentChart','Historis_Arus')"><i class="fas fa-download"></i> Download Chart</button></div>
-                <div class="chart-container" style="height:320px;"><canvas id="historicalCurrentChart"></canvas></div>
+            <!-- Historical Chart -->
+            <section class="chart-section" style="margin-bottom: 24px;">
+                <div class="chart-header">
+                    <h3><i class="fas fa-chart-bar" style="color:var(--unand-gold);"></i> Grafik Historis</h3>
+                    <div>
+                        <button class="btn-download" id="downloadChart"><i class="fas fa-download"></i> Download Chart</button>
+                    </div>
+                </div>
+                <div class="chart-container" style="height: 320px;">
+                    <canvas id="historicalChart"></canvas>
+                </div>
             </section>
 
             <!-- Data Table -->
@@ -608,10 +612,10 @@
                         <thead>
                             <tr>
                                 <th>Waktu</th>
-                                <th>CH1 Tegangan (mV)</th><th>CH1 Arus (mA)</th>
-                                <th>CH2 Tegangan (mV)</th><th>CH2 Arus (mA)</th>
-                                <th>CH3 Tegangan (mV)</th><th>CH3 Arus (mA)</th>
-                                <th>CH4 Tegangan (mV)</th><th>CH4 Arus (mA)</th>
+                                <th>CH1 (mV)</th>
+                                <th>CH2 (mV)</th>
+                                <th>CH3 (mV)</th>
+                                <th>CH4 (mV)</th>
                                 <th>Status</th>
                             </tr>
                         </thead>
@@ -953,14 +957,7 @@
             ]
         };
 
-        // Kompatibilitas data historis versi sebelumnya yang belum menyimpan arus.
-        state.historicalData = state.historicalData.map(row => ({
-            ...row,
-            currents: Array.isArray(row.currents) ? row.currents : [null, null, null, null]
-        }));
-        persistHistoricalData();
-
-        let charts = {}; // Chart.js instances keyed by canvas ID
+        let charts = { ch1: null, ch2: null, ch3: null, ch4: null, historical: null };
         let isCompareMode = false;
 
         const $ = (id) => document.getElementById(id);
@@ -1070,7 +1067,7 @@
             }
         }
 
-        function addActualHistoricalSample(channels, currents, timestamp) {
+        function addActualHistoricalSample(channels, timestamp) {
             const valid = channels.length === 4 && channels.every(v => Number.isFinite(Number(v)));
             if (!valid) return;
             const date = timestamp ? new Date(timestamp) : new Date();
@@ -1078,13 +1075,13 @@
             const row = {
                 time: formatDateTime24(safeDate, true),
                 timestamp: safeDate.toISOString(),
-                channels: channels.map(v => Number(v)),
-                currents: Array.from({length:4}, (_, i) => currents && Number.isFinite(Number(currents[i])) ? Number(currents[i]) : null)
+                channels: channels.map(v => Number(v))
             };
             const last = state.historicalData[state.historicalData.length - 1];
-            if (last && last.timestamp === row.timestamp) state.historicalData[state.historicalData.length - 1] = row;
+            // Hindari duplikasi pesan MQTT dengan timestamp yang sama.
+            if (last && last.time === row.time) state.historicalData[state.historicalData.length - 1] = row;
             else state.historicalData.push(row);
-            state.historicalData.sort((a, b) => new Date(a.timestamp || a.time) - new Date(b.timestamp || b.time));
+            state.historicalData.sort((a, b) => new Date(a.time) - new Date(b.time));
             persistHistoricalData();
         }
 
@@ -1093,18 +1090,17 @@
             if (state.filterChannel !== 'all') {
                 const idx = parseInt(state.filterChannel) - 1;
                 data = data.map(row => ({
-                    ...row,
-                    channels: row.channels.map((v, i) => i === idx ? v : null),
-                    currents: (row.currents || [null,null,null,null]).map((v, i) => i === idx ? v : null)
+                    time: row.time,
+                    channels: row.channels.map((v, i) => i === idx ? v : null)
                 }));
             }
             if (state.filterFrom) {
-                const from = new Date(state.filterFrom).getTime();
-                data = data.filter(row => (row.timestamp ? new Date(row.timestamp).getTime() : parseHistoricalTime(row.time)) >= from);
+                const from = new Date(state.filterFrom);
+                data = data.filter(row => new Date(row.time) >= from);
             }
             if (state.filterTo) {
-                const to = new Date(state.filterTo).getTime();
-                data = data.filter(row => (row.timestamp ? new Date(row.timestamp).getTime() : parseHistoricalTime(row.time)) <= to);
+                const to = new Date(state.filterTo);
+                data = data.filter(row => new Date(row.time) <= to);
             }
             return data;
         }
@@ -1252,62 +1248,165 @@
             $('maxVoltage').nextElementSibling.textContent = `mV (CH${maxIdx})`;
         }
 
-        function createLineChart(canvasId, labels, values, color, unit, label) {
-            const canvas = document.getElementById(canvasId);
-            if (!canvas) return;
-            if (charts[canvasId]) charts[canvasId].destroy();
-            charts[canvasId] = new Chart(canvas.getContext('2d'), {
+        function renderMainCharts() {
+            const histData = getHistoryWithinConfiguredDuration().slice(-60);
+            const histLabels = histData.map(row => row.time.slice(5, 16));
+            const allLabels = histLabels;
+
+            const chartConfigs = [
+                { id: 'chartCH1', index: 0, color: CHANNEL_COLORS[0] },
+                { id: 'chartCH2', index: 1, color: CHANNEL_COLORS[1] },
+                { id: 'chartCH3', index: 2, color: CHANNEL_COLORS[2] },
+                { id: 'chartCH4', index: 3, color: CHANNEL_COLORS[3] }
+            ];
+
+            chartConfigs.forEach(config => {
+                const ctx = document.getElementById(config.id).getContext('2d');
+                
+                if (config.index === 0 && charts.ch1) charts.ch1.destroy();
+                if (config.index === 1 && charts.ch2) charts.ch2.destroy();
+                if (config.index === 2 && charts.ch3) charts.ch3.destroy();
+                if (config.index === 3 && charts.ch4) charts.ch4.destroy();
+
+                const values = histData.map(row => row.channels[config.index]);
+
+                const newChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: allLabels,
+                        datasets: [{
+                            label: CHANNEL_NAMES[config.index],
+                            data: values,
+                            borderColor: config.color,
+                            backgroundColor: config.color + '20',
+                            borderWidth: 2.5,
+                            pointRadius: 3,
+                            pointBackgroundColor: config.color,
+                            pointBorderColor: '#fff',
+                            pointBorderWidth: 1,
+                            tension: 0.4,
+                            fill: true,
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                backgroundColor: 'rgba(255,255,255,0.95)',
+                                titleColor: '#1e293b',
+                                bodyColor: '#64748b',
+                                borderColor: '#e2e8f0',
+                                borderWidth: 1,
+                                cornerRadius: 8,
+                                padding: 10,
+                                callbacks: { label: function(context) { return context.parsed.y + ' mV'; } }
+                            }
+                        },
+                        scales: {
+                            y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { color: '#64748b', font: { size: 10 } } },
+                            x: { grid: { display: false }, ticks: { color: '#64748b', font: { size: 9 }, maxTicksLimit: 6 } }
+                        },
+                        interaction: { intersect: false, mode: 'index' }
+                    }
+                });
+
+                if (config.index === 0) charts.ch1 = newChart;
+                if (config.index === 1) charts.ch2 = newChart;
+                if (config.index === 2) charts.ch3 = newChart;
+                if (config.index === 3) charts.ch4 = newChart;
+            });
+        }
+
+        function renderHistoricalChart() {
+            const ctx = document.getElementById('historicalChart').getContext('2d');
+            if (charts.historical) charts.historical.destroy();
+
+            let datasets = [];
+            let labels = [];
+
+            if (isCompareMode) {
+                // FITUR 3: Mode Perbandingan (Data Awal vs Data Akhir)
+                const history = getHistoryWithinConfiguredDuration();
+                const midIndex = Math.floor(history.length / 2);
+                const data1 = history.slice(0, midIndex);
+                const data2 = history.slice(midIndex);
+                
+                labels = data1.map(row => row.time.slice(11, 16)); // Gunakan label data1
+
+                datasets = [
+                    {
+                        label: 'Periode Awal (CH1)',
+                        data: data1.map(row => row.channels[0]),
+                        borderColor: CHANNEL_COLORS[0],
+                        borderWidth: 2,
+                        borderDash: [],
+                        tension: 0.4
+                    },
+                    {
+                        label: 'Periode Akhir (CH1)',
+                        data: data2.map(row => row.channels[0]),
+                        borderColor: CHANNEL_COLORS[0] + '80', // Sedikit transparan
+                        borderWidth: 2,
+                        borderDash: [5, 5],
+                        tension: 0.4
+                    }
+                ];
+            } else {
+                // Mode Normal
+                const data = getFilteredData();
+                labels = data.map(row => row.time.slice(5, 16));
+                datasets = CHANNEL_NAMES.map((name, idx) => {
+                    const values = data.map(row => row.channels[idx] !== null ? row.channels[idx] : null);
+                    return {
+                        label: name,
+                        data: values,
+                        borderColor: CHANNEL_COLORS[idx],
+                        backgroundColor: CHANNEL_COLORS[idx] + '15',
+                        borderWidth: 2,
+                        pointRadius: 4,
+                        pointBackgroundColor: CHANNEL_COLORS[idx],
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 1,
+                        tension: 0.4,
+                        fill: false,
+                        spanGaps: true
+                    };
+                });
+            }
+
+            charts.historical = new Chart(ctx, {
                 type: 'line',
-                data: { labels, datasets: [{ label, data: values, borderColor: color, backgroundColor: color + '20', borderWidth: 2.5, pointRadius: 2, pointBackgroundColor: color, tension: 0.35, fill: true, spanGaps: true }] },
+                data: { labels: labels, datasets: datasets },
                 options: {
-                    responsive: true, maintainAspectRatio: false,
-                    plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => `${label}: ${c.parsed.y == null ? '-' : Number(c.parsed.y).toFixed(4)} ${unit}` } } },
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#64748b', usePointStyle: true, pointStyle: 'circle', padding: 16, font: { size: 11 } } },
+                        tooltip: {
+                            backgroundColor: 'rgba(255,255,255,0.95)',
+                            titleColor: '#1e293b',
+                            bodyColor: '#64748b',
+                            borderColor: '#e2e8f0',
+                            borderWidth: 1,
+                            cornerRadius: 8,
+                            padding: 12,
+                            callbacks: {
+                                label: function(context) {
+                                    if (context.parsed.y === null) return context.dataset.label + ': No data';
+                                    return context.dataset.label + ': ' + context.parsed.y + ' mV';
+                                }
+                            }
+                        }
+                    },
                     scales: {
-                        y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { color: '#64748b', font: { size: 10 } }, title: { display: true, text: unit } },
-                        x: { grid: { display: false }, ticks: { color: '#64748b', font: { size: 9 }, maxTicksLimit: 6 } }
+                        y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { color: '#64748b', font: { size: 11 } } },
+                        x: { grid: { color: 'rgba(0,0,0,0.04)' }, ticks: { color: '#64748b', font: { size: 10 }, maxTicksLimit: 15 } }
                     },
                     interaction: { intersect: false, mode: 'index' }
                 }
             });
-        }
-
-        function renderMainCharts() {
-            const histData = getHistoryWithinConfiguredDuration().slice(-60);
-            const labels = histData.map(row => row.time.slice(5, 16));
-            for (let i = 0; i < 4; i++) {
-                const ch = i + 1;
-                const color = CHANNEL_COLORS[i];
-                createLineChart(`chartCH${ch}Voltage`, labels, histData.map(row => row.channels?.[i] ?? null), color, 'mV', `CH${ch} Tegangan`);
-                createLineChart(`chartCH${ch}Current`, labels, histData.map(row => row.currents?.[i] ?? null), color, 'mA', `CH${ch} Arus`);
-            }
-        }
-
-        function renderHistoricalChart() {
-            const data = getFilteredData();
-            const labels = data.map(row => row.time);
-            const voltageCanvas = document.getElementById('historicalVoltageChart');
-            const currentCanvas = document.getElementById('historicalCurrentChart');
-            if (!voltageCanvas || !currentCanvas) return;
-            if (charts.historicalVoltageChart) charts.historicalVoltageChart.destroy();
-            if (charts.historicalCurrentChart) charts.historicalCurrentChart.destroy();
-
-            const makeDatasets = (field) => CHANNEL_NAMES.map((name, idx) => ({
-                label: name,
-                data: data.map(row => (row[field] || [null,null,null,null])[idx] ?? null),
-                borderColor: CHANNEL_COLORS[idx],
-                backgroundColor: CHANNEL_COLORS[idx] + '15',
-                borderWidth: 2, pointRadius: 2, tension: 0.35, fill: false, spanGaps: true
-            }));
-            const commonOptions = unit => ({
-                responsive: true, maintainAspectRatio: false,
-                plugins: { legend: { labels: { color:'#64748b', usePointStyle:true, padding:16 } }, tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y == null ? '-' : Number(c.parsed.y).toFixed(4)} ${unit}` } } },
-                scales: {
-                    y: { beginAtZero:true, title:{display:true,text:unit}, grid:{color:'rgba(0,0,0,0.04)'}, ticks:{color:'#64748b'} },
-                    x: { grid:{color:'rgba(0,0,0,0.04)'}, ticks:{color:'#64748b', maxTicksLimit:15} }
-                }, interaction:{intersect:false,mode:'index'}
-            });
-            charts.historicalVoltageChart = new Chart(voltageCanvas.getContext('2d'), { type:'line', data:{labels,datasets:makeDatasets('channels')}, options:commonOptions('mV') });
-            charts.historicalCurrentChart = new Chart(currentCanvas.getContext('2d'), { type:'line', data:{labels,datasets:makeDatasets('currents')}, options:commonOptions('mA') });
         }
 
         function renderTable() {
@@ -1315,34 +1414,229 @@
             const data = getFilteredData();
             const paginated = getPaginatedData(data);
             const totalPages = Math.ceil(data.length / state.rowsPerPage) || 1;
+
             tbody.innerHTML = '';
             if (paginated.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:40px;color:var(--text-secondary);">Tidak ada data</td></tr>`;
-                $('pageInfo').textContent = 'Halaman 1 dari 1';
-                $('prevPage').disabled = true; $('nextPage').disabled = true;
+                tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text-secondary);">Tidak ada data</td></tr>`;
+                $('pageInfo').textContent = `Halaman 1 dari 1`;
                 return;
             }
+
             paginated.forEach(row => {
                 const tr = document.createElement('tr');
-                const currents = row.currents || [null,null,null,null];
-                const statuses = row.channels.map(v => v == null ? 'No data' : getStatus(v).label);
-                const statusColor = statuses.every(v => v === 'Normal') ? 'var(--unand-green)' : statuses.some(v => v === 'Over') ? 'var(--unand-red)' : 'var(--unand-gold)';
-                const statusLabel = statuses.every(v => v === 'Normal') ? 'Normal' : statuses.some(v => v === 'Over') ? 'Ada Over' : 'Ada Low';
+                let statuses = row.channels.map(v => v === null || v === undefined ? 'No data' : getStatus(v).label);
+                let statusColor = statuses.every(s => s === 'Normal') ? 'var(--unand-green)' :
+                    statuses.some(s => s === 'Over') ? 'var(--unand-red)' : 'var(--unand-gold)';
+                let statusLabel = statuses.every(s => s === 'Normal') ? 'Normal' :
+                    statuses.some(s => s === 'Over') ? 'Ada Over' : 'Ada Low';
+
                 let cells = `<td>${row.time}</td>`;
-                for (let i=0;i<4;i++) {
-                    const voltage = row.channels?.[i];
-                    const current = currents[i];
-                    cells += `<td>${voltage == null ? '-' : Number(voltage).toFixed(3)}</td>`;
-                    cells += `<td>${current == null || !Number.isFinite(Number(current)) ? '-' : Number(current).toFixed(4)}</td>`;
-                }
+                row.channels.forEach(v => {
+                    cells += `<td>${v !== null ? v : '-'}</td>`;
+                });
                 cells += `<td><span style="color:${statusColor};font-weight:600;">${statusLabel}</span></td>`;
                 tr.innerHTML = cells;
                 tbody.appendChild(tr);
             });
+
             $('pageInfo').textContent = `Halaman ${state.currentPage} dari ${totalPages}`;
             $('prevPage').disabled = state.currentPage <= 1;
             $('nextPage').disabled = state.currentPage >= totalPages;
         }
+
+        function renderThresholds() {
+            const tbody = $('thresholdBody');
+            tbody.innerHTML = '';
+            state.thresholds.forEach((t, idx) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                            <td>CH${t.channel}</td>
+                            <td><input type="number" value="${t.min}" data-idx="${idx}" data-field="min" /></td>
+                            <td><input type="number" value="${t.max}" data-idx="${idx}" data-field="max" /></td>
+                            <td>
+                                <button class="btn-edit" onclick="saveThreshold(${idx})"><i class="fas fa-save"></i></button>
+                                <button class="btn-delete" onclick="deleteThreshold(${idx})"><i class="fas fa-trash"></i></button>
+                            </td>
+                        `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // ============================================================
+        // KONFIGURASI DURASI TOTAL PENGUKURAN
+        // ============================================================
+        function loadMeasurementDurationInputs() {
+            $('measurementDurationHours').value = state.measurementDurationHours;
+            $('measurementUnlimited').checked = state.measurementUnlimited;
+            $('measurementDurationHours').disabled = state.measurementUnlimited;
+            $('measurementDurationStatus').textContent = state.measurementUnlimited
+                ? 'Durasi saat ini: tanpa batas waktu.'
+                : `Durasi saat ini: ${state.measurementDurationHours.toLocaleString('id-ID')} jam.`;
+        }
+
+        function saveMeasurementDuration() {
+            const unlimited = $('measurementUnlimited').checked;
+            const hours = Number($('measurementDurationHours').value);
+
+            if (!unlimited && (!Number.isSafeInteger(hours) || hours < 1)) {
+                showToast('error', 'Masukkan durasi minimal 1 jam atau aktifkan Tanpa batas waktu.');
+                $('measurementDurationHours').focus();
+                return;
+            }
+
+            state.measurementUnlimited = unlimited;
+            if (!unlimited) state.measurementDurationHours = hours;
+
+            localStorage.setItem('mfc_measurement_unlimited', String(state.measurementUnlimited));
+            localStorage.setItem('mfc_measurement_duration_hours', String(state.measurementDurationHours));
+            renderStats();
+            loadMeasurementDurationInputs();
+
+            const command = {
+                command: 'set_measurement_duration',
+                unlimited: state.measurementUnlimited,
+                duration_hours: state.measurementUnlimited ? null : state.measurementDurationHours,
+                timestamp: new Date().toISOString()
+            };
+
+            if (!mqttClient || !mqttConnected) {
+                $('measurementDurationStatus').textContent = state.measurementUnlimited
+                    ? 'Tersimpan di browser: tanpa batas waktu. MQTT belum terhubung; ESP32 belum menerima perintah.'
+                    : `Tersimpan di browser: ${state.measurementDurationHours} jam. MQTT belum terhubung; ESP32 belum menerima perintah.`;
+                showToast('warning', 'Durasi tersimpan di browser, tetapi belum dikirim ke ESP32 karena MQTT belum terhubung.');
+                return;
+            }
+
+            mqttClient.publish(MQTT_CONFIG.topics.command, JSON.stringify(command), { qos: 1 }, (err) => {
+                if (err) {
+                    $('measurementDurationStatus').textContent = 'Gagal mengirim durasi ke ESP32.';
+                    showToast('error', 'Gagal mengirim pengaturan durasi pengukuran.');
+                } else {
+                    $('measurementDurationStatus').textContent = state.measurementUnlimited
+                        ? 'Perintah tanpa batas waktu dikirim; menunggu penerapan oleh ESP32.'
+                        : `Perintah durasi ${state.measurementDurationHours} jam dikirim; menunggu penerapan oleh ESP32.`;
+                    showToast('success', 'Pengaturan durasi pengukuran dikirim melalui MQTT.');
+                }
+            });
+        }
+
+        $('measurementUnlimited').addEventListener('change', function () {
+            $('measurementDurationHours').disabled = this.checked;
+        });
+        $('saveMeasurementDuration').addEventListener('click', saveMeasurementDuration);
+        loadMeasurementDurationInputs();
+
+        // ============================================================
+        // INTERACTION & LOGIC FUNCTIONS
+        // ============================================================
+        // Interval disimpan dalam menit. Nilai awal pengukuran dan pengiriman = 1 menit.
+        const savedMeasureInterval = Number(localStorage.getItem('mfc_measure_interval_minutes'));
+        const savedSendInterval = Number(localStorage.getItem('mfc_send_interval_minutes'));
+        $('measureInterval').value = Number.isSafeInteger(savedMeasureInterval) && savedMeasureInterval >= 1 ? savedMeasureInterval : 1;
+        $('sendInterval').value = Number.isSafeInteger(savedSendInterval) && savedSendInterval >= 1 ? savedSendInterval : 1;
+
+        function saveMeasurementIntervals() {
+            const measureMinutes = Number($('measureInterval').value);
+            const sendMinutes = Number($('sendInterval').value);
+            if (!Number.isSafeInteger(measureMinutes) || measureMinutes < 1 ||
+                !Number.isSafeInteger(sendMinutes) || sendMinutes < 1) {
+                showToast('error', 'Interval harus berupa bilangan bulat minimal 1 menit.');
+                return;
+            }
+
+            localStorage.setItem('mfc_measure_interval_minutes', String(measureMinutes));
+            localStorage.setItem('mfc_send_interval_minutes', String(sendMinutes));
+
+            const command = {
+                command: 'set_measurement_intervals',
+                measurement_interval_seconds: measureMinutes * 60,
+                data_interval_seconds: sendMinutes * 60,
+                measurement_interval_minutes: measureMinutes,
+                data_interval_minutes: sendMinutes,
+                timestamp: new Date().toISOString()
+            };
+
+            if (!mqttClient || !mqttConnected) {
+                showToast('warning', 'Interval tersimpan di browser. MQTT belum terhubung; ESP32 belum menerima konfigurasi.');
+                return;
+            }
+            mqttClient.publish(MQTT_CONFIG.topics.command, JSON.stringify(command), { qos: 1 }, (err) => {
+                if (err) showToast('error', 'Gagal mengirim interval ke ESP32.');
+                else showToast('success', `Interval pengukuran ${measureMinutes} menit dan pengiriman ${sendMinutes} menit dikirim ke ESP32.`);
+            });
+        }
+
+        function saveThreshold(idx) {
+            const row = $('thresholdBody').children[idx];
+            const inputs = row.querySelectorAll('input');
+            state.thresholds[idx].min = parseInt(inputs[0].value);
+            state.thresholds[idx].max = parseInt(inputs[1].value);
+            showToast('success', `Threshold CH${state.thresholds[idx].channel} berhasil disimpan!`);
+        }
+
+        function deleteThreshold(idx) {
+            if (state.thresholds.length <= 1) { showToast('warning', 'Minimal 1 threshold harus ada!'); return; }
+            state.thresholds.splice(idx, 1);
+            renderThresholds();
+            showToast('info', 'Threshold berhasil dihapus!');
+        }
+
+        document.querySelectorAll('.btn-save').forEach(btn => {
+            btn.addEventListener('click', function() {
+                const setting = this.dataset.setting;
+                let value = "";
+                if (setting === 'interval' || setting === 'sendInterval') {
+                    saveMeasurementIntervals();
+                    return;
+                }
+                if (setting === 'serverUrl') value = $('serverUrl').value;
+                showToast('success', `Pengaturan ${setting} berhasil disimpan: ${value}`);
+            });
+        });
+
+        function resetAllData() {
+            if (confirm('Yakin ingin mereset semua data? Tindakan ini tidak dapat dibatalkan!')) {
+                state.historicalData = [];
+                state.currentData = [null, null, null, null];
+                localStorage.removeItem('mfc_historical_data');
+                state.logs = generateLogs();
+                renderAll();
+                showToast('warning', 'Semua data telah direset!');
+            }
+        }
+
+        function factoryReset() {
+            if (confirm('Yakin ingin factory reset? Semua pengaturan akan kembali ke default!')) {
+                state.thresholds = [
+                    { channel: 1, min: 150, max: 500 }, { channel: 2, min: 150, max: 500 },
+                    { channel: 3, min: 150, max: 500 }, { channel: 4, min: 150, max: 500 },
+                ];
+                $('measureInterval').value = 1;
+                $('sendInterval').value = 1;
+                localStorage.setItem('mfc_measure_interval_minutes', '1');
+                localStorage.setItem('mfc_send_interval_minutes', '1');
+                $('serverUrl').value = 'https://api.mfc-monitor.com/data';
+                state.measurementUnlimited = false;
+                state.measurementDurationHours = 144;
+                localStorage.setItem('mfc_measurement_unlimited', 'false');
+                localStorage.setItem('mfc_measurement_duration_hours', '144');
+                loadMeasurementDurationInputs();
+                renderStats();
+                renderThresholds();
+                showToast('warning', 'Factory Reset berhasil!');
+            }
+        }
+
+        $('addThreshold').addEventListener('click', function() {
+            const newChannel = state.thresholds.length + 1;
+            if (newChannel > 4) { showToast('warning', 'Maksimal 4 kanal!'); return; }
+            state.thresholds.push({ channel: newChannel, min: 150, max: 500 });
+            renderThresholds();
+            showToast('success', `Threshold CH${newChannel} berhasil ditambahkan!`);
+        });
+
+        // Simpan konfigurasi resistor dan kirim ke ESP32 melalui MQTT
+        $('saveResistorConfig').addEventListener('click', saveAndSendResistorConfig);
         loadResistorInputs();
 
         // ============================================================
@@ -1375,39 +1669,29 @@
         // ============================================================
         // EXPORT CSV & CHART
         // ============================================================
-        function downloadChart(canvasId, fileLabel) {
-            const canvas = document.getElementById(canvasId);
-            if (!canvas) { showToast('warning', 'Grafik belum tersedia.'); return; }
-            const link = document.createElement('a');
-            link.download = `MFC_${fileLabel}_${new Date().toISOString().slice(0,10)}.png`;
-            link.href = canvas.toDataURL('image/png');
-            link.click();
-            showToast('success', `Grafik ${fileLabel.replaceAll('_',' ')} berhasil diunduh.`);
-        }
-        window.downloadChart = downloadChart;
-
         $('downloadCSV').addEventListener('click', function() {
             const data = getFilteredData();
             if (data.length === 0) { showToast('warning', 'Tidak ada data untuk diekspor!'); return; }
-            const headers = ['Waktu','CH1 Tegangan (mV)','CH1 Arus (mA)','CH2 Tegangan (mV)','CH2 Arus (mA)','CH3 Tegangan (mV)','CH3 Arus (mA)','CH4 Tegangan (mV)','CH4 Arus (mA)'];
-            const escapeCSV = value => `"${String(value ?? '').replace(/"/g,'""')}"`;
-            const lines = [headers.map(escapeCSV).join(',')];
-            data.forEach(row => {
-                const currents = row.currents || [null,null,null,null];
-                const values = [row.time];
-                for (let i=0;i<4;i++) values.push(row.channels?.[i] ?? '', currents[i] ?? '');
-                lines.push(values.map(escapeCSV).join(','));
-            });
-            const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            let csv = 'Waktu,CH1,CH2,CH3,CH4\n';
+            data.forEach(row => { csv += row.time + ',' + row.channels.join(',') + '\n'; });
+            const blob = new Blob([csv], { type: 'text/csv' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `mfc_data_historis_${new Date().toISOString().slice(0,10)}.csv`;
+            a.download = `mfc_data_${new Date().toISOString().slice(0,10)}.csv`;
             a.click();
-            setTimeout(() => URL.revokeObjectURL(url), 1000);
-            showToast('success', 'Data historis tegangan dan arus berhasil diunduh.');
+            URL.revokeObjectURL(url);
+            showToast('success', 'CSV berhasil didownload!');
         });
 
+        $('downloadChart').addEventListener('click', function() {
+            const canvas = document.getElementById('historicalChart');
+            const link = document.createElement('a');
+            link.download = `mfc_chart_${new Date().toISOString().slice(0,10)}.png`;
+            link.href = canvas.toDataURL('image/png');
+            link.click();
+            showToast('success', 'Chart berhasil didownload!');
+        });
 
         // ============================================================
         // FITUR 3: FILTER & TOMBOL BANDINGKAN
@@ -1601,15 +1885,11 @@
                     const message = JSON.parse(payload.toString());
                     if (topic === MQTT_CONFIG.topics.data && message.channels) {
                         const newData = [];
-                        const newCurrents = [null, null, null, null];
                         message.channels.forEach(ch => {
                             const idx = Number(ch.channel) - 1;
                             if (idx >= 0 && idx < 4) {
                                 newData[idx] = Number(ch.voltage);
-                                if (ch.current_mA !== undefined && Number.isFinite(Number(ch.current_mA))) {
-                                    state.currentFromDevice[idx] = Number(ch.current_mA);
-                                    newCurrents[idx] = Number(ch.current_mA);
-                                }
+                                if (ch.current_mA !== undefined) state.currentFromDevice[idx] = Number(ch.current_mA);
                                 if (ch.power_mW !== undefined) state.powerFromDevice[idx] = Number(ch.power_mW);
                                 if (ch.resistance_ohm !== undefined) state.resistorsOhm[idx] = Number(ch.resistance_ohm);
                             }
@@ -1620,7 +1900,7 @@
                             // Setiap paket ESP32 menjadi satu sampel historis aktual.
                             // Timestamp dari perangkat dipakai bila tersedia; jika tidak, waktu browser.
                             const sampleTimestamp = message.timestamp || message.time || Date.now();
-                            addActualHistoricalSample(newData, newCurrents, sampleTimestamp);
+                            addActualHistoricalSample(newData, sampleTimestamp);
 
                             // Perbarui nilai terbaru di Dashboard.
                             state.currentData = newData;
