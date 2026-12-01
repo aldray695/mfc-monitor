@@ -344,6 +344,104 @@
             .datetime { font-size: 11px; padding: 4px 10px; }
         }
 
+        /* ============================================================
+                   HEADER BARU SESUAI DESAIN REFERENSI
+                   ============================================================ */
+        .topbar {
+            min-height: 112px;
+            margin-bottom: 14px;
+            padding: 14px 20px 14px 22px;
+            border-radius: 16px;
+            background: linear-gradient(135deg, #ffffff 0%, #fafffc 55%, #effcf4 100%);
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 5px 18px rgba(15, 23, 42, 0.06);
+            position: relative;
+            overflow: visible;
+        }
+        .topbar::after {
+            content: '';
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            height: 13px;
+            pointer-events: none;
+            background: linear-gradient(176deg, transparent 0 28%, rgba(46, 204, 113, 0.22) 29% 48%, transparent 49% 63%, rgba(26, 138, 63, 0.10) 64% 79%, transparent 80%);
+            border-radius: 0 0 16px 16px;
+        }
+        .topbar-left { gap: 0; min-width: 0; height: 100%; }
+        .topbar-brand-logo-wrap { width: 74px; height: 82px; display: flex; align-items: center; justify-content: center; flex: 0 0 74px; }
+        .topbar-brand-logo { width: 64px; height: 76px; object-fit: contain; filter: drop-shadow(0 3px 7px rgba(26, 138, 63, 0.12)); }
+        .topbar-divider { width: 2px; height: 62px; background: #94a3b8; opacity: 0.55; margin: 0 28px 0 14px; flex: 0 0 auto; }
+        .page-title-wrapper { display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+        .page-title { font-size: 30px; line-height: 1.1; font-weight: 800; color: var(--unand-green); letter-spacing: -0.5px; }
+        .page-title-sub { margin-top: 6px; font-size: 16px; line-height: 1.2; color: #64748b; font-weight: 400; font-style: italic; }
+        .topbar-account-wrap { position: relative; z-index: 20; margin-left: auto; align-self: flex-start; }
+        .topbar-account { display: flex; align-items: center; gap: 12px; border: 0; background: transparent; color: #334155; padding: 10px 6px 10px 12px; cursor: pointer; font: inherit; border-radius: 12px; }
+        .topbar-account:hover { background: rgba(26, 138, 63, 0.06); }
+        .topbar-account-avatar { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; background: linear-gradient(135deg, #159447, #22a95b); box-shadow: 0 5px 12px rgba(26, 138, 63, 0.18); font-size: 21px; }
+        .topbar-account-name { font-size: 15px; font-weight: 600; white-space: nowrap; }
+        .topbar-account-chevron { font-size: 12px; color: #64748b; transition: transform 0.2s ease; }
+        .topbar-account.open .topbar-account-chevron { transform: rotate(180deg); }
+        .account-dropdown { position: absolute; top: calc(100% + 4px); right: 0; width: 166px; background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; box-shadow: 0 12px 30px rgba(15, 23, 42, 0.14); padding: 7px; display: none; }
+        .account-dropdown.show { display: block; }
+        .account-logout { width: 100%; display: flex; align-items: center; gap: 12px; padding: 11px 12px; border: 0; border-radius: 8px; background: transparent; color: #334155; cursor: pointer; font: inherit; font-size: 14px; text-align: left; }
+        .account-logout i { color: #ef4444; font-size: 16px; width: 18px; text-align: center; }
+        .account-logout:hover { background: #fff1f2; color: #b91c1c; }
+
+        .dashboard-actionbar { min-height: 88px; display: flex; align-items: center; gap: 24px; margin-bottom: 28px; padding: 10px 26px; background: rgba(255,255,255,0.96); border: 1px solid #e2e8f0; border-radius: 16px; box-shadow: 0 5px 18px rgba(15, 23, 42, 0.05); }
+        .actionbar-info { display: flex; align-items: center; gap: 14px; min-width: 0; }
+        .actionbar-time { flex: 0 0 330px; }
+        .actionbar-last-measurement { flex: 1 1 auto; }
+        .actionbar-icon { width: 48px; height: 48px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: 0 0 48px; color: #fff; font-size: 22px; }
+        .actionbar-icon-clock { background: linear-gradient(135deg, #25b75f, #159447); }
+        .actionbar-icon-chart { background: linear-gradient(135deg, #5aa8f8, #2f7fdf); border-radius: 10px; font-size: 21px; }
+        .actionbar-text { display: flex; flex-direction: column; min-width: 0; }
+        .actionbar-label { font-size: 14px; font-weight: 600; color: #334155; line-height: 1.2; }
+        .actionbar-value { margin-top: 3px; font-size: 20px; font-weight: 800; color: var(--unand-green); line-height: 1.2; white-space: nowrap; }
+        .actionbar-separator { width: 1px; height: 42px; background: #cbd5e1; flex: 0 0 1px; }
+        .actionbar-separator-large { height: 48px; }
+        .actionbar-actions { display: flex; align-items: center; gap: 18px; margin-left: auto; flex: 0 0 auto; }
+        .btn-export-pdf, .btn-reset-top { height: 48px; border: 0; border-radius: 10px; display: inline-flex; align-items: center; justify-content: center; gap: 10px; padding: 0 22px; color: #fff; cursor: pointer; font: inherit; font-size: 14px; font-weight: 700; transition: var(--transition); }
+        .btn-export-pdf { min-width: 170px; background: linear-gradient(135deg, #149447, #087f3a); box-shadow: 0 5px 12px rgba(26, 138, 63, 0.16); }
+        .btn-export-pdf:hover { transform: translateY(-1px); box-shadow: 0 7px 15px rgba(26, 138, 63, 0.24); }
+        .btn-reset-top { min-width: 150px; background: linear-gradient(135deg, #ef4444, #e9342f); box-shadow: 0 5px 12px rgba(239, 68, 68, 0.15); }
+        .btn-reset-top:hover { transform: translateY(-1px); box-shadow: 0 7px 15px rgba(239, 68, 68, 0.22); }
+        .btn-reset-top i { font-size: 20px; }
+        .export-chevron { margin-left: 2px; font-size: 11px; }
+
+        .sidebar-footer .device-status { margin-bottom: 0; }
+        .sidebar-footer { padding-bottom: 18px; }
+
+        @media (max-width: 900px) {
+            .topbar { min-height: 100px; }
+            .page-title { font-size: 24px; }
+            .page-title-sub { font-size: 13px; }
+            .topbar-divider { margin-right: 18px; }
+            .dashboard-actionbar { gap: 14px; padding: 10px 16px; flex-wrap: wrap; }
+            .actionbar-time { flex-basis: auto; flex: 1 1 260px; }
+            .actionbar-last-measurement { flex: 1 1 260px; }
+            .actionbar-separator-large { display: none; }
+            .actionbar-actions { width: 100%; margin-left: 0; justify-content: flex-end; }
+        }
+        @media (max-width: 600px) {
+            .topbar { padding: 12px 14px; }
+            .topbar-brand-logo-wrap { width: 56px; height: 70px; flex-basis: 56px; }
+            .topbar-brand-logo { width: 50px; height: 62px; }
+            .topbar-divider { height: 54px; margin: 0 12px 0 8px; }
+            .page-title { font-size: 19px; }
+            .page-title-sub { font-size: 11px; }
+            .topbar-account-name { display: none; }
+            .topbar-account { padding-right: 0; }
+            .topbar-account-avatar { width: 42px; height: 42px; }
+            .dashboard-actionbar { align-items: stretch; }
+            .actionbar-info { width: 100%; }
+            .actionbar-time, .actionbar-last-measurement { flex-basis: 100%; }
+            .actionbar-separator { width: 100%; height: 1px; }
+            .actionbar-actions { flex-direction: row; }
+            .btn-export-pdf, .btn-reset-top { flex: 1; min-width: 0; padding: 0 12px; }
+        }
+
         .sidebar-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.5); z-index: 99; }
         .sidebar-overlay.active { display: block; }
     </style>
@@ -421,17 +519,6 @@
                 <span class="status-dot online"></span>
                 <span class="status-text">Device Online</span>
             </div>
-            <div class="user-info">
-                <div style="display:flex;align-items:center;gap:10px;">
-                    <div class="user-avatar">A</div>
-                    <!-- NAMA AKUN AKAN MUNCUL DI SINI -->
-                    <span class="user-name" id="displayUserName">Admin</span>
-                </div>
-                <!-- TOMBOL LOGOUT DIPERBAIKI -->
-                <button class="btn-logout" onclick="prosesLogout()">
-                    <i class="fas fa-sign-out-alt"></i>
-                </button>
-            </div>
         </div>
     </aside>
 
@@ -445,25 +532,66 @@
         ============================================================ -->
         <header class="topbar">
             <div class="topbar-left">
-                <button class="btn-hamburger" id="hamburgerBtn">
+                <button class="btn-hamburger" id="hamburgerBtn" aria-label="Buka menu">
                     <i class="fas fa-bars"></i>
                 </button>
+                <div class="topbar-brand-logo-wrap">
+                    <img class="topbar-brand-logo" src="https://upload.wikimedia.org/wikipedia/commons/0/01/Logo_Unand.svg" alt="Logo Universitas Andalas">
+                </div>
+                <div class="topbar-divider"></div>
                 <div class="page-title-wrapper">
                     <span class="page-title" id="pageTitle">Dashboard Monitoring</span>
                     <span class="page-title-sub">Sistem Akuisisi Data MFC 4 Kanal</span>
                 </div>
             </div>
-            <div class="topbar-right">
-                <span class="datetime" id="datetime"><strong>Waktu sekarang:</strong> --:--:--</span>
-                <span class="datetime" id="lastMeasurementTime"><strong>Pengukuran terakhir:</strong> Belum ada data</span>
-                <button class="btn-primary" id="downloadPDFBtn" title="Download Laporan PDF" style="padding: 8px 16px;">
-                    <i class="fas fa-file-pdf"></i> PDF
+            <div class="topbar-account-wrap">
+                <button class="topbar-account" id="accountBtn" type="button" aria-expanded="false">
+                    <span class="topbar-account-avatar"><i class="fas fa-user"></i></span>
+                    <span class="topbar-account-name">Administrator</span>
+                    <i class="fas fa-chevron-down topbar-account-chevron"></i>
                 </button>
-                <button class="btn-refresh" id="refreshBtn" title="Refresh Data">
-                    <i class="fas fa-sync-alt"></i>
-                </button>
+                <div class="account-dropdown" id="accountDropdown">
+                    <button class="account-logout" id="accountLogout" type="button">
+                        <i class="fas fa-sign-out-alt"></i>
+                        <span>Logout</span>
+                    </button>
+                </div>
             </div>
         </header>
+
+        <div class="dashboard-actionbar">
+            <div class="actionbar-info actionbar-time">
+                <div class="actionbar-icon actionbar-icon-clock"><i class="fas fa-clock"></i></div>
+                <div class="actionbar-text">
+                    <span class="actionbar-label">Waktu Sekarang</span>
+                    <span class="actionbar-value" id="datetime">--:--:--</span>
+                </div>
+            </div>
+
+            <div class="actionbar-separator"></div>
+
+            <div class="actionbar-info actionbar-last-measurement">
+                <div class="actionbar-icon actionbar-icon-chart"><i class="fas fa-chart-bar"></i></div>
+                <div class="actionbar-text">
+                    <span class="actionbar-label">Pengukuran Terakhir</span>
+                    <span class="actionbar-value" id="lastMeasurementTime">Belum ada data</span>
+                </div>
+            </div>
+
+            <div class="actionbar-separator actionbar-separator-large"></div>
+
+            <div class="actionbar-actions">
+                <button class="btn-export-pdf" id="downloadPDFBtn" title="Export Laporan PDF">
+                    <i class="fas fa-file-pdf"></i>
+                    <span>Export PDF</span>
+                    <i class="fas fa-chevron-down export-chevron"></i>
+                </button>
+                <button class="btn-reset-top" id="resetTopBtn" title="Reset Data">
+                    <i class="fas fa-sync-alt"></i>
+                    <span>Reset</span>
+                </button>
+            </div>
+        </div>
 
         <!-- ============================================================
         PAGE: DASHBOARD
@@ -863,31 +991,58 @@
         ];
 
         function prosesLogin() {
-            const user = document.getElementById('loginUsername').value;
-            const pass = document.getElementById('loginPassword').value;
+            const usernameEl = document.getElementById('loginUsername');
+            const passwordEl = document.getElementById('loginPassword');
             const errorMsg = document.getElementById('loginError');
 
-            // Cari akun yang cocok
-            const akunCocok = DAFTAR_AKUN.find(a => a.username === user && a.password === pass);
+            // Bersihkan spasi/karakter tersembunyi yang kadang ikut saat
+            // autofill atau copy-paste. Username tidak membedakan huruf besar-kecil.
+            const user = String(usernameEl?.value || '')
+                .replace(/[\u200B-\u200D\uFEFF]/g, '')
+                .trim()
+                .toLowerCase();
+            const pass = String(passwordEl?.value || '')
+                .replace(/[\u200B-\u200D\uFEFF]/g, '')
+                .trim();
+
+            // Cari akun yang cocok. Password tetap case-sensitive.
+            const akunCocok = DAFTAR_AKUN.find(a =>
+                String(a.username).toLowerCase() === user &&
+                String(a.password) === pass
+            );
 
             if (akunCocok) {
                 // Simpan sesi di browser (LocalStorage)
                 localStorage.setItem('mfc_logged_in', 'true');
                 localStorage.setItem('mfc_user_name', akunCocok.nama);
-                
+
                 // Sembunyikan layar login
                 document.getElementById('loginScreen').style.display = 'none';
-                
-                // Update nama di sidebar
-                document.getElementById('displayUserName').textContent = akunCocok.nama;
-                
+
+                // Bersihkan pesan error jika sebelumnya muncul
+                if (errorMsg) errorMsg.style.display = 'none';
+
                 showToast('success', `Selamat datang, ${akunCocok.nama}!`);
             } else {
                 // Tampilkan error
-                errorMsg.style.display = 'block';
-                setTimeout(() => { errorMsg.style.display = 'none'; }, 3000);
+                if (errorMsg) {
+                    errorMsg.textContent = '❌ Username atau Password salah!';
+                    errorMsg.style.display = 'block';
+                    setTimeout(() => { errorMsg.style.display = 'none'; }, 3000);
+                }
             }
         }
+
+        // Tombol Enter juga menjalankan login.
+        document.addEventListener('DOMContentLoaded', () => {
+            const usernameEl = document.getElementById('loginUsername');
+            const passwordEl = document.getElementById('loginPassword');
+            [usernameEl, passwordEl].forEach(el => {
+                el?.addEventListener('keydown', event => {
+                    if (event.key === 'Enter') prosesLogin();
+                });
+            });
+        });
 
         function prosesLogout() {
             if (confirm('Apakah Anda yakin ingin keluar?')) {
@@ -902,9 +1057,8 @@
             const userName = localStorage.getItem('mfc_user_name');
 
             if (isLoggedIn === 'true' && userName) {
-                // Jika sudah login, sembunyikan layar login dan tampilkan nama
+                // Jika sudah login, sembunyikan layar login.
                 document.getElementById('loginScreen').style.display = 'none';
-                document.getElementById('displayUserName').textContent = userName;
             } else {
                 // Jika belum, tampilkan layar login
                 document.getElementById('loginScreen').style.display = 'flex';
@@ -1727,30 +1881,41 @@
         $('hamburgerBtn').addEventListener('click', toggleSidebar);
         $('sidebarOverlay').addEventListener('click', closeSidebar);
 
-        $('refreshBtn').addEventListener('click', function() {
-            renderAll();
-            showToast('info', 'Tampilan diperbarui. Data baru menunggu pengiriman ESP32.');
-        });
-
         // ============================================================
         // CLOCK & AUTO REFRESH
         // ============================================================
+        function formatLastMeasurementDateTime(date) {
+            const d = date instanceof Date ? date : new Date(date);
+            if (Number.isNaN(d.getTime())) return 'Waktu tidak valid';
+
+            const pad = n => String(n).padStart(2, '0');
+            // Format sesuai desain: DD/MM/YYYY HH.MM.SS
+            return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ` +
+                   `${pad(d.getHours())}.${pad(d.getMinutes())}.${pad(d.getSeconds())}`;
+        }
+
         function updateLastMeasurementDisplay() {
             const el = $('lastMeasurementTime');
             if (!el) return;
+
             const rows = state.historicalData || [];
             if (!rows.length) {
-                el.innerHTML = '<strong>Pengukuran terakhir:</strong> Belum ada data';
+                el.textContent = 'Belum ada data';
                 return;
             }
+
+            // Ambil sampel pengukuran aktual yang timestamp-nya paling baru.
             const latest = rows.reduce((a, b) => {
                 const ta = a.timestamp ? new Date(a.timestamp).getTime() : parseHistoricalTime(a.time);
                 const tb = b.timestamp ? new Date(b.timestamp).getTime() : parseHistoricalTime(b.time);
                 return tb >= ta ? b : a;
             });
-            const date = latest.timestamp ? new Date(latest.timestamp) : new Date(parseHistoricalTime(latest.time));
-            el.innerHTML = '<strong>Pengukuran terakhir:</strong> ' +
-                (Number.isNaN(date.getTime()) ? 'Waktu tidak valid' : formatDateTime24(date, true));
+
+            const date = latest.timestamp
+                ? new Date(latest.timestamp)
+                : new Date(parseHistoricalTime(latest.time));
+
+            el.textContent = formatLastMeasurementDateTime(date);
         }
 
         // Kompatibel dengan riwayat lama yang menyimpan waktu sebagai DD/MM/YYYY HH:mm:ss.
@@ -1763,7 +1928,7 @@
 
         function updateClock() {
             const now = new Date();
-            $('datetime').innerHTML = '<strong>Waktu sekarang:</strong> ' + formatDateTime24(now, true);
+            $('datetime').textContent = formatDateTime24(now, true);
             updateLastMeasurementDisplay();
         }
         setInterval(updateClock, 1000);
@@ -1998,6 +2163,39 @@
         }
         setupDateTimePicker('filterFrom', oneWeekAgo);
         setupDateTimePicker('filterTo', now);
+
+        // ============================================================
+        // HEADER ACCOUNT & ACTION BAR
+        // ============================================================
+        const accountBtn = document.getElementById('accountBtn');
+        const accountDropdown = document.getElementById('accountDropdown');
+        const accountLogout = document.getElementById('accountLogout');
+        const resetTopBtn = document.getElementById('resetTopBtn');
+
+        accountBtn?.addEventListener('click', (event) => {
+            event.stopPropagation();
+            const isOpen = accountDropdown.classList.toggle('show');
+            accountBtn.classList.toggle('open', isOpen);
+            accountBtn.setAttribute('aria-expanded', String(isOpen));
+        });
+
+        document.addEventListener('click', (event) => {
+            if (!event.target.closest('.topbar-account-wrap')) {
+                accountDropdown?.classList.remove('show');
+                accountBtn?.classList.remove('open');
+                accountBtn?.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        accountLogout?.addEventListener('click', () => {
+            accountDropdown.classList.remove('show');
+            accountBtn.classList.remove('open');
+            prosesLogout();
+        });
+
+        resetTopBtn?.addEventListener('click', () => {
+            resetAllData();
+        });
 
         connectMQTT();
     </script>
