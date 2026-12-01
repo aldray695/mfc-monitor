@@ -1661,9 +1661,18 @@
             $('maxVoltage').nextElementSibling.textContent = `mV (CH${maxIdx})`;
         }
 
+        function formatChartTime(row) {
+            const timestamp = getRowTimestamp(row);
+            if (!Number.isFinite(timestamp)) return '';
+            const d = new Date(timestamp);
+            const pad = n => String(n).padStart(2, '0');
+            return `${pad(d.getHours())}.${pad(d.getMinutes())}`;
+        }
+
         function renderMainCharts() {
             const histData = getHistoryWithinConfiguredDuration().slice(-60);
-            const labels = histData.map(row => row.time.slice(5, 16));
+            // Sumbu X hanya menampilkan jam dan menit, tanpa tanggal/tahun.
+            const labels = histData.map(formatChartTime);
 
             for (let index = 0; index < 4; index++) {
                 const channel = index + 1;
@@ -1716,7 +1725,8 @@
 
         function renderHistoricalCharts() {
             const data = getFilteredData();
-            const labels = data.map(row => row.time.slice(5, 16));
+            // Sumbu X hanya menampilkan jam dan menit, tanpa tanggal/tahun.
+            const labels = data.map(formatChartTime);
             for (let index = 0; index < 4; index++) {
                 const channel = index + 1;
                 const color = CHANNEL_COLORS[index];
