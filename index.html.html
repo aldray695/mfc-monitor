@@ -173,6 +173,104 @@
         @media (max-width: 620px) { .channel-chart-pair { grid-template-columns:1fr; } }
 
         /* ============================================================
+           PDF EXPORT - LAYOUT KHUSUS LAPORAN
+           ============================================================ */
+        body.pdf-exporting {
+            background: #f8fafc !important;
+        }
+        body.pdf-exporting .sidebar,
+        body.pdf-exporting .bg-glow,
+        body.pdf-exporting .btn-hamburger,
+        body.pdf-exporting .dashboard-actionbar .actionbar-actions,
+        body.pdf-exporting .topbar-account-wrap,
+        body.pdf-exporting .btn-chart-download {
+            display: none !important;
+        }
+        body.pdf-exporting .main-content,
+        .main-content.pdf-export-target {
+            margin-left: 0 !important;
+            width: 100% !important;
+            max-width: none !important;
+            padding: 12px 18px 18px !important;
+            min-height: auto !important;
+            overflow: visible !important;
+        }
+        body.pdf-exporting .topbar {
+            margin-bottom: 14px !important;
+            padding: 12px 18px !important;
+            box-shadow: none !important;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        body.pdf-exporting .dashboard-actionbar {
+            min-height: 68px !important;
+            margin-bottom: 14px !important;
+            padding: 8px 18px !important;
+            gap: 16px !important;
+            box-shadow: none !important;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        body.pdf-exporting .actionbar-time { flex: 0 0 300px !important; }
+        body.pdf-exporting .actionbar-value { font-size: 16px !important; }
+        body.pdf-exporting .stats-grid {
+            gap: 10px !important;
+            margin-bottom: 14px !important;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        body.pdf-exporting .stat-card {
+            padding: 12px 14px !important;
+            box-shadow: none !important;
+            transform: none !important;
+            transition: none !important;
+        }
+        body.pdf-exporting .stat-icon { width: 38px !important; height: 38px !important; font-size: 18px !important; }
+        body.pdf-exporting .stat-value { font-size: 22px !important; }
+        body.pdf-exporting .charts-grid-container { gap: 12px !important; margin-bottom: 14px !important; }
+        body.pdf-exporting .chart-section {
+            padding: 12px 14px !important;
+            margin: 0 !important;
+            box-shadow: none !important;
+            transform: none !important;
+            transition: none !important;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        body.pdf-exporting .chart-header { margin-bottom: 6px !important; }
+        body.pdf-exporting .channel-chart-pair { gap: 10px !important; }
+        body.pdf-exporting .channel-chart-item .chart-container { height: 170px !important; }
+        body.pdf-exporting .channels-grid {
+            gap: 10px !important;
+            margin-bottom: 14px !important;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        body.pdf-exporting .channel-card {
+            padding: 11px 12px !important;
+            box-shadow: none !important;
+            transform: none !important;
+            transition: none !important;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        body.pdf-exporting .log-section {
+            box-shadow: none !important;
+            break-inside: avoid;
+            page-break-inside: avoid;
+        }
+        body.pdf-exporting .page-section.active {
+            animation: none !important;
+            opacity: 1 !important;
+            transform: none !important;
+        }
+        body.pdf-exporting * {
+            animation: none !important;
+            transition: none !important;
+        }
+
+
+        /* ============================================================
                    CHANNELS GRID
                    ============================================================ */
         .channels-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
@@ -2167,27 +2265,81 @@
             location.reload();
         }
 
-        $('downloadPDFBtn')?.addEventListener('click', () => {
+        // ============================================================
+        // EXPORT PDF PROFESIONAL
+        // ============================================================
+        $('downloadPDFBtn')?.addEventListener('click', async () => {
             if (typeof html2pdf !== 'function') {
                 showToast('error', 'Fitur PDF belum termuat. Periksa koneksi internet lalu muat ulang halaman.');
                 return;
             }
+
             const target = $('dashboard-content-to-pdf');
+            if (!target) return;
+
+            const btn = $('downloadPDFBtn');
+            const oldText = btn ? btn.innerHTML : '';
+            if (btn) {
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Membuat PDF...</span>';
+            }
+
+            // Simpan halaman aktif dan paksa tampilan dashboard untuk laporan.
             const originalPage = document.querySelector('.page-section.active');
-            const activePageId = originalPage?.id;
+            const originalPageId = originalPage?.id;
+            document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
+            $('page-dashboard')?.classList.add('active');
+
+            // Kelas khusus export: menghilangkan margin sidebar, animasi, tombol,
+            // efek hover, dan menjaga setiap kartu/grafik tetap utuh saat dipaginasi.
+            document.body.classList.add('pdf-exporting');
+            target.classList.add('pdf-export-target');
+
+            // Beri browser waktu menyelesaikan layout canvas Chart.js.
+            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
             const options = {
-                margin: 8,
+                margin: [8, 8, 10, 8],
                 filename: `laporan_mfc_${new Date().toISOString().slice(0,10)}.pdf`,
-                image: { type: 'jpeg', quality: 0.96 },
-                html2canvas: { scale: 1.5, useCORS: true, logging: false },
-                jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+                image: { type: 'jpeg', quality: 0.98 },
+                html2canvas: {
+                    scale: 2,
+                    useCORS: true,
+                    allowTaint: false,
+                    backgroundColor: '#f8fafc',
+                    logging: false,
+                    scrollX: 0,
+                    scrollY: 0,
+                    windowWidth: Math.max(document.documentElement.clientWidth, 1200)
+                },
+                pagebreak: {
+                    mode: ['css', 'legacy'],
+                    avoid: ['.chart-section', '.stat-card', '.channel-card', '.log-section']
+                },
+                jsPDF: {
+                    unit: 'mm',
+                    format: 'a4',
+                    orientation: 'landscape',
+                    compress: true
+                }
             };
-            html2pdf().set(options).from(target).save()
-                .then(() => showToast('success', 'Laporan PDF berhasil dibuat.'))
-                .catch(error => {
-                    console.error('PDF export error:', error);
-                    showToast('error', 'Gagal membuat PDF. Periksa Console browser.');
-                });
+
+            try {
+                await html2pdf().set(options).from(target).save();
+                showToast('success', 'Laporan PDF berhasil dibuat dengan layout yang lebih rapi.');
+            } catch (error) {
+                console.error('PDF export error:', error);
+                showToast('error', 'Gagal membuat PDF. Periksa Console browser.');
+            } finally {
+                document.body.classList.remove('pdf-exporting');
+                target.classList.remove('pdf-export-target');
+                document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
+                if (originalPageId) document.getElementById(originalPageId)?.classList.add('active');
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = oldText;
+                }
+            }
         });
 
         // ============================================================
