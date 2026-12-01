@@ -311,6 +311,31 @@
                    FILTER SECTION (Historical)
                    ============================================================ */
         .filter-section { margin-bottom: 24px; }
+        /* Filter rentang waktu pada tabel historis */
+        .table-section .filter-section { margin: 0 0 18px; }
+        .table-section .filter-card {
+            background: var(--bg-primary);
+            border-radius: 12px;
+            padding: 14px 16px;
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-end;
+            gap: 12px;
+            box-shadow: none;
+        }
+        .table-section .filter-group { min-width: 170px; flex: 1 1 210px; }
+        .table-section .filter-group:first-child { flex: 0 1 150px; min-width: 140px; }
+        .table-section .filter-group label { font-size: 11px; font-weight: 700; margin-bottom: 2px; }
+        .table-section .date-time-picker { gap: 5px; }
+        .table-section .date-time-picker input[type="date"] { min-width: 135px; }
+        .table-section .date-time-picker select { width: 58px; min-width: 58px; padding: 8px 5px; }
+        .table-section .filter-actions { margin-left: auto; }
+        .table-section .filter-actions button { min-height: 38px; }
+        @media (max-width: 900px) {
+            .table-section .filter-actions { width: 100%; margin-left: 0; }
+        }
+
         .filter-card { background: var(--bg-secondary); border-radius: var(--radius); padding: 20px 24px; border: 1px solid var(--border-color); display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; box-shadow: var(--shadow); }
         .filter-group { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 150px; }
         .filter-group label { font-size: 12px; color: var(--text-secondary); font-weight: 500; text-transform: uppercase; letter-spacing: 0.5px; }
@@ -791,46 +816,6 @@
         ============================================================ -->
         <section class="page-section" id="page-historical">
 
-            <!-- Filter -->
-            <section class="filter-section">
-                <div class="filter-card">
-                    <div class="filter-group">
-                        <label><i class="fas fa-filter"></i> Kanal</label>
-                        <select id="filterChannel">
-                            <option value="all">Semua Kanal</option>
-                            <option value="1">CH1</option>
-                            <option value="2">CH2</option>
-                            <option value="3">CH3</option>
-                            <option value="4">CH4</option>
-                        </select>
-                    </div>
-                    <div class="filter-group">
-                        <label><i class="far fa-calendar-alt"></i> Dari</label>
-                        <div class="date-time-picker">
-                            <input type="date" id="filterFromDate" aria-label="Tanggal mulai" />
-                            <select id="filterFromHour" aria-label="Jam mulai"><option value="00">00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option></select>
-                            <span class="time-separator">:</span>
-                            <select id="filterFromMinute" aria-label="Menit mulai"><option value="00">00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option><option value="31">31</option><option value="32">32</option><option value="33">33</option><option value="34">34</option><option value="35">35</option><option value="36">36</option><option value="37">37</option><option value="38">38</option><option value="39">39</option><option value="40">40</option><option value="41">41</option><option value="42">42</option><option value="43">43</option><option value="44">44</option><option value="45">45</option><option value="46">46</option><option value="47">47</option><option value="48">48</option><option value="49">49</option><option value="50">50</option><option value="51">51</option><option value="52">52</option><option value="53">53</option><option value="54">54</option><option value="55">55</option><option value="56">56</option><option value="57">57</option><option value="58">58</option><option value="59">59</option></select>
-                        </div>
-                        <input type="hidden" id="filterFrom" />
-                    </div>
-                    <div class="filter-group">
-                        <label><i class="far fa-calendar-alt"></i> Sampai</label>
-                        <div class="date-time-picker">
-                            <input type="date" id="filterToDate" aria-label="Tanggal akhir" />
-                            <select id="filterToHour" aria-label="Jam akhir"><option value="00">00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option></select>
-                            <span class="time-separator">:</span>
-                            <select id="filterToMinute" aria-label="Menit akhir"><option value="00">00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option><option value="31">31</option><option value="32">32</option><option value="33">33</option><option value="34">34</option><option value="35">35</option><option value="36">36</option><option value="37">37</option><option value="38">38</option><option value="39">39</option><option value="40">40</option><option value="41">41</option><option value="42">42</option><option value="43">43</option><option value="44">44</option><option value="45">45</option><option value="46">46</option><option value="47">47</option><option value="48">48</option><option value="49">49</option><option value="50">50</option><option value="51">51</option><option value="52">52</option><option value="53">53</option><option value="54">54</option><option value="55">55</option><option value="56">56</option><option value="57">57</option><option value="58">58</option><option value="59">59</option></select>
-                        </div>
-                        <input type="hidden" id="filterTo" />
-                    </div>
-                    <div class="filter-actions">
-                        <button class="btn-primary" id="applyFilter"><i class="fas fa-check"></i> Terapkan</button>
-                        <button class="btn-secondary" id="resetFilter"><i class="fas fa-undo"></i> Reset</button>
-                    </div>
-                </div>
-            </section>
-
             <!-- Grafik historis per kanal: tegangan di kiri dan arus di kanan -->
             <section class="chart-section historical-channel-section" style="margin-bottom: 20px;">
                 <div class="chart-header">
@@ -901,6 +886,46 @@
                         <button class="btn-download" id="downloadCSV"><i class="fas fa-file-csv"></i> Download CSV</button>
                     </div>
                 </div>
+
+                <!-- Filter rentang waktu untuk tabel data historis -->
+            <section class="filter-section">
+                <div class="filter-card">
+                    <div class="filter-group">
+                        <label><i class="fas fa-filter"></i> Kanal</label>
+                        <select id="filterChannel">
+                            <option value="all">Semua Kanal</option>
+                            <option value="1">CH1</option>
+                            <option value="2">CH2</option>
+                            <option value="3">CH3</option>
+                            <option value="4">CH4</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label><i class="far fa-calendar-alt"></i> Dari</label>
+                        <div class="date-time-picker">
+                            <input type="date" id="filterFromDate" aria-label="Tanggal mulai" />
+                            <select id="filterFromHour" aria-label="Jam mulai"><option value="00">00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option></select>
+                            <span class="time-separator">:</span>
+                            <select id="filterFromMinute" aria-label="Menit mulai"><option value="00">00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option><option value="31">31</option><option value="32">32</option><option value="33">33</option><option value="34">34</option><option value="35">35</option><option value="36">36</option><option value="37">37</option><option value="38">38</option><option value="39">39</option><option value="40">40</option><option value="41">41</option><option value="42">42</option><option value="43">43</option><option value="44">44</option><option value="45">45</option><option value="46">46</option><option value="47">47</option><option value="48">48</option><option value="49">49</option><option value="50">50</option><option value="51">51</option><option value="52">52</option><option value="53">53</option><option value="54">54</option><option value="55">55</option><option value="56">56</option><option value="57">57</option><option value="58">58</option><option value="59">59</option></select>
+                        </div>
+                        <input type="hidden" id="filterFrom" />
+                    </div>
+                    <div class="filter-group">
+                        <label><i class="far fa-calendar-alt"></i> Sampai</label>
+                        <div class="date-time-picker">
+                            <input type="date" id="filterToDate" aria-label="Tanggal akhir" />
+                            <select id="filterToHour" aria-label="Jam akhir"><option value="00">00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option></select>
+                            <span class="time-separator">:</span>
+                            <select id="filterToMinute" aria-label="Menit akhir"><option value="00">00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option><option value="31">31</option><option value="32">32</option><option value="33">33</option><option value="34">34</option><option value="35">35</option><option value="36">36</option><option value="37">37</option><option value="38">38</option><option value="39">39</option><option value="40">40</option><option value="41">41</option><option value="42">42</option><option value="43">43</option><option value="44">44</option><option value="45">45</option><option value="46">46</option><option value="47">47</option><option value="48">48</option><option value="49">49</option><option value="50">50</option><option value="51">51</option><option value="52">52</option><option value="53">53</option><option value="54">54</option><option value="55">55</option><option value="56">56</option><option value="57">57</option><option value="58">58</option><option value="59">59</option></select>
+                        </div>
+                        <input type="hidden" id="filterTo" />
+                    </div>
+                    <div class="filter-actions">
+                        <button class="btn-primary" id="applyFilter"><i class="fas fa-check"></i> Terapkan</button>
+                        <button class="btn-secondary" id="resetFilter"><i class="fas fa-undo"></i> Reset</button>
+                    </div>
+                </div>
+            </section>
                 <div class="table-container">
                     <table id="dataTable">
                         <thead>
