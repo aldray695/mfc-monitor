@@ -2084,10 +2084,61 @@
             mqttClient.publish(MQTT_CONFIG.topics.command, JSON.stringify(command), { qos: 1 });
         }
 
-        // Cek koneksi internet saat halaman dimuat
+        // ============================================================
+        // MODE BACKGROUND / TAB AKTIF
+        // ============================================================
+        // Dashboard tidak melakukan refresh untuk mendapatkan data.
+        // Data sensor masuk langsung melalui event MQTT.
+        // Saat tab kembali aktif, pastikan MQTT tersambung dan subscribe ulang.
+        let backgroundState = { hiddenSince: null, reconnectTimer: null };
+
+        function ensureMQTTConnection() {
+            if (!mqttClient) {
+                connectMQTT();
+                return;
+            }
+            if (!mqttConnected) {
+                try { mqttClient.reconnect(); }
+                catch (e) { console.warn('MQTT reconnect:', e); }
+            } else {
+                try {
+                    mqttClient.subscribe(MQTT_CONFIG.topics.data);
+                    mqttClient.subscribe(MQTT_CONFIG.topics.status);
+                } catch (e) { console.warn('MQTT resubscribe:', e); }
+            }
+        }
+
+        // Jangan reload halaman ketika berpindah aplikasi/minimize.
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden) {
+                backgroundState.hiddenSince = Date.now();
+                console.log('🟡 Dashboard masuk background. MQTT tetap dipertahankan.');
+            } else {
+                backgroundState.hiddenSince = null;
+                console.log('🟢 Dashboard kembali aktif. Memeriksa koneksi MQTT...');
+                ensureMQTTConnection();
+                if (mqttClient && mqttConnected) syncOfflineData();
+                // Render ulang tampilan setelah tab kembali aktif, tanpa reload halaman.
+                renderStats();
+                renderChannels();
+                renderMainCharts();
+                if (document.getElementById('page-historical').classList.contains('active')) {
+                    renderHistoricalCharts();
+                    renderTable();
+                }
+            }
+        });
+
+        // Cek koneksi internet saat halaman dimuat / internet kembali.
         window.addEventListener('online', function() {
             showToast('success', '🌐 Internet kembali!');
+            ensureMQTTConnection();
             if (mqttClient) syncOfflineData();
+        });
+
+        window.addEventListener('offline', function() {
+            mqttConnected = false;
+            console.warn('🔴 Internet offline. Menunggu koneksi kembali...');
         });
 
         // ============================================================
