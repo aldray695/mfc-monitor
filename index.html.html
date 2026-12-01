@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MFC Monitoring System - Universitas Andalas</title>
+    <title>MFC - Instrumentasi &amp; Data Logger</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
@@ -92,11 +92,10 @@
         }
 
         .sidebar-brand { padding: 24px 20px 16px; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; gap: 14px; }
-        .brand-logo { width: 54px; height: 54px; background: linear-gradient(135deg, var(--unand-green), var(--unand-green-light)); border-radius: 14px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; color: #fff; box-shadow: 0 4px 16px rgba(26, 138, 63, 0.35); }
-        .brand-title { font-size: 18px; font-weight: 800; color: var(--unand-green); }
-        .brand-unand { display: flex; align-items: center; gap: 8px; margin-top: 2px; }
-        .unand-badge { background: var(--unand-green); padding: 1px 10px; border-radius: 4px; font-size: 8px; font-weight: 700; color: #fff; letter-spacing: 0.5px; }
-        .faculty-badge { background: rgba(201, 168, 76, 0.15); border: 1px solid rgba(201, 168, 76, 0.3); padding: 1px 8px; border-radius: 4px; font-size: 7px; font-weight: 600; color: var(--unand-gold); }
+        .brand-logo { width: 58px; height: 68px; object-fit: contain; flex: 0 0 58px; filter: drop-shadow(0 3px 7px rgba(26, 138, 63, 0.12)); }
+        .brand-title { display: block; font-size: 20px; line-height: 1.15; font-weight: 800; color: var(--unand-green); }
+        .brand-subtitle { display: block; margin-top: 4px; font-size: 10px; line-height: 1.35; font-weight: 600; color: var(--unand-green); white-space: normal; }
+        .login-brand-logo { width: 76px; height: 86px; object-fit: contain; display: block; margin: 0 auto 12px; filter: drop-shadow(0 3px 8px rgba(26, 138, 63, 0.12)); }
 
         .sidebar-nav { flex: 1; padding: 16px 14px; display: flex; flex-direction: column; gap: 2px; }
         .nav-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); padding: 12px 12px 6px; font-weight: 700; }
@@ -331,7 +330,9 @@
             .chart-container { height: 200px; }
             .topbar { flex-direction: row; flex-wrap: wrap; padding: 12px 16px; }
             .page-title { font-size: 18px; }
-            .brand-unand .faculty-badge { display: none; }
+            .brand-logo { width: 48px; height: 60px; flex-basis: 48px; }
+            .brand-title { font-size: 18px; }
+            .brand-subtitle { font-size: 9px; }
         }
         @media (max-width: 480px) {
             .channels-grid { grid-template-columns: 1fr; }
@@ -355,11 +356,9 @@
     <div id="loginScreen">
         <div class="login-box">
             <div style="margin-bottom: 20px;">
-                <div style="width: 60px; height: 60px; background: linear-gradient(135deg, var(--unand-green), var(--unand-green-light)); border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 900; color: #fff; margin: 0 auto 10px;">
-                    ⚡
-                </div>
-                <h2 style="color: var(--text-primary); font-size: 20px;">MFC Monitoring</h2>
-                <p style="color: var(--text-secondary); font-size: 12px;">Universitas Andalas - Teknik Elektro</p>
+                <img class="login-brand-logo" src="https://upload.wikimedia.org/wikipedia/commons/0/01/Logo_Unand.svg" alt="Lambang Universitas Andalas">
+                <h2 style="color: var(--unand-green); font-size: 22px; font-weight: 800;">MFC</h2>
+                <p style="color: var(--unand-green); font-size: 12px; font-weight: 600;">Instrumentasi &amp; Data Logger</p>
             </div>
 
             <div style="text-align: left; margin-bottom: 15px;">
@@ -395,17 +394,10 @@
     ============================================================ -->
     <aside class="sidebar" id="sidebar">
         <div class="sidebar-brand">
-            <div class="brand-logo-wrapper">
-                <div class="brand-logo">
-                    <span class="logo-text">⚡</span>
-                </div>
-            </div>
+            <img class="brand-logo" src="https://upload.wikimedia.org/wikipedia/commons/0/01/Logo_Unand.svg" alt="Lambang Universitas Andalas">
             <div class="brand-text">
-                <span class="brand-title">MFC Monitor</span>
-                <div class="brand-unand">
-                    <span class="unand-badge">UNAND</span>
-                    <span class="faculty-badge">Teknik Elektro</span>
-                </div>
+                <span class="brand-title">MFC</span>
+                <span class="brand-subtitle">Instrumentasi &amp; Data Logger</span>
             </div>
         </div>
         <nav class="sidebar-nav">
@@ -1715,7 +1707,7 @@
             targetNav.classList.add('active');
 
             const titles = { dashboard: 'Dashboard Monitoring', historical: 'Data Historis', settings: 'Pengaturan Sistem' };
-            $('pageTitle').textContent = titles[page] || 'MFC Monitor';
+            $('pageTitle').textContent = titles[page] || 'MFC';
             closeSidebar();
             if (page === 'historical') { renderHistoricalCharts(); renderTable(); }
         }
