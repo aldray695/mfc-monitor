@@ -145,13 +145,15 @@
         /* ============================================================
                    STATS GRID
                    ============================================================ */
-        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
-        .stat-card { background: var(--bg-secondary); border-radius: var(--radius); padding: 20px 24px; display: flex; align-items: center; gap: 16px; border: 1px solid var(--border-color); transition: var(--transition); box-shadow: var(--shadow); }
+        .stats-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 24px; }
+        .stat-card { background: var(--bg-secondary); border-radius: var(--radius); padding: 20px 24px; display: flex; align-items: center; gap: 16px; border: 1px solid var(--border-color); transition: var(--transition); box-shadow: var(--shadow); min-height: 112px; }
         .stat-card:hover { border-color: var(--unand-green); transform: translateY(-3px); box-shadow: var(--shadow-hover); }
         .stat-icon { width: 48px; height: 48px; border-radius: 12px; background: var(--unand-green-bg); color: var(--unand-green); display: flex; align-items: center; justify-content: center; font-size: 24px; }
-        .stat-label { font-size: 13px; color: var(--text-secondary); font-weight: 500; }
-        .stat-value { font-size: 28px; font-weight: 800; line-height: 1.2; color: var(--text-primary); }
-        .stat-sub { font-size: 12px; color: var(--text-muted); }
+        .stat-info { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 5px; min-width: 0; }
+        .stat-label { display: block; font-size: 13px; color: var(--text-secondary); font-weight: 600; }
+        .stat-value-row { display: flex; align-items: baseline; flex-wrap: wrap; gap: 6px; }
+        .stat-value { display: inline-block; font-size: 28px; font-weight: 800; line-height: 1.2; color: var(--text-primary); }
+        .stat-sub { display: inline-block; font-size: 12px; color: var(--text-muted); }
         .status-online { color: var(--unand-green) !important; }
 
         /* ============================================================
@@ -227,7 +229,11 @@
         }
         body.pdf-exporting .stat-icon { width: 38px !important; height: 38px !important; font-size: 18px !important; }
         body.pdf-exporting .stat-value { font-size: 22px !important; }
-        body.pdf-exporting .charts-grid-container { gap: 12px !important; margin-bottom: 14px !important; }
+        body.pdf-exporting .charts-grid-container { gap: 22px !important; margin-bottom: 20px !important; }
+        body.pdf-exporting .historical-channel-section { margin-bottom: 24px !important; }
+        body.pdf-exporting .historical-channel-section + .historical-channel-section { margin-top: 20px !important; }
+        body.pdf-exporting .channel-chart-pair { column-gap: 24px !important; row-gap: 18px !important; }
+        body.pdf-exporting .channel-chart-item { padding: 10px 12px !important; min-width: 0 !important; }
         body.pdf-exporting .chart-section {
             padding: 12px 14px !important;
             margin: 0 !important;
@@ -284,11 +290,11 @@
         .status-badge.ok { background: var(--unand-green-bg); color: var(--unand-green); }
         .status-badge.warning { background: #fffbeb; color: #d97706; }
         .status-badge.error { background: #fef2f2; color: var(--unand-red); }
-        .channel-body { display: grid; grid-template-columns: repeat(5, 1fr); gap: 15px; }
-        .value-box { text-align: center; padding: 4px 0; }
-        .value-box .label { display: block; font-size: 9px; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
-        .value-box .value { font-size: 15px; font-weight: 800; color: var(--text-primary); }
-        .value-box .unit { font-size: 10px; color: var(--text-secondary); }
+        .channel-body { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 20px; row-gap: 10px; align-items: start; padding: 0 2px; }
+        .value-box { min-width: 0; text-align: center; padding: 5px 2px 7px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 7px; }
+        .value-box .label { display: block; width: 100%; font-size: 9px; line-height: 1.35; color: var(--text-muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.45px; white-space: nowrap; }
+        .value-box .value { display: block; max-width: 100%; font-size: clamp(11px, 0.88vw, 13px); line-height: 1.3; font-weight: 800; color: var(--text-primary); white-space: nowrap; font-variant-numeric: tabular-nums; letter-spacing: -0.2px; }
+        .value-box .unit { display: block; margin-top: 1px; font-size: 10px; line-height: 1.2; color: var(--text-secondary); white-space: nowrap; }
         .channel-footer { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border-color); display: flex; justify-content: space-between; font-size: 11px; color: var(--text-secondary); }
         .btn-detail { background: none; border: none; color: var(--unand-green); cursor: pointer; font-size: 11px; font-family: inherit; font-weight: 600; transition: var(--transition); }
         .btn-detail:hover { color: var(--unand-green-light); text-decoration: underline; }
@@ -301,7 +307,15 @@
         .log-header h3 { font-size: 16px; font-weight: 600; display: flex; align-items: center; gap: 8px; color: var(--text-primary); }
         .btn-view-all { background: none; border: none; color: var(--unand-green); cursor: pointer; font-size: 13px; font-weight: 600; font-family: inherit; transition: var(--transition); }
         .btn-view-all:hover { color: var(--unand-green-light); text-decoration: underline; }
-        .log-container { max-height: 200px; overflow-y: auto; }
+        .log-container { max-height: 520px; overflow-y: auto; }
+        .log-filter { display:flex; flex-wrap:wrap; align-items:end; gap:12px; margin:0 0 14px; }
+        .log-filter label { display:flex; flex-direction:column; gap:5px; color:var(--text-secondary); font-size:12px; font-weight:600; }
+        .log-filter input { min-height:36px; padding:7px 9px; border:1px solid var(--border-color); border-radius:8px; color:var(--text-primary); background:var(--bg-primary); font:inherit; }
+        .log-filter button { min-height:40px; padding:8px 16px; border:1px solid var(--unand-green); border-radius:8px; background:var(--unand-green); color:#fff; cursor:pointer; font:inherit; font-weight:600; transition:var(--transition); }
+        .log-filter button:hover { background:var(--unand-green-light); border-color:var(--unand-green-light); color:#fff; }
+        .log-filter button:focus-visible { outline:3px solid rgba(22,135,74,.25); outline-offset:2px; }
+        .log-filter button:active { transform:translateY(1px); }
+        .log-range-info { color:var(--text-secondary); font-size:12px; margin:0 0 10px; }
         .log-item { display: flex; gap: 12px; padding: 8px 0; border-bottom: 1px solid var(--border-color); font-size: 14px; }
         .log-item:last-child { border-bottom: none; }
         .log-time { color: var(--text-secondary); font-weight: 500; min-width: 60px; font-size: 13px; }
@@ -458,6 +472,8 @@
             .brand-subtitle { font-size: 9px; }
         }
         @media (max-width: 480px) {
+            .channel-body { column-gap: 18px; }
+            .value-box .value { font-size: 13px; }
             .channels-grid { grid-template-columns: 1fr; }
             .stats-grid { grid-template-columns: 1fr; }
             .stat-card { padding: 14px 18px; }
@@ -531,6 +547,9 @@
         .btn-reset-top { min-width: 150px; background: linear-gradient(135deg, #ef4444, #e9342f); box-shadow: 0 5px 12px rgba(239, 68, 68, 0.15); }
         .btn-reset-top:hover { transform: translateY(-1px); box-shadow: 0 7px 15px rgba(239, 68, 68, 0.22); }
         .btn-reset-top i { font-size: 20px; }
+        .dashboard-actionbar.page-actions-hidden .actionbar-actions { display: none !important; }
+        body.pdf-exporting .page-section { padding: 0 !important; }
+        body.pdf-exporting .chart-section + .chart-section { margin-top: 20px !important; }
         .export-chevron { margin-left: 2px; font-size: 11px; }
 
         .sidebar-footer .device-status { margin-bottom: 0; }
@@ -735,7 +754,6 @@
             <button class="nav-item" data-page="historical">
                 <span class="nav-icon"><i class="fas fa-history"></i></span>
                 <span>Historis</span>
-                <span class="nav-badge">18</span>
             </button>
             <button class="nav-item" data-page="settings">
                 <span class="nav-icon"><i class="fas fa-sliders-h"></i></span>
@@ -775,7 +793,7 @@
             <div class="topbar-account-wrap">
                 <button class="topbar-account" id="accountBtn" type="button" aria-expanded="false">
                     <span class="topbar-account-avatar"><i class="fas fa-user"></i></span>
-                    <span class="topbar-account-name">Administrator</span>
+                    <span class="topbar-account-name" id="topbarAccountName">Administrator</span>
                     <i class="fas fa-chevron-down topbar-account-chevron"></i>
                 </button>
                 <div class="account-dropdown" id="accountDropdown">
@@ -832,32 +850,19 @@
                     <div class="stat-icon"><i class="fas fa-clock"></i></div>
                     <div class="stat-info">
                         <span class="stat-label">Total Waktu Pengukuran</span>
-                        <span class="stat-value" id="totalMeasurements">144</span>
-                        <span class="stat-sub" id="measurementDurationUnit">Jam</span>
-                    </div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-icon"><i class="fas fa-bolt"></i></div>
-                    <div class="stat-info">
-                        <span class="stat-label">Rata-rata Tegangan</span>
-                        <span class="stat-value" id="avgVoltage">325</span>
-                        <span class="stat-sub">mV</span>
-                    </div>
-                </div>
-                <div class="stat-card">
-                    <div class="stat-icon"><i class="fas fa-arrow-up"></i></div>
-                    <div class="stat-info">
-                        <span class="stat-label">Tegangan Maksimum</span>
-                        <span class="stat-value" id="maxVoltage">487</span>
-                        <span class="stat-sub">mV (CH4)</span>
+                        <div class="stat-value-row">
+                            <span class="stat-value" id="totalMeasurements">144</span>
+                            <span class="stat-sub" id="measurementDurationUnit">Jam</span>
+                        </div>
                     </div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-icon"><i class="fas fa-circle"></i></div>
                     <div class="stat-info">
                         <span class="stat-label">Status Sistem</span>
-                        <span class="stat-value status-online" id="systemStatus">Aktif</span>
-                        <span class="stat-sub">Online</span>
+                        <div class="stat-value-row">
+                            <span class="stat-value status-offline" id="systemStatus">Offline</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -934,9 +939,15 @@
             <!-- Activity Log -->
             <section class="log-section">
                 <div class="log-header">
-                    <h3><i class="fas fa-list-ul" style="color:var(--unand-green);"></i> Log Aktivitas Terbaru</h3>
-                    <button class="btn-view-all" onclick="switchPage('historical')">Lihat Semua <i class="fas fa-arrow-right"></i></button>
+                    <h3><i class="fas fa-list-ul" style="color:var(--unand-green);"></i> Log Aktivitas</h3>
                 </div>
+                <div class="log-filter">
+                    <label>Dari tanggal dan jam<input type="datetime-local" id="logFrom"></label>
+                    <label>Sampai tanggal dan jam<input type="datetime-local" id="logTo"></label>
+                    <button type="button" id="applyLogFilterBtn" onclick="applyLogFilter()">Terapkan</button>
+                    <button type="button" id="resetLogFilterBtn" onclick="resetLogFilter()">Tampilkan Semua</button>
+                </div>
+                <div class="log-range-info" id="logRangeInfo">Menampilkan seluruh riwayat aktivitas yang tersimpan.</div>
                 <div class="log-container" id="logContainer"></div>
             </section>
 
@@ -1112,6 +1123,7 @@
                     <span id="pageInfo">Halaman 1 dari 10</span>
                     <button class="btn-pagination" id="nextPage"><i class="fas fa-chevron-right"></i></button>
                     <select id="rowsPerPage">
+                        <option value="all" selected>Semua data</option>
                         <option value="10">10</option>
                         <option value="25">25</option>
                         <option value="50">50</option>
@@ -1297,7 +1309,9 @@
             if (akunCocok) {
                 // Simpan sesi di browser (LocalStorage)
                 localStorage.setItem('mfc_logged_in', 'true');
+                localStorage.setItem('mfc_username', akunCocok.username);
                 localStorage.setItem('mfc_user_name', akunCocok.nama);
+                updateNamaProfil(akunCocok.nama);
 
                 // Sembunyikan layar login
                 document.getElementById('loginScreen').style.display = 'none';
@@ -1331,19 +1345,32 @@
             if (confirm('Apakah Anda yakin ingin keluar?')) {
                 localStorage.removeItem('mfc_logged_in');
                 localStorage.removeItem('mfc_user_name');
+                localStorage.removeItem('mfc_username');
                 location.reload(); // Refresh halaman untuk kembali ke login
             }
         }
 
+        // Perbarui nama yang terlihat pada profil berdasarkan akun yang login.
+        function updateNamaProfil(nama) {
+            const profileName = document.getElementById('topbarAccountName');
+            if (profileName) profileName.textContent = nama || 'Pengguna';
+        }
+
         function cekSesiLogin() {
             const isLoggedIn = localStorage.getItem('mfc_logged_in');
-            const userName = localStorage.getItem('mfc_user_name');
+            const username = localStorage.getItem('mfc_username');
+            const savedName = localStorage.getItem('mfc_user_name');
 
-            if (isLoggedIn === 'true' && userName) {
-                // Jika sudah login, sembunyikan layar login.
+            if (isLoggedIn === 'true' && (username || savedName)) {
+                // Ambil nama lengkap sesuai username dari daftar akun.
+                const akunAktif = DAFTAR_AKUN.find(a =>
+                    String(a.username).toLowerCase() === String(username || '').toLowerCase()
+                );
+                const namaProfil = akunAktif?.nama || savedName || username;
+                updateNamaProfil(namaProfil);
+                if (akunAktif) localStorage.setItem('mfc_user_name', akunAktif.nama);
                 document.getElementById('loginScreen').style.display = 'none';
             } else {
-                // Jika belum, tampilkan layar login
                 document.getElementById('loginScreen').style.display = 'flex';
             }
         }
@@ -1427,28 +1454,48 @@
             return data;
         }
 
+        // Log aktivitas disimpan permanen di localStorage browser ini.
+        const ACTIVITY_LOG_KEY = 'mfc_activity_log_v1';
+        function formatActivityDateTime(value) {
+            const d = new Date(value);
+            if (Number.isNaN(d.getTime())) return '--';
+            const pad = n => String(n).padStart(2, '0');
+            return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+        }
+        function addActivityLog(message, category='Aktivitas') {
+            const entry = { timestamp: Date.now(), category, message: String(message) };
+            if (!Array.isArray(state.logs)) state.logs = [];
+            state.logs.unshift(entry);
+            try { localStorage.setItem(ACTIVITY_LOG_KEY, JSON.stringify(state.logs)); } catch (e) { console.warn('Log tidak dapat disimpan:', e); }
+            if (document.getElementById('logContainer')) renderLogs();
+        }
         function generateLogs() {
-            const actions = [
-                'Sistem mulai monitoring - Semua kanal aktif',
-                'Data berhasil dikirim ke server #12345',
-                'Kanal 4: Tegangan turun di bawah threshold',
-                'Kalibrasi ulang selesai untuk semua kanal',
-                'Koneksi server terputus, data disimpan lokal',
-                'Koneksi server pulih, data dikirim ulang',
-                'Pengukuran otomatis dimulai siklus ke-12',
-                'Kanal 3: Tegangan melewati batas maksimum',
-                'Data historis berhasil diekspor'
-            ];
-            const logs = [];
-            const now = new Date();
-            for (let i = 0; i < 12; i++) {
-                const time = new Date(now.getTime() - i * 120000);
-                logs.push({
-                    time: formatTime24(time, false),
-                    message: actions[Math.floor(Math.random() * actions.length)]
-                });
+            try {
+                const saved = JSON.parse(localStorage.getItem(ACTIVITY_LOG_KEY) || '[]');
+                return Array.isArray(saved) ? saved.filter(x => x && x.message && Number.isFinite(Number(x.timestamp))).sort((a,b)=>Number(b.timestamp)-Number(a.timestamp)) : [];
+            } catch (_) { return []; }
+        }
+        function applyLogFilter() {
+            const fromValue = $('logFrom')?.value || '';
+            const toValue = $('logTo')?.value || '';
+            const from = fromValue ? new Date(fromValue).getTime() : null;
+            const to = toValue ? new Date(toValue).getTime() : null;
+            if ((fromValue && !Number.isFinite(from)) || (toValue && !Number.isFinite(to))) {
+                $('logRangeInfo').textContent = 'Tanggal atau jam tidak valid. Periksa kembali rentang waktu.';
+                return false;
             }
-            return logs;
+            if (from !== null && to !== null && from > to) {
+                $('logRangeInfo').textContent = 'Rentang tidak valid: waktu Dari harus lebih awal atau sama dengan waktu Sampai.';
+                return false;
+            }
+            renderLogs();
+            return true;
+        }
+        function resetLogFilter() {
+            if ($('logFrom')) $('logFrom').value = '';
+            if ($('logTo')) $('logTo').value = '';
+            renderLogs();
+            return true;
         }
 
         // ============================================================
@@ -1476,7 +1523,7 @@
             filterFrom: null,
             filterTo: null,
             currentPage: 1,
-            rowsPerPage: 10,
+            rowsPerPage: Infinity,
             thresholds: [
                 { channel: 1, min: 150, max: 500 },
                 { channel: 2, min: 150, max: 500 },
@@ -1572,27 +1619,19 @@
         }
 
         function getHistoryWithinConfiguredDuration() {
-            const durationMs = getConfiguredDurationMs();
-            if (state.historicalData.length === 0) return [];
-            const validRows = state.historicalData.filter(row => Number.isFinite(getRowTimestamp(row)));
-            if (!Number.isFinite(durationMs) || validRows.length === 0) return validRows;
-            const newest = Math.max(...validRows.map(getRowTimestamp));
-            const cutoff = newest - durationMs;
-            return validRows.filter(row => getRowTimestamp(row) >= cutoff);
+            // Durasi pengukuran pada Pengaturan tidak boleh menghapus atau menyembunyikan
+            // riwayat lama. Seluruh data aktual yang tersimpan tetap tersedia di Historis.
+            return state.historicalData.filter(row => Number.isFinite(getRowTimestamp(row)));
         }
 
         function persistHistoricalData() {
-            // Jaga ukuran LocalStorage: simpan maksimum 10.000 sampel aktual.
-            if (state.historicalData.length > 10000) {
-                state.historicalData = state.historicalData.slice(-10000);
-            }
+            // Tidak ada pemotongan berdasarkan jumlah sampel. Semua riwayat dipertahankan
+            // selama kapasitas penyimpanan browser masih mencukupi.
             try {
                 localStorage.setItem('mfc_historical_data', JSON.stringify(state.historicalData));
             } catch (e) {
-                // Jika kuota browser penuh, pertahankan 5.000 sampel terakhir.
-                state.historicalData = state.historicalData.slice(-5000);
-                try { localStorage.setItem('mfc_historical_data', JSON.stringify(state.historicalData)); }
-                catch (_) { console.warn('Penyimpanan riwayat browser penuh.'); }
+                console.error('Penyimpanan riwayat gagal karena kapasitas browser penuh.', e);
+                showToast('warning', 'Penyimpanan browser hampir/penuh. Ekspor CSV sebagai cadangan; untuk riwayat tanpa batas diperlukan database/server.');
             }
         }
 
@@ -1641,6 +1680,7 @@
         }
 
         function getPaginatedData(data) {
+            if (!Number.isFinite(state.rowsPerPage)) return data;
             const start = (state.currentPage - 1) * state.rowsPerPage;
             const end = start + state.rowsPerPage;
             return data.slice(start, end);
@@ -1650,7 +1690,7 @@
         function renderTable() {
             const data = getFilteredData();
             renderHistoricalStatistics();
-            const totalPages = Math.max(1, Math.ceil(data.length / state.rowsPerPage));
+            const totalPages = Number.isFinite(state.rowsPerPage) ? Math.max(1, Math.ceil(data.length / state.rowsPerPage)) : 1;
             if (state.currentPage > totalPages) state.currentPage = totalPages;
 
             const pageData = getPaginatedData(data);
@@ -1675,7 +1715,7 @@
                 }).join('');
             }
 
-            $('pageInfo').textContent = `Halaman ${state.currentPage} dari ${totalPages}`;
+            $('pageInfo').textContent = Number.isFinite(state.rowsPerPage) ? `Halaman ${state.currentPage} dari ${totalPages} • ${data.length} data` : `Menampilkan semua ${data.length} data historis`;
             $('prevPage').disabled = state.currentPage <= 1 || data.length === 0;
             $('nextPage').disabled = state.currentPage >= totalPages || data.length === 0;
         }
@@ -1684,6 +1724,7 @@
         // TOAST NOTIFICATION
         // ============================================================
         function showToast(type, message) {
+            if (typeof addActivityLog === 'function') addActivityLog(message, type === 'error' || type === 'warning' ? 'Peringatan' : 'Aktivitas');
             const container = $('toastContainer');
             const icons = { success: '✅', error: '❌', warning: '⚠️', info: 'ℹ️' };
             const toast = document.createElement('div');
@@ -1870,8 +1911,6 @@
                 const resistorOhm = getResistor(channel);
                 const resistor = formatResistor(resistorOhm);
                 const power_mW = state.powerFromDevice[idx];
-                const powerDensity = (power_mW !== null && power_mW !== undefined)
-                    ? power_mW / AREA_ELECTRODE_M2 : null;
 
                 const card = document.createElement('div');
                 card.className = 'channel-card';
@@ -1901,11 +1940,6 @@
                                     <span class="value">${power_mW === null || power_mW === undefined ? '--' : Number(power_mW).toFixed(3)}</span>
                                     <span class="unit">mW</span>
                                 </div>
-                                <div class="value-box">
-                                    <span class="label">Pwr D.</span>
-                                    <span class="value">${powerDensity === null ? '--' : powerDensity.toFixed(0)}</span>
-                                    <span class="unit">mW/m²</span>
-                                </div>
                             </div>
                             <div class="channel-footer">
                                 <span>Update: ${formatTime24(new Date(), true)}</span>
@@ -1918,12 +1952,34 @@
 
         function renderLogs() {
             const container = $('logContainer');
+            if (!container) return;
             container.innerHTML = '';
-            state.logs.slice(0, 10).forEach(log => {
+            const fromValue = $('logFrom')?.value;
+            const toValue = $('logTo')?.value;
+            const from = fromValue ? new Date(fromValue).getTime() : -Infinity;
+            const to = toValue ? new Date(toValue).getTime() : Infinity;
+            if (fromValue && toValue && from > to) {
+                $('logRangeInfo').textContent = 'Rentang tidak valid: waktu Dari melewati waktu Sampai.';
+                return;
+            }
+            const filtered = state.logs.filter(log => Number(log.timestamp) >= from && Number(log.timestamp) <= to)
+                .sort((a,b)=>Number(b.timestamp)-Number(a.timestamp));
+            const rangeText = (fromValue || toValue)
+                ? `Rentang: ${fromValue ? formatActivityDateTime(from) : 'awal riwayat'} sampai ${toValue ? formatActivityDateTime(to) : 'sekarang'} · ${filtered.length} aktivitas`
+                : `Seluruh riwayat · ${filtered.length} aktivitas`;
+            $('logRangeInfo').textContent = rangeText;
+            if (!filtered.length) {
+                container.innerHTML = '<div class="log-item"><span class="log-message">Tidak ada aktivitas pada rentang waktu ini.</span></div>';
+                return;
+            }
+            filtered.forEach(log => {
                 const div = document.createElement('div');
                 div.className = 'log-item';
-                div.innerHTML = `<span class="log-time">${log.time}</span><span class="log-message">${log.message}</span>`;
-                container.appendChild(div);
+                const time = formatActivityDateTime(log.timestamp);
+                const timeEl = document.createElement('span'); timeEl.className = 'log-time'; timeEl.textContent = time;
+                const messageEl = document.createElement('span'); messageEl.className = 'log-message';
+                messageEl.textContent = `${log.category ? '[' + log.category + '] ' : ''}${log.message}`;
+                div.append(timeEl, messageEl); container.appendChild(div);
             });
         }
 
@@ -1974,12 +2030,15 @@
         }
 
         function renderHistoricalStatistics() {
+            // Gunakan sumber data dan filter yang sama persis dengan tabel serta grafik.
+            // Abaikan null/undefined/teks kosong agar kanal tanpa data tidak dihitung sebagai nol.
             const rows = getFilteredData();
             const voltageValues = [];
             const currentValues = [];
+            const isRealMeasurement = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
             rows.forEach(row => {
-                (row.channels || []).forEach(v => { if (Number.isFinite(Number(v))) voltageValues.push(Number(v)); });
-                (row.currents || []).forEach(v => { if (Number.isFinite(Number(v))) currentValues.push(Number(v)); });
+                (row.channels || []).forEach(value => { if (isRealMeasurement(value)) voltageValues.push(Number(value)); });
+                (row.currents || []).forEach(value => { if (isRealMeasurement(value)) currentValues.push(Number(value)); });
             });
 
             const v = getNumericStats(voltageValues);
@@ -2001,19 +2060,12 @@
         function renderStats() {
             const data = state.currentData;
             const valid = data.filter(v => Number.isFinite(Number(v)));
-            const avg = valid.length ? (valid.reduce((a, b) => a + Number(b), 0) / valid.length).toFixed(6) : '--';
-            const max = valid.length ? Math.max(...valid.map(Number)) : '--';
-            const maxIdx = valid.length ? data.findIndex(v => Number(v) === max) + 1 : '--';
-
             $('totalMeasurements').textContent = state.measurementUnlimited
                 ? '∞'
                 : state.measurementDurationHours.toLocaleString('id-ID');
             $('measurementDurationUnit').textContent = state.measurementUnlimited
                 ? 'Tanpa batas waktu'
                 : 'Jam';
-            $('avgVoltage').textContent = avg;
-            $('maxVoltage').textContent = Number.isFinite(Number(max)) ? Number(max).toFixed(6) : max;
-            $('maxVoltage').nextElementSibling.textContent = `mV (CH${maxIdx})`;
             renderDashboardStatistics();
         }
 
@@ -2080,6 +2132,8 @@
 
 
         function renderHistoricalCharts() {
+            // Grafik memakai seluruh baris data historis hasil filter, bukan data halaman tabel.
+            // Karena itu grafik tetap mencakup semua sampel meskipun tabel dipaginasi.
             const data = getFilteredData();
             // Sumbu X hanya menampilkan jam dan menit, tanpa tanggal/tahun.
             const labels = data.map(formatChartTime);
@@ -2209,10 +2263,10 @@
         // ============================================================
         $('prevPage').addEventListener('click', function() { if (state.currentPage > 1) { state.currentPage--; renderTable(); } });
         $('nextPage').addEventListener('click', function() {
-            const totalPages = Math.ceil(getFilteredData().length / state.rowsPerPage);
+            const totalPages = Number.isFinite(state.rowsPerPage) ? Math.ceil(getFilteredData().length / state.rowsPerPage) : 1;
             if (state.currentPage < totalPages) { state.currentPage++; renderTable(); }
         });
-        $('rowsPerPage').addEventListener('change', function() { state.rowsPerPage = parseInt(this.value); state.currentPage = 1; renderTable(); });
+        $('rowsPerPage').addEventListener('change', function() { state.rowsPerPage = this.value === 'all' ? Infinity : Math.max(1, parseInt(this.value, 10) || 10); state.currentPage = 1; renderTable(); });
 
         // ============================================================
         // NAVIGATION & SIDEBAR
@@ -2228,6 +2282,17 @@
 
             const titles = { dashboard: 'Dashboard Monitoring', historical: 'Data Historis', settings: 'Pengaturan Sistem' };
             $('pageTitle').textContent = titles[page] || 'MFC';
+            const actionbar = document.querySelector('.dashboard-actionbar');
+            if (actionbar) actionbar.classList.toggle('page-actions-hidden', page === 'settings');
+            const exportButton = $('downloadPDFBtn');
+            const resetButton = $('resetTopBtn');
+            if (page === 'historical') {
+                if (exportButton) { exportButton.title = 'Ekspor halaman Historis ke PDF'; exportButton.querySelector('span').textContent = 'Export PDF Historis'; }
+                if (resetButton) { resetButton.title = 'Reset halaman Historis'; resetButton.querySelector('span').textContent = 'Reset Historis'; }
+            } else {
+                if (exportButton) { exportButton.title = 'Ekspor halaman Dashboard ke PDF'; exportButton.querySelector('span').textContent = 'Export PDF'; }
+                if (resetButton) { resetButton.title = 'Reset halaman Dashboard'; resetButton.querySelector('span').textContent = 'Reset'; }
+            }
             closeSidebar();
             if (page === 'historical') { renderHistoricalCharts(); renderTable(); }
         }
@@ -2300,19 +2365,18 @@
         setInterval(updateClock, 1000);
         updateClock();
         setInterval(() => {
-    if (mqttConnected && !isDeviceOffline && (Date.now() - lastDeviceTime > 180000)) {
-        document.querySelector('.status-text').textContent = 'Device Offline';
-        document.querySelector('.status-dot').className = 'status-dot offline';
-        showToast('error', '❌ ESP32 Terputus! Tidak ada data masuk.');
-        
-        state.logs.unshift({ 
-            time: formatTime24(new Date(), false), 
-            message: 'Peringatan: Koneksi ke ESP32 terputus.' 
-        });
-        renderLogs();
-        isDeviceOffline = true; 
-    }
-}, 1000);
+            const esp32Aktif = lastDeviceTime > 0 && (Date.now() - lastDeviceTime) <= ESP32_TIMEOUT_MS;
+            if (!esp32Aktif && !isDeviceOffline && lastDeviceTime > 0) {
+                isDeviceOffline = true;
+                addActivityLog('ESP32 tidak mengirim data selama lebih dari 3 menit.', 'Peringatan');
+            } else if (esp32Aktif && isDeviceOffline) {
+                isDeviceOffline = false;
+            }
+            updateSystemStatus();
+        }, 1000);
+
+        $('logFrom')?.addEventListener('change', renderLogs);
+        $('logTo')?.addEventListener('change', renderLogs);
 
         function renderAll() {
             renderStats();
@@ -2348,7 +2412,23 @@
 
         let mqttClient = null;
         let mqttConnected = false;
-        let lastDeviceTime = Date.now();  // <--- TAMBAHKAN BARIS INI
+        let lastDeviceTime = 0; // Waktu terakhir menerima paket data valid dari ESP32
+        const ESP32_TIMEOUT_MS = 180000; // ESP32 dianggap offline jika tidak ada data selama 3 menit
+
+        // Status sistem ONLINE hanya jika internet laptop, MQTT, dan ESP32 aktif.
+        function updateSystemStatus() {
+            const internetAktif = navigator.onLine;
+            const mqttAktif = mqttConnected;
+            const esp32Aktif = lastDeviceTime > 0 && (Date.now() - lastDeviceTime) <= ESP32_TIMEOUT_MS;
+            const online = internetAktif && mqttAktif && esp32Aktif;
+            const statusEl = document.getElementById('systemStatus');
+            if (statusEl) {
+                statusEl.textContent = online ? 'Online' : 'Offline';
+                statusEl.classList.toggle('status-online', online);
+                statusEl.classList.toggle('status-offline', !online);
+            }
+            return online;
+        }
         let isDeviceOffline = false;      // <--- TAMBAHKAN BARIS INI
 
         function connectMQTT() {
@@ -2362,6 +2442,7 @@
             mqttClient.on('connect', () => {
                 console.log('✅ Terhubung ke EMQX Cloud');
                 mqttConnected = true;
+                updateSystemStatus();
                 showToast('success', '📡 Terhubung ke EMQX Cloud!');
                 mqttClient.subscribe(MQTT_CONFIG.topics.data);
                 mqttClient.subscribe(MQTT_CONFIG.topics.status);
@@ -2376,6 +2457,7 @@
                 try {
                     const message = JSON.parse(payload.toString());
                     if (topic === MQTT_CONFIG.topics.data && message.channels) {
+                        addActivityLog('Paket data pengukuran diterima dari ESP32 (' + message.channels.length + ' kanal).', 'Data');
                         const newData = [];
                         message.channels.forEach(ch => {
                             const idx = Number(ch.channel) - 1;
@@ -2406,6 +2488,7 @@
                             }
                               // --- TAMBAHKAN KODE DI BAWAH INI ---
                             lastDeviceTime = Date.now();
+                            updateSystemStatus();
                             if (isDeviceOffline) {
                                 isDeviceOffline = false;
                                 document.querySelector('.status-text').textContent = 'Device Online';
@@ -2415,21 +2498,38 @@
                             // -----------------------------------
 
                         }
+                    } else if (topic === MQTT_CONFIG.topics.status) {
+                        addActivityLog('Pesan status diterima dari ESP32: ' + JSON.stringify(message), 'Status');
                     }
-                } catch (error) { console.error('❌ Error:', error); }
+                } catch (error) {
+                    addActivityLog('Pesan MQTT gagal diproses: ' + (error?.message || 'format data tidak valid'), 'Peringatan');
+                    console.error('❌ Error:', error);
+                }
             });
 
             mqttClient.on('error', (error) => {
+                addActivityLog('Terjadi kesalahan koneksi MQTT: ' + (error?.message || 'kesalahan tidak diketahui'), 'Peringatan');
                 console.error('❌ MQTT Error:', error);
                 mqttConnected = false;
+                updateSystemStatus();
                 document.querySelector('.status-text').textContent = 'MQTT Error';
                 document.querySelector('.status-dot').className = 'status-dot offline';
             });
 
             mqttClient.on('offline', () => {
+                addActivityLog('Koneksi MQTT offline.', 'Peringatan');
                 console.log('📴 MQTT Offline');
                 mqttConnected = false;
+                updateSystemStatus();
                 document.querySelector('.status-text').textContent = 'MQTT Offline';
+                document.querySelector('.status-dot').className = 'status-dot offline';
+            });
+
+            mqttClient.on('close', () => {
+                addActivityLog('Koneksi MQTT terputus/ditutup.', 'Peringatan');
+                mqttConnected = false;
+                updateSystemStatus();
+                document.querySelector('.status-text').textContent = 'MQTT Disconnected';
                 document.querySelector('.status-dot').className = 'status-dot offline';
             });
         }
@@ -2487,29 +2587,65 @@
 
         // Cek koneksi internet saat halaman dimuat / internet kembali.
         window.addEventListener('online', function() {
+            updateSystemStatus();
             showToast('success', '🌐 Internet kembali!');
             ensureMQTTConnection();
             if (mqttClient) syncOfflineData();
         });
 
         window.addEventListener('offline', function() {
+            addActivityLog('Koneksi internet pada perangkat pengguna terputus.', 'Peringatan');
             mqttConnected = false;
+            updateSystemStatus();
             console.warn('🔴 Internet offline. Menunggu koneksi kembali...');
         });
+        updateSystemStatus();
 
         // ============================================================
         // ACTIONS: PDF EXPORT & DATA RESET
         // ============================================================
-        function resetAllData() {
-            if (!confirm('Hapus seluruh data historis yang tersimpan di browser?')) return;
-            state.historicalData = [];
+        function resetDashboardView() {
+            if (!confirm('Reset tampilan Dashboard? Data Historis, Log Aktivitas, dan Pengaturan tidak akan dihapus.')) return;
             state.currentData = [null, null, null, null];
             state.currentFromDevice = [null, null, null, null];
             state.powerFromDevice = [null, null, null, null];
-            state.logs = [];
+            ['voltageCH1','currentCH1','voltageCH2','currentCH2','voltageCH3','currentCH3','voltageCH4','currentCH4'].forEach(key => {
+                const chart = charts[key];
+                if (chart) {
+                    chart.data.labels = [];
+                    chart.data.datasets.forEach(dataset => { dataset.data = []; });
+                    chart.update();
+                }
+            });
+            renderChannels();
+            renderDashboardStatistics();
+            showToast('success', 'Tampilan Dashboard berhasil direset. Data Historis dan Pengaturan tetap aman.');
+        }
+
+        function resetHistoricalView() {
+            if (!confirm('Reset halaman Historis? Seluruh data historis dan grafik historis yang tersimpan di browser akan dihapus. Dashboard, Log Aktivitas, dan Pengaturan tidak dihapus.')) return;
+            state.historicalData = [];
+            state.filterChannel = 'all';
+            state.filterFrom = null;
+            state.filterTo = null;
+            state.currentPage = 1;
             persistHistoricalData();
-            renderAll();
-            showToast('success', 'Data historis dan log pada browser berhasil dihapus.');
+            ['filterFrom','filterTo'].forEach(prefix => {
+                if ($(prefix)) $(prefix).value = '';
+                if ($(prefix + 'Date')) $(prefix + 'Date').value = '';
+                if ($(prefix + 'Hour')) $(prefix + 'Hour').value = '00';
+                if ($(prefix + 'Minute')) $(prefix + 'Minute').value = '00';
+            });
+            renderHistoricalCharts();
+            renderTable();
+            showToast('success', 'Data pada halaman Historis berhasil direset. Dashboard, Log Aktivitas, dan Pengaturan tetap tersimpan.');
+        }
+
+        function resetCurrentPage() {
+            const page = document.querySelector('.page-section.active')?.id;
+            if (page === 'page-dashboard') return resetDashboardView();
+            if (page === 'page-historical') return resetHistoricalView();
+            showToast('info', 'Reset tidak tersedia pada halaman Pengaturan.');
         }
 
         function factoryReset() {
@@ -2526,81 +2662,53 @@
         // ============================================================
         // EXPORT PDF PROFESIONAL
         // ============================================================
-        $('downloadPDFBtn')?.addEventListener('click', async () => {
+        async function exportCurrentPagePDF() {
             if (typeof html2pdf !== 'function') {
                 showToast('error', 'Fitur PDF belum termuat. Periksa koneksi internet lalu muat ulang halaman.');
                 return;
             }
-
-            const target = $('dashboard-content-to-pdf');
-            if (!target) return;
-
+            const activePage = document.querySelector('.page-section.active');
+            if (!activePage || !['page-dashboard','page-historical'].includes(activePage.id)) {
+                showToast('info', 'Ekspor PDF hanya tersedia pada Dashboard dan Historis.');
+                return;
+            }
+            const pageName = activePage.id === 'page-dashboard' ? 'dashboard' : 'historis';
             const btn = $('downloadPDFBtn');
             const oldText = btn ? btn.innerHTML : '';
             if (btn) {
                 btn.disabled = true;
                 btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i><span>Membuat PDF...</span>';
             }
-
-            // Simpan halaman aktif dan paksa tampilan dashboard untuk laporan.
-            const originalPage = document.querySelector('.page-section.active');
-            const originalPageId = originalPage?.id;
-            document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
-            $('page-dashboard')?.classList.add('active');
-
-            // Kelas khusus export: menghilangkan margin sidebar, animasi, tombol,
-            // efek hover, dan menjaga setiap kartu/grafik tetap utuh saat dipaginasi.
             document.body.classList.add('pdf-exporting');
-            target.classList.add('pdf-export-target');
-
-            // Beri browser waktu menyelesaikan layout canvas Chart.js.
-            await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-
-            const options = {
-                margin: [8, 8, 10, 8],
-                filename: `laporan_mfc_${new Date().toISOString().slice(0,10)}.pdf`,
-                image: { type: 'jpeg', quality: 0.98 },
-                html2canvas: {
-                    scale: 2,
-                    useCORS: true,
-                    allowTaint: false,
-                    backgroundColor: '#f8fafc',
-                    logging: false,
-                    scrollX: 0,
-                    scrollY: 0,
-                    windowWidth: Math.max(document.documentElement.clientWidth, 1200)
-                },
-                pagebreak: {
-                    mode: ['css', 'legacy'],
-                    avoid: ['.chart-section', '.stat-card', '.channel-card', '.log-section']
-                },
-                jsPDF: {
-                    unit: 'mm',
-                    format: 'a4',
-                    orientation: 'landscape',
-                    compress: true
-                }
-            };
-
+            activePage.classList.add('pdf-export-target');
             try {
-                await html2pdf().set(options).from(target).save();
-                showToast('success', 'Laporan PDF berhasil dibuat dengan layout yang lebih rapi.');
+                await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+                const options = {
+                    margin: [10, 10, 12, 10],
+                    filename: `laporan_mfc_${pageName}_${new Date().toISOString().slice(0,10)}.pdf`,
+                    image: { type: 'jpeg', quality: 1 },
+                    html2canvas: {
+                        scale: 3, useCORS: true, allowTaint: false,
+                        backgroundColor: '#f8fafc', logging: false,
+                        scrollX: 0, scrollY: 0,
+                        windowWidth: Math.max(document.documentElement.clientWidth, 1200)
+                    },
+                    pagebreak: { mode: ['css', 'legacy'], avoid: ['.chart-section', '.stat-card', '.channel-card', '.log-section', '.statistics-section'] },
+                    jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape', compress: true }
+                };
+                await html2pdf().set(options).from(activePage).save();
+                showToast('success', `PDF halaman ${pageName} berhasil diekspor.`);
             } catch (error) {
                 console.error('PDF export error:', error);
                 showToast('error', 'Gagal membuat PDF. Periksa Console browser.');
             } finally {
+                activePage.classList.remove('pdf-export-target');
                 document.body.classList.remove('pdf-exporting');
-                target.classList.remove('pdf-export-target');
-                document.querySelectorAll('.page-section').forEach(el => el.classList.remove('active'));
-                if (originalPageId) document.getElementById(originalPageId)?.classList.add('active');
-                if (btn) {
-                    btn.disabled = false;
-                    btn.innerHTML = oldText;
-                }
+                if (btn) { btn.disabled = false; btn.innerHTML = oldText; }
             }
-        });
+        }
+        $('downloadPDFBtn')?.addEventListener('click', exportCurrentPagePDF);
 
-        // ============================================================
         // INIT
         // ============================================================
         
@@ -2665,7 +2773,7 @@
         });
 
         resetTopBtn?.addEventListener('click', () => {
-            resetAllData();
+            resetCurrentPage();
         });
 
         connectMQTT();
