@@ -567,6 +567,111 @@
 
         .sidebar-overlay { display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0, 0, 0, 0.5); z-index: 99; }
         .sidebar-overlay.active { display: block; }
+
+        /* ============================================================
+           STATISTIK TAMBAHAN
+        ============================================================ */
+        .statistics-section {
+            background: #fff;
+            border: 1px solid #e5e7eb;
+            border-radius: 16px;
+            padding: 18px;
+            margin: 0 0 20px;
+            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+        }
+        .statistics-section-title {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 18px;
+            font-weight: 700;
+            margin: 0 0 14px;
+            color: #1e293b;
+        }
+        .statistics-section-title i { color: var(--unand-green); }
+        .statistics-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+        .statistics-box {
+            border: 1px solid #dbe7df;
+            border-radius: 13px;
+            overflow: hidden;
+            background: #fff;
+        }
+        .statistics-box-title {
+            padding: 11px 14px;
+            background: linear-gradient(90deg, #effaf3, #f8fffa);
+            color: #1e293b;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .statistics-box-title i { color: var(--unand-green); }
+        .statistics-values {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+        .historical-statistics-values {
+            grid-template-columns: repeat(5, minmax(0, 1fr));
+        }
+        /* Tampilkan angka statistik historis secara utuh tanpa pemotongan titik-titik. */
+        .historical-statistics-values .statistics-value {
+            font-size: 15px;
+            white-space: normal;
+            overflow: visible;
+            text-overflow: clip;
+            overflow-wrap: anywhere;
+            letter-spacing: -0.25px;
+        }
+        .historical-statistics-values .statistics-item:nth-child(4) { border-right: 1px solid #e5e7eb; }
+        .historical-statistics-values .statistics-item:last-child { border-right: 0; }
+        .statistics-item {
+            min-width: 0;
+            text-align: center;
+            padding: 12px 8px;
+            border-right: 1px solid #e5e7eb;
+        }
+        .statistics-item:last-child { border-right: 0; }
+        .statistics-label {
+            display: block;
+            color: #64748b;
+            font-size: 12px;
+            margin-bottom: 5px;
+        }
+        .statistics-value {
+            display: block;
+            color: #0f172a;
+            font-size: 18px;
+            font-weight: 700;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .statistics-unit {
+            color: #94a3b8;
+            font-size: 11px;
+            margin-left: 2px;
+        }
+        .statistics-range-note {
+            margin-top: 10px;
+            color: #64748b;
+            font-size: 12px;
+        }
+        @media (max-width: 900px) {
+            .statistics-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 620px) {
+            .statistics-values { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .statistics-item:nth-child(2) { border-right: 0; }
+            .statistics-item:nth-child(-n+2) { border-bottom: 1px solid #e5e7eb; }
+            .historical-statistics-values .statistics-item:nth-child(2n) { border-right: 0; }
+            .historical-statistics-values .statistics-item:nth-child(3) { border-right: 1px solid #e5e7eb; }
+            .historical-statistics-values .statistics-item:nth-child(3) { border-bottom: 1px solid #e5e7eb; }
+            .historical-statistics-values .statistics-item:nth-child(4) { border-bottom: 1px solid #e5e7eb; }
+        }
     </style>
 </head>
 <body>
@@ -757,6 +862,32 @@
                 </div>
             </div>
 
+            <!-- Statistik dashboard: tanpa sampling, mengikuti data historis yang tersedia -->
+            <section class="statistics-section" id="dashboardStatistics">
+                <h3 class="statistics-section-title"><i class="fas fa-chart-column"></i> Statistik Data</h3>
+                <div class="statistics-grid">
+                    <div class="statistics-box">
+                        <div class="statistics-box-title"><i class="fas fa-bolt"></i> Statistik Tegangan (mV)</div>
+                        <div class="statistics-values">
+                            <div class="statistics-item"><span class="statistics-label">Rata-rata (Mean)</span><span class="statistics-value" id="dashVoltageMean">--</span><span class="statistics-unit">mV</span></div>
+                            <div class="statistics-item"><span class="statistics-label">Median</span><span class="statistics-value" id="dashVoltageMedian">--</span><span class="statistics-unit">mV</span></div>
+                            <div class="statistics-item"><span class="statistics-label">Minimum</span><span class="statistics-value" id="dashVoltageMin">--</span><span class="statistics-unit">mV</span></div>
+                            <div class="statistics-item"><span class="statistics-label">Maksimum</span><span class="statistics-value" id="dashVoltageMax">--</span><span class="statistics-unit">mV</span></div>
+                        </div>
+                    </div>
+                    <div class="statistics-box">
+                        <div class="statistics-box-title"><i class="fas fa-wave-square"></i> Statistik Arus (mA)</div>
+                        <div class="statistics-values">
+                            <div class="statistics-item"><span class="statistics-label">Rata-rata (Mean)</span><span class="statistics-value" id="dashCurrentMean">--</span><span class="statistics-unit">mA</span></div>
+                            <div class="statistics-item"><span class="statistics-label">Median</span><span class="statistics-value" id="dashCurrentMedian">--</span><span class="statistics-unit">mA</span></div>
+                            <div class="statistics-item"><span class="statistics-label">Minimum</span><span class="statistics-value" id="dashCurrentMin">--</span><span class="statistics-unit">mA</span></div>
+                            <div class="statistics-item"><span class="statistics-label">Maksimum</span><span class="statistics-value" id="dashCurrentMax">--</span><span class="statistics-unit">mA</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="statistics-range-note" id="dashboardStatisticsNote">Statistik berdasarkan data historis yang tersedia.</div>
+            </section>
+
             <!-- Grafik Dashboard: setiap kanal memiliki Tegangan (kiri) dan Arus (kanan) -->
             <div class="charts-grid-container">
                 <section class="chart-section">
@@ -926,6 +1057,35 @@
                     </div>
                 </div>
             </section>
+
+            <!-- Statistik historis: sampling dan statistik mengikuti rentang waktu/filter tabel -->
+            <section class="statistics-section" id="historicalStatistics">
+                <h3 class="statistics-section-title"><i class="fas fa-chart-column"></i> Statistik Data Historis</h3>
+                <div class="statistics-grid">
+                    <div class="statistics-box">
+                        <div class="statistics-box-title"><i class="fas fa-bolt"></i> Statistik Tegangan (mV)</div>
+                        <div class="statistics-values historical-statistics-values">
+                            <div class="statistics-item"><span class="statistics-label">Sampling</span><span class="statistics-value" id="histVoltageSampling">0</span><span class="statistics-unit">data</span></div>
+                            <div class="statistics-item"><span class="statistics-label">Rata-rata (Mean)</span><span class="statistics-value" id="histVoltageMean">--</span><span class="statistics-unit">mV</span></div>
+                            <div class="statistics-item"><span class="statistics-label">Median</span><span class="statistics-value" id="histVoltageMedian">--</span><span class="statistics-unit">mV</span></div>
+                            <div class="statistics-item"><span class="statistics-label">Minimum</span><span class="statistics-value" id="histVoltageMin">--</span><span class="statistics-unit">mV</span></div>
+                            <div class="statistics-item"><span class="statistics-label">Maksimum</span><span class="statistics-value" id="histVoltageMax">--</span><span class="statistics-unit">mV</span></div>
+                        </div>
+                    </div>
+                    <div class="statistics-box">
+                        <div class="statistics-box-title"><i class="fas fa-wave-square"></i> Statistik Arus (mA)</div>
+                        <div class="statistics-values historical-statistics-values">
+                            <div class="statistics-item"><span class="statistics-label">Sampling</span><span class="statistics-value" id="histCurrentSampling">0</span><span class="statistics-unit">data</span></div>
+                            <div class="statistics-item"><span class="statistics-label">Rata-rata (Mean)</span><span class="statistics-value" id="histCurrentMean">--</span><span class="statistics-unit">mA</span></div>
+                            <div class="statistics-item"><span class="statistics-label">Median</span><span class="statistics-value" id="histCurrentMedian">--</span><span class="statistics-unit">mA</span></div>
+                            <div class="statistics-item"><span class="statistics-label">Minimum</span><span class="statistics-value" id="histCurrentMin">--</span><span class="statistics-unit">mA</span></div>
+                            <div class="statistics-item"><span class="statistics-label">Maksimum</span><span class="statistics-value" id="histCurrentMax">--</span><span class="statistics-unit">mA</span></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="statistics-range-note" id="historicalStatisticsNote">Mengikuti rentang waktu dan kanal yang diterapkan pada tabel.</div>
+            </section>
+
                 <div class="table-container">
                     <table id="dataTable">
                         <thead>
@@ -1489,6 +1649,7 @@
         // Menampilkan data historis dengan kolom tegangan dan arus untuk setiap kanal.
         function renderTable() {
             const data = getFilteredData();
+            renderHistoricalStatistics();
             const totalPages = Math.max(1, Math.ceil(data.length / state.rowsPerPage));
             if (state.currentPage > totalPages) state.currentPage = totalPages;
 
@@ -1766,6 +1927,77 @@
             });
         }
 
+        function getNumericStats(values) {
+            const nums = values.map(Number).filter(Number.isFinite).sort((a, b) => a - b);
+            if (!nums.length) return { count: 0, mean: null, median: null, min: null, max: null };
+            const sum = nums.reduce((a, b) => a + b, 0);
+            const mid = Math.floor(nums.length / 2);
+            const median = nums.length % 2 ? nums[mid] : (nums[mid - 1] + nums[mid]) / 2;
+            return { count: nums.length, mean: sum / nums.length, median, min: nums[0], max: nums[nums.length - 1] };
+        }
+
+        function formatStatistic(value) {
+            return Number.isFinite(Number(value)) ? Number(value).toFixed(6) : '--';
+        }
+
+        function renderDashboardStatistics() {
+            // Statistik DASHBOARD hanya menggunakan pengukuran TERAKHIR yang sedang
+            // diterima dari ESP32, sama seperti kartu Rata-rata Tegangan dan
+            // Tegangan Maksimum di bagian atas dashboard.
+            // Tidak menggunakan state.historicalData dan tidak terpengaruh filter
+            // rentang waktu/kanal pada halaman Historis.
+            const voltageValues = (state.currentData || [])
+                .filter(v => Number.isFinite(Number(v)))
+                .map(Number);
+            const currentValues = (state.currentFromDevice || [])
+                .filter(v => Number.isFinite(Number(v)))
+                .map(Number);
+
+            const v = getNumericStats(voltageValues);
+            const c = getNumericStats(currentValues);
+            const set = (id, value) => { const el = $(id); if (el) el.textContent = formatStatistic(value); };
+            set('dashVoltageMean', v.mean);
+            set('dashVoltageMedian', v.median);
+            set('dashVoltageMin', v.min);
+            set('dashVoltageMax', v.max);
+            set('dashCurrentMean', c.mean);
+            set('dashCurrentMedian', c.median);
+            set('dashCurrentMin', c.min);
+            set('dashCurrentMax', c.max);
+
+            const note = $('dashboardStatisticsNote');
+            if (note) {
+                note.textContent = voltageValues.length || currentValues.length
+                    ? 'Berdasarkan pengukuran terakhir dari 4 kanal yang diterima ESP32.'
+                    : 'Belum ada pengukuran dari ESP32.';
+            }
+        }
+
+        function renderHistoricalStatistics() {
+            const rows = getFilteredData();
+            const voltageValues = [];
+            const currentValues = [];
+            rows.forEach(row => {
+                (row.channels || []).forEach(v => { if (Number.isFinite(Number(v))) voltageValues.push(Number(v)); });
+                (row.currents || []).forEach(v => { if (Number.isFinite(Number(v))) currentValues.push(Number(v)); });
+            });
+
+            const v = getNumericStats(voltageValues);
+            const c = getNumericStats(currentValues);
+            const set = (id, value) => { const el = $(id); if (el) el.textContent = Number.isFinite(Number(value)) ? (Number(value).toLocaleString('id-ID')) : '--'; };
+            const set6 = (id, value) => { const el = $(id); if (el) el.textContent = formatStatistic(value); };
+            set('histVoltageSampling', v.count); set6('histVoltageMean', v.mean); set6('histVoltageMedian', v.median); set6('histVoltageMin', v.min); set6('histVoltageMax', v.max);
+            set('histCurrentSampling', c.count); set6('histCurrentMean', c.mean); set6('histCurrentMedian', c.median); set6('histCurrentMin', c.min); set6('histCurrentMax', c.max);
+
+            const note = $('historicalStatisticsNote');
+            if (note) {
+                const from = state.filterFrom ? formatDateTime24(new Date(state.filterFrom), true) : 'awal data';
+                const to = state.filterTo ? formatDateTime24(new Date(state.filterTo), true) : 'data terbaru';
+                const channel = state.filterChannel === 'all' ? 'Semua Kanal' : `CH${state.filterChannel}`;
+                note.textContent = `${channel} • ${from} sampai ${to} • ${rows.length.toLocaleString('id-ID')} sampel tabel.`;
+            }
+        }
+
         function renderStats() {
             const data = state.currentData;
             const valid = data.filter(v => Number.isFinite(Number(v)));
@@ -1782,6 +2014,7 @@
             $('avgVoltage').textContent = avg;
             $('maxVoltage').textContent = Number.isFinite(Number(max)) ? Number(max).toFixed(6) : max;
             $('maxVoltage').nextElementSibling.textContent = `mV (CH${maxIdx})`;
+            renderDashboardStatistics();
         }
 
         function formatChartTime(row) {
