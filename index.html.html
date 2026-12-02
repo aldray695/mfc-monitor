@@ -413,11 +413,12 @@
         .input-group.full input { width: 100%; }
         .input-suffix { padding: 8px 14px; color: var(--text-secondary); font-size: 13px; background: var(--bg-primary); border-left: 1px solid var(--border-color); }
 
-        .threshold-table { width: 100%; border-collapse: collapse; font-size: 14px; }
-        .threshold-table th { background: var(--bg-primary); padding: 8px 12px; text-align: left; color: var(--text-secondary); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
-        .threshold-table td { padding: 8px 12px; border-bottom: 1px solid var(--border-color); }
-        .threshold-table input { background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 6px; padding: 4px 8px; color: var(--text-primary); width: 80px; font-family: inherit; }
-        .threshold-table input:focus { outline: 2px solid var(--unand-green); }
+        .settings-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+        .settings-table th { background: var(--bg-primary); padding: 8px 12px; text-align: left; color: var(--text-secondary); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .settings-table td { padding: 8px 12px; border-bottom: 1px solid var(--border-color); }
+        .settings-table input { background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 6px; padding: 4px 8px; color: var(--text-primary); width: 80px; font-family: inherit; }
+        .settings-table input:focus { outline: 2px solid var(--unand-green); }
+
         .btn-edit { background: var(--unand-green); border: none; color: #fff; padding: 2px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-family: inherit; transition: var(--transition); }
         .btn-edit:hover { background: var(--unand-green-light); }
         .btn-delete { background: var(--unand-red); border: none; color: #fff; padding: 2px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; font-family: inherit; transition: var(--transition); }
@@ -427,6 +428,14 @@
         .device-info-item { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; background: var(--bg-primary); border-radius: 8px; border: 1px solid var(--border-color); }
         .info-label { font-size: 11px; color: var(--text-secondary); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 500; }
         .info-value { font-size: 16px; font-weight: 600; color: var(--text-primary); }
+        .device-identity-group { border: 1px solid var(--border-color); border-radius: 9px; margin: 10px 0; overflow: hidden; background: var(--bg-primary); }
+        .device-identity-group summary { cursor: pointer; list-style: none; padding: 13px 15px; font-weight: 650; color: var(--text-primary); display: flex; align-items: center; gap: 10px; user-select: none; }
+        .device-identity-group summary::-webkit-details-marker { display:none; }
+        .device-identity-group summary::after { content: '+'; margin-left: auto; font-size: 19px; color: var(--text-secondary); }
+        .device-identity-group[open] summary::after { content: '−'; }
+        .device-identity-group summary i { color: var(--unand-green); width: 17px; }
+        .device-identity-group .device-info-grid { padding: 0 12px 12px; }
+
         .danger-actions { display: flex; gap: 12px; flex-wrap: wrap; }
 
         /* ============================================================
@@ -1181,37 +1190,18 @@
                     </div>
                 </div>
 
-                <!-- Threshold Config -->
-                <div class="settings-card">
-                    <h3><i class="fas fa-exclamation-triangle" style="color:var(--unand-gold);"></i> Konfigurasi Ambang Batas (Threshold)</h3>
-                    <div class="table-container">
-                        <table class="threshold-table">
-                            <thead>
-                                <tr>
-                                    <th>Kanal</th>
-                                    <th>Min (mV)</th>
-                                    <th>Max (mV)</th>
-                                    <th>Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody id="thresholdBody"></tbody>
-                        </table>
-                    </div>
-                    <button class="btn-primary" id="addThreshold" style="margin-top:12px;"><i class="fas fa-plus"></i> Tambah Konfigurasi</button>
-                </div>
-
                 <!-- Resistor Configuration -->
                 <div class="settings-card">
                     <h3><i class="fas fa-resistance" style="color:var(--unand-green);"></i> Konfigurasi Resistor (Hambatan)</h3>
                     <p style="font-size:12px;color:var(--text-secondary);margin-bottom:14px;">Atur nilai resistor untuk setiap kanal. Rentang nilai 1–1000 Ω.</p>
                     <div class="table-container">
-                        <table class="threshold-table">
-                            <thead><tr><th>Kanal</th><th>Resistor (Ω)</th><th>Toleransi (%)</th></tr></thead>
+                        <table class="settings-table">
+                            <thead><tr><th>Kanal</th><th>Resistor (Ω)</th><th>Toleransi (%)</th><th>Perhitungan Arus</th></tr></thead>
                             <tbody>
-                                <tr><td>CH1</td><td><input type="number" id="resistorCH1" min="1" max="1000" step="1" value="510"></td><td rowspan="4" style="vertical-align:middle;"><input type="number" id="resistorTolerance" min="0" max="100" step="0.1" value="5"></td></tr>
-                                <tr><td>CH2</td><td><input type="number" id="resistorCH2" min="1" max="1000" step="1" value="510"></td></tr>
-                                <tr><td>CH3</td><td><input type="number" id="resistorCH3" min="1" max="1000" step="1" value="510"></td></tr>
-                                <tr><td>CH4</td><td><input type="number" id="resistorCH4" min="1" max="1000" step="1" value="510"></td></tr>
+                                <tr><td>CH1</td><td><input type="number" id="resistorCH1" min="1" max="1000" step="1" value="510"></td><td rowspan="4" style="vertical-align:middle;"><input type="number" id="resistorTolerance" min="0" max="100" step="0.1" value="5"></td><td><label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-weight:600;"><input type="checkbox" id="currentEnableCH1" checked> ON</label></td></tr>
+                                <tr><td>CH2</td><td><input type="number" id="resistorCH2" min="1" max="1000" step="1" value="510"></td><td><label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-weight:600;"><input type="checkbox" id="currentEnableCH2" checked> ON</label></td></tr>
+                                <tr><td>CH3</td><td><input type="number" id="resistorCH3" min="1" max="1000" step="1" value="510"></td><td><label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-weight:600;"><input type="checkbox" id="currentEnableCH3" checked> ON</label></td></tr>
+                                <tr><td>CH4</td><td><input type="number" id="resistorCH4" min="1" max="1000" step="1" value="510"></td><td><label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-weight:600;"><input type="checkbox" id="currentEnableCH4" checked> ON</label></td></tr>
                             </tbody>
                         </table>
                     </div>
@@ -1221,35 +1211,98 @@
                     </div>
                 </div>
 
-                <!-- Device Info -->
-                <div class="settings-card">
-                    <h3><i class="fas fa-server" style="color:var(--unand-green);"></i> Informasi Perangkat</h3>
-                    <div class="device-info-grid">
+                <!-- SD Card Information -->
+                <div class="settings-card" id="sdCardSettingsCard">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                        <h3 style="margin-bottom:0;"><i class="fas fa-sd-card" style="color:var(--unand-green);"></i> Informasi SD Card</h3>
+                        <span id="sdCardStatus" class="status-badge warning"><i class="fas fa-clock"></i> Menunggu data ESP32</span>
+                    </div>
+                    <p style="font-size:12px;color:var(--text-secondary);margin:10px 0 14px;">Informasi kapasitas kartu SD yang terpasang pada ESP32. Data diperbarui saat ESP32 mengirimkan informasi melalui MQTT.</p>
+                    <div class="device-info-grid" style="margin-top:12px;">
                         <div class="device-info-item">
-                            <span class="info-label"><i class="fas fa-tag"></i> Nama Perangkat</span>
-                            <span class="info-value">MFC-DAQ-001</span>
+                            <span class="info-label"><i class="fas fa-database"></i> Kapasitas Total</span>
+                            <span class="info-value" id="sdTotalCapacity">--</span>
                         </div>
                         <div class="device-info-item">
-                            <span class="info-label"><i class="fas fa-code"></i> Firmware Version</span>
-                            <span class="info-value">v2.1.0</span>
+                            <span class="info-label"><i class="fas fa-hard-drive"></i> Kapasitas Terpakai</span>
+                            <span class="info-value" id="sdUsedCapacity">--</span>
                         </div>
                         <div class="device-info-item">
-                            <span class="info-label"><i class="fas fa-wifi"></i> Status Koneksi</span>
-                            <span class="info-value status-online"><i class="fas fa-circle" style="font-size:10px;"></i> Terhubung</span>
-                        </div>
-                        <div class="device-info-item">
-                            <span class="info-label"><i class="fas fa-clock"></i> Uptime</span>
-                            <span class="info-value">72 jam 14 menit</span>
-                        </div>
-                        <div class="device-info-item">
-                            <span class="info-label"><i class="fas fa-upload"></i> Terakhir Kirim Data</span>
-                            <span class="info-value">14:32 WIB</span>
-                        </div>
-                        <div class="device-info-item">
-                            <span class="info-label"><i class="fas fa-database"></i> Total Data Tersimpan</span>
-                            <span class="info-value">1,248</span>
+                            <span class="info-label"><i class="fas fa-folder-open"></i> Kapasitas Tersisa</span>
+                            <span class="info-value" id="sdFreeCapacity">--</span>
                         </div>
                     </div>
+                    <div style="margin-top:18px;">
+                        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px;">
+                            <span style="font-size:13px;font-weight:600;color:var(--text-primary);">Penggunaan Penyimpanan</span>
+                            <span id="sdUsagePercent" style="font-size:13px;color:var(--text-secondary);">--</span>
+                        </div>
+                        <div style="height:12px;background:var(--border-color, #e5e7eb);border-radius:999px;overflow:hidden;">
+                            <div id="sdUsageBar" style="height:100%;width:0%;background:var(--unand-green);border-radius:999px;transition:width .3s ease;"></div>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:9px;">
+                            <span id="sdUsageDetail" style="font-size:12px;color:var(--text-secondary);">Belum ada informasi penyimpanan yang diterima.</span>
+                            <span id="sdLastUpdate" style="font-size:12px;color:var(--text-secondary);">Pembaruan terakhir: --</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Device Info: identitas perangkat dengan empat kelompok collapsible -->
+                <div class="settings-card" id="deviceIdentityCard">
+                    <h3><i class="fas fa-server" style="color:var(--unand-green);"></i> Informasi Perangkat</h3>
+                    <p style="font-size:12px;color:var(--text-secondary);margin:8px 0 14px;">Identitas dan spesifikasi ESP32. Informasi diperbarui otomatis melalui MQTT dari perangkat.</p>
+
+                    <details class="device-identity-group" open>
+                        <summary><i class="fas fa-id-card"></i> A. Identitas Utama</summary>
+                        <div class="device-info-grid">
+                            <div class="device-info-item"><span class="info-label">Nama Perangkat</span><span class="info-value" id="devName">--</span></div>
+                            <div class="device-info-item"><span class="info-label">ID Perangkat</span><span class="info-value" id="devId">--</span></div>
+                            <div class="device-info-item"><span class="info-label">Firmware Version</span><span class="info-value" id="devFirmware">--</span></div>
+                            <div class="device-info-item"><span class="info-label">Nomor Seri</span><span class="info-value" id="devSerial">--</span></div>
+                            <div class="device-info-item"><span class="info-label">Tanggal Firmware</span><span class="info-value" id="devBuildDate">--</span></div>
+                            <div class="device-info-item"><span class="info-label">Hostname</span><span class="info-value" id="devHostname">--</span></div>
+                        </div>
+                    </details>
+
+                    <details class="device-identity-group">
+                        <summary><i class="fas fa-microchip"></i> B. Spesifikasi Hardware</summary>
+                        <div class="device-info-grid">
+                            <div class="device-info-item"><span class="info-label">Mikrokontroler</span><span class="info-value" id="devMcu">--</span></div>
+                            <div class="device-info-item"><span class="info-label">Model Chip</span><span class="info-value" id="devChipModel">--</span></div>
+                            <div class="device-info-item"><span class="info-label">Revisi Chip</span><span class="info-value" id="devChipRevision">--</span></div>
+                            <div class="device-info-item"><span class="info-label">Frekuensi CPU</span><span class="info-value" id="devCpuFreq">--</span></div>
+                            <div class="device-info-item"><span class="info-label">Flash</span><span class="info-value" id="devFlash">--</span></div>
+                            <div class="device-info-item"><span class="info-label">Total Heap Internal</span><span class="info-value" id="devHeapTotal">--</span></div>
+                            <div class="device-info-item"><span class="info-label">Heap Tersedia</span><span class="info-value" id="devHeapFree">--</span></div>
+                            <div class="device-info-item"><span class="info-label">PSRAM</span><span class="info-value" id="devPsram">--</span></div>
+                            <div class="device-info-item"><span class="info-label">Jumlah Core</span><span class="info-value" id="devCores">--</span></div>
+                        </div>
+                    </details>
+
+                    <details class="device-identity-group">
+                        <summary><i class="fas fa-network-wired"></i> C. Identitas Jaringan</summary>
+                        <div class="device-info-grid">
+                            <div class="device-info-item"><span class="info-label">MAC Address</span><span class="info-value" id="devMac">--</span></div>
+                            <div class="device-info-item"><span class="info-label">IP Address</span><span class="info-value" id="devIp">--</span></div>
+                            <div class="device-info-item"><span class="info-label">Wi-Fi SSID</span><span class="info-value" id="devSsid">--</span></div>
+                            <div class="device-info-item"><span class="info-label">Gateway</span><span class="info-value" id="devGateway">--</span></div>
+                            <div class="device-info-item"><span class="info-label">Subnet Mask</span><span class="info-value" id="devSubnet">--</span></div>
+                            <div class="device-info-item"><span class="info-label">DNS Server</span><span class="info-value" id="devDns">--</span></div>
+                        </div>
+                    </details>
+
+                    <details class="device-identity-group">
+                        <summary><i class="fas fa-sliders-h"></i> D. Konfigurasi Sistem MFC</summary>
+                        <div class="device-info-grid">
+                            <div class="device-info-item"><span class="info-label">Jumlah Kanal</span><span class="info-value" id="devChannels">--</span></div>
+                            <div class="device-info-item"><span class="info-label">Resolusi ADC</span><span class="info-value" id="devAdcResolution">--</span></div>
+                            <div class="device-info-item"><span class="info-label">Jenis Sistem</span><span class="info-value" id="devSystemType">--</span></div>
+                            <div class="device-info-item"><span class="info-label">Interval Pengukuran</span><span class="info-value" id="devMeasureInterval">--</span></div>
+                            <div class="device-info-item"><span class="info-label">Interval Pengiriman</span><span class="info-value" id="devSendInterval">--</span></div>
+                            <div class="device-info-item"><span class="info-label">Protokol Komunikasi</span><span class="info-value" id="devProtocol">--</span></div>
+                        </div>
+                    </details>
+                    <div style="display:flex;justify-content:flex-end;margin-top:10px;"><span id="deviceInfoUpdated" style="font-size:11px;color:var(--text-secondary);">Menunggu identitas dari ESP32 melalui MQTT.</span></div>
                 </div>
 
                 <!-- Danger Zone -->
@@ -1508,6 +1561,7 @@
             // Nilai resistor per kanal (Ohm), dapat diubah dari menu Pengaturan
             resistorsOhm: JSON.parse(localStorage.getItem('mfc_resistors_ohm') || '[510,510,510,510]'),
             resistorTolerance: Number(localStorage.getItem('mfc_resistor_tolerance') || 5),
+            currentEnabled: (() => { try { const v = JSON.parse(localStorage.getItem('mfc_current_enabled') || '[true,true,true,true]'); return Array.isArray(v) && v.length === 4 ? v.map(Boolean) : [true,true,true,true]; } catch (_) { return [true,true,true,true]; } })(),
             // Durasi total pengukuran. Tidak ada batas maksimum; mode tanpa batas disimpan terpisah.
             measurementUnlimited: localStorage.getItem('mfc_measurement_unlimited') === 'true',
             measurementDurationHours: (() => {
@@ -1524,12 +1578,6 @@
             filterTo: null,
             currentPage: 1,
             rowsPerPage: Infinity,
-            thresholds: [
-                { channel: 1, min: 150, max: 500 },
-                { channel: 2, min: 150, max: 500 },
-                { channel: 3, min: 150, max: 500 },
-                { channel: 4, min: 150, max: 500 },
-            ]
         };
 
         let charts = { voltageCH1:null, currentCH1:null, voltageCH2:null, currentCH2:null, voltageCH3:null, currentCH3:null, voltageCH4:null, currentCH4:null, historicalVoltageCH1:null, historicalCurrentCH1:null, historicalVoltageCH2:null, historicalCurrentCH2:null, historicalVoltageCH3:null, historicalCurrentCH3:null, historicalVoltageCH4:null, historicalCurrentCH4:null };
@@ -1566,10 +1614,15 @@
                 if (input) input.value = getResistor(i + 1);
             }
             if ($('resistorTolerance')) $('resistorTolerance').value = state.resistorTolerance;
+            for (let i = 0; i < 4; i++) {
+                const toggle = $('currentEnableCH' + (i + 1));
+                if (toggle) toggle.checked = state.currentEnabled[i] !== false;
+            }
         }
 
         function saveAndSendResistorConfig() {
             const values = [1, 2, 3, 4].map(ch => Number($('resistorCH' + ch).value));
+            const currentEnabled = [1, 2, 3, 4].map(ch => Boolean($('currentEnableCH' + ch)?.checked));
             const tolerance = Number($('resistorTolerance').value);
             if (values.some(v => !Number.isFinite(v) || v < 1 || v > 1000) ||
                 !Number.isFinite(tolerance) || tolerance < 0 || tolerance > 100) {
@@ -1578,8 +1631,10 @@
             }
             state.resistorsOhm = values;
             state.resistorTolerance = tolerance;
+            state.currentEnabled = currentEnabled;
             localStorage.setItem('mfc_resistors_ohm', JSON.stringify(values));
             localStorage.setItem('mfc_resistor_tolerance', String(tolerance));
+            localStorage.setItem('mfc_current_enabled', JSON.stringify(currentEnabled));
             renderChannels();
 
             if (!mqttClient || !mqttConnected) {
@@ -1590,7 +1645,7 @@
             const command = {
                 command: 'set_resistance',
                 tolerance_percent: tolerance,
-                channels: values.map((resistance, index) => ({ channel: index + 1, resistance_ohm: resistance })),
+                channels: values.map((resistance, index) => ({ channel: index + 1, resistance_ohm: resistance, current_enabled: currentEnabled[index] })),
                 timestamp: new Date().toISOString()
             };
             mqttClient.publish(MQTT_CONFIG.topics.command, JSON.stringify(command), { qos: 1 }, (err) => {
@@ -1767,48 +1822,7 @@
             }
         }
 
-        // ============================================================
-        // THRESHOLD CONFIGURATION
-        // ============================================================
-        function renderThresholds() {
-            const tbody = $('thresholdBody');
-            if (!tbody) return;
-            if (!Array.isArray(state.thresholds)) state.thresholds = [];
-            tbody.innerHTML = state.thresholds.map((item, index) => `
-                <tr data-threshold-index="${index}">
-                    <td>CH${Number(item.channel) || index + 1}</td>
-                    <td><input type="number" class="threshold-min" min="0" step="1" value="${Number(item.min) || 0}" aria-label="Batas minimum kanal ${index + 1}"></td>
-                    <td><input type="number" class="threshold-max" min="0" step="1" value="${Number(item.max) || 0}" aria-label="Batas maksimum kanal ${index + 1}"></td>
-                    <td><button type="button" class="btn-download threshold-delete" data-index="${index}">Hapus</button></td>
-                </tr>
-            `).join('');
-        }
-
-        function saveThresholdsFromUI() {
-            const rows = Array.from(document.querySelectorAll('#thresholdBody tr'));
-            const next = [];
-            for (let i = 0; i < rows.length; i++) {
-                const min = Number(rows[i].querySelector('.threshold-min')?.value);
-                const max = Number(rows[i].querySelector('.threshold-max')?.value);
-                if (!Number.isFinite(min) || !Number.isFinite(max) || min < 0 || max <= min) {
-                    showToast('warning', `Periksa threshold CH${i + 1}: nilai maksimum harus lebih besar dari minimum.`);
-                    return false;
-                }
-                next.push({ channel: i + 1, min, max });
-            }
-            state.thresholds = next;
-            localStorage.setItem('mfc_thresholds', JSON.stringify(next));
-            showToast('success', 'Konfigurasi threshold berhasil disimpan.');
-            return true;
-        }
-
         function setupSettingsControls() {
-            // Muat konfigurasi yang pernah disimpan.
-            try {
-                const saved = JSON.parse(localStorage.getItem('mfc_thresholds') || 'null');
-                if (Array.isArray(saved)) state.thresholds = saved;
-            } catch (e) { console.warn('Konfigurasi threshold lokal tidak valid:', e); }
-
             if ($('measurementDurationHours')) $('measurementDurationHours').value = state.measurementDurationHours;
             if ($('measurementUnlimited')) $('measurementUnlimited').checked = state.measurementUnlimited;
             if ($('measurementDurationStatus')) {
@@ -1820,7 +1834,6 @@
             if ($('serverUrl') && localStorage.getItem('mfc_server_url')) $('serverUrl').value = localStorage.getItem('mfc_server_url');
             if ($('interval')) $('interval').value = getConfiguredIntervalMinutes();
             loadResistorInputs();
-            renderThresholds();
 
             $('saveMeasurementDuration')?.addEventListener('click', () => {
                 const unlimited = $('measurementUnlimited').checked;
@@ -1872,26 +1885,6 @@
                 });
             });
 
-            $('addThreshold')?.addEventListener('click', () => {
-                if (state.thresholds.length >= 4) {
-                    showToast('info', 'Konfigurasi threshold untuk 4 kanal sudah tersedia.');
-                    return;
-                }
-                const nextChannel = state.thresholds.length + 1;
-                state.thresholds.push({ channel: nextChannel, min: 150, max: 500 });
-                renderThresholds();
-            });
-
-            $('thresholdBody')?.addEventListener('click', event => {
-                const button = event.target.closest('.threshold-delete');
-                if (!button) return;
-                const index = Number(button.dataset.index);
-                state.thresholds.splice(index, 1);
-                state.thresholds.forEach((item, i) => item.channel = i + 1);
-                renderThresholds();
-            });
-
-            $('thresholdBody')?.addEventListener('change', () => saveThresholdsFromUI());
             $('saveResistorConfig')?.addEventListener('click', saveAndSendResistorConfig);
         }
 
@@ -1907,7 +1900,7 @@
                 const channel = idx + 1;
                 // Arus dan daya utama berasal dari ESP32 melalui MQTT.
                 // Sebelum ESP32 mengirim field tersebut, tampilkan tanda "--".
-                const current = state.currentFromDevice[idx];
+                const current = state.currentEnabled[idx] === false ? null : state.currentFromDevice[idx];
                 const resistorOhm = getResistor(channel);
                 const resistor = formatResistor(resistorOhm);
                 const power_mW = state.powerFromDevice[idx];
@@ -2383,7 +2376,6 @@
             renderChannels();
             renderLogs();
             renderMainCharts();
-            renderThresholds();
             if (document.getElementById('page-historical').classList.contains('active')) {
                 renderHistoricalCharts();
                 renderTable();
@@ -2407,13 +2399,15 @@
         username: 'mfcproject',                                         // <-- GANTI USERNAME
         password: 'project1234',                                        // <-- GANTI PASSWORD
         clientId: `mfc_web_${Math.random().toString(16).substring(2, 10)}`,
-        topics: { data: 'mfc/data', status: 'mfc/status', command: 'mfc/command' }
+        topics: { data: 'mfc/data', status: 'mfc/status', command: 'mfc/command', storage: 'mfc/storage', device: 'mfc/device' }
     };
 
         let mqttClient = null;
         let mqttConnected = false;
         let lastDeviceTime = 0; // Waktu terakhir menerima paket data valid dari ESP32
         const ESP32_TIMEOUT_MS = 180000; // ESP32 dianggap offline jika tidak ada data selama 3 menit
+        let lastStorageUpdateTime = 0;
+        let latestStorageInfo = null;
 
         // Status sistem ONLINE hanya jika internet laptop, MQTT, dan ESP32 aktif.
         function updateSystemStatus() {
@@ -2431,6 +2425,141 @@
         }
         let isDeviceOffline = false;      // <--- TAMBAHKAN BARIS INI
 
+        // ============================================================
+        // INFORMASI SD CARD DARI ESP32 (MQTT: mfc/storage)
+        // Format payload yang didukung:
+        // {"status":"connected","total_bytes":32000000000,
+        //  "used_bytes":12000000000,"free_bytes":20000000000}
+        // ============================================================
+        function formatStorageBytes(bytes) {
+            const value = Number(bytes);
+            if (!Number.isFinite(value) || value < 0) return '--';
+            if (value === 0) return '0 B';
+            const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+            const index = Math.min(Math.floor(Math.log(value) / Math.log(1000)), units.length - 1);
+            return `${(value / Math.pow(1000, index)).toFixed(index === 0 ? 0 : 2)} ${units[index]}`;
+        }
+
+        function renderSDCardInfo(info) {
+            const statusEl = $('sdCardStatus');
+            const totalEl = $('sdTotalCapacity');
+            const usedEl = $('sdUsedCapacity');
+            const freeEl = $('sdFreeCapacity');
+            const percentEl = $('sdUsagePercent');
+            const barEl = $('sdUsageBar');
+            const detailEl = $('sdUsageDetail');
+            const updateEl = $('sdLastUpdate');
+            if (!statusEl) return;
+
+            const rawStatus = String(info?.status || info?.sd_status || 'connected').toLowerCase();
+            const connected = !['disconnected', 'not_found', 'not_detected', 'error', 'failed', 'unmounted'].includes(rawStatus)
+                && info?.connected !== false && info?.sd_card_detected !== false;
+            if (!connected) {
+                statusEl.className = 'status-badge error';
+                statusEl.innerHTML = '<i class="fas fa-times-circle"></i> Tidak terdeteksi';
+                if (totalEl) totalEl.textContent = '--';
+                if (usedEl) usedEl.textContent = '--';
+                if (freeEl) freeEl.textContent = '--';
+                if (percentEl) percentEl.textContent = '--';
+                if (barEl) { barEl.style.width = '0%'; barEl.style.background = '#dc2626'; }
+                if (detailEl) detailEl.textContent = 'ESP32 melaporkan SD Card tidak tersedia atau gagal dibaca.';
+                if (updateEl) updateEl.textContent = 'Pembaruan terakhir: ' + new Date().toLocaleTimeString('id-ID', {hour12:false});
+                return;
+            }
+
+            // Terima field bytes sebagai format utama, serta alias total/used/free.
+            const total = Number(info.total_bytes ?? info.capacity_bytes ?? info.total ?? NaN);
+            let used = Number(info.used_bytes ?? info.used ?? NaN);
+            let free = Number(info.free_bytes ?? info.available_bytes ?? info.free ?? NaN);
+            if (!Number.isFinite(used) && Number.isFinite(total) && Number.isFinite(free)) used = total - free;
+            if (!Number.isFinite(free) && Number.isFinite(total) && Number.isFinite(used)) free = total - used;
+            const valid = Number.isFinite(total) && total > 0 && Number.isFinite(used) && used >= 0 && Number.isFinite(free) && free >= 0;
+            if (!valid) {
+                statusEl.className = 'status-badge warning';
+                statusEl.innerHTML = '<i class="fas fa-exclamation-circle"></i> Data belum lengkap';
+                if (detailEl) detailEl.textContent = 'SD Card terdeteksi, tetapi data kapasitas belum lengkap.';
+                if (updateEl) updateEl.textContent = 'Pembaruan terakhir: ' + new Date().toLocaleTimeString('id-ID', {hour12:false});
+                return;
+            }
+
+            const percent = Math.max(0, Math.min(100, (used / total) * 100));
+            const normalizedFree = Math.max(0, free);
+            if (totalEl) totalEl.textContent = formatStorageBytes(total);
+            if (usedEl) usedEl.textContent = formatStorageBytes(used);
+            if (freeEl) freeEl.textContent = formatStorageBytes(normalizedFree);
+            if (percentEl) percentEl.textContent = `${percent.toFixed(1)}% digunakan`;
+            if (barEl) {
+                barEl.style.width = `${percent}%`;
+                barEl.style.background = percent >= 95 ? '#dc2626' : percent >= 90 ? '#d97706' : 'var(--unand-green)';
+            }
+            if (detailEl) detailEl.textContent = `${formatStorageBytes(normalizedFree)} ruang tersedia dari ${formatStorageBytes(total)}.`;
+            if (updateEl) updateEl.textContent = 'Pembaruan terakhir: ' + new Date().toLocaleTimeString('id-ID', {hour12:false});
+
+            if (percent >= 95 || normalizedFree <= total * 0.05) {
+                statusEl.className = 'status-badge error';
+                statusEl.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Hampir penuh';
+            } else if (percent >= 90 || normalizedFree <= total * 0.10) {
+                statusEl.className = 'status-badge warning';
+                statusEl.innerHTML = '<i class="fas fa-exclamation-circle"></i> Kapasitas menipis';
+            } else {
+                statusEl.className = 'status-badge ok';
+                statusEl.innerHTML = '<i class="fas fa-check-circle"></i> Normal';
+            }
+        }
+
+        // ============================================================
+        // IDENTITAS PERANGKAT ESP32 (MQTT: mfc/device)
+        // Semua nilai ditampilkan dari payload firmware; tidak memakai angka contoh.
+        // ============================================================
+        function setDeviceField(id, value, suffix = '') {
+            const el = $(id);
+            if (!el) return;
+            if (value === null || value === undefined || value === '') el.textContent = '--';
+            else el.textContent = String(value) + suffix;
+        }
+
+        function formatDeviceBytes(value) {
+            const n = Number(value);
+            if (!Number.isFinite(n) || n < 0) return '--';
+            if (n === 0) return '0 B';
+            const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+            const i = Math.min(Math.floor(Math.log(n) / Math.log(1024)), units.length - 1);
+            return (n / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 2) + ' ' + units[i];
+        }
+
+        function renderDeviceIdentity(d) {
+            if (!d || typeof d !== 'object') return;
+            setDeviceField('devName', d.device_name);
+            setDeviceField('devId', d.device_id);
+            setDeviceField('devFirmware', d.firmware_version);
+            setDeviceField('devSerial', d.serial_number);
+            setDeviceField('devBuildDate', d.firmware_build);
+            setDeviceField('devHostname', d.hostname);
+            setDeviceField('devMcu', d.microcontroller);
+            setDeviceField('devChipModel', d.chip_model);
+            setDeviceField('devChipRevision', d.chip_revision);
+            setDeviceField('devCpuFreq', d.cpu_mhz, ' MHz');
+            setDeviceField('devFlash', formatDeviceBytes(d.flash_bytes));
+            setDeviceField('devHeapTotal', formatDeviceBytes(d.heap_total_bytes));
+            setDeviceField('devHeapFree', formatDeviceBytes(d.heap_free_bytes));
+            setDeviceField('devPsram', Number(d.psram_bytes) > 0 ? formatDeviceBytes(d.psram_bytes) : 'Tidak tersedia');
+            setDeviceField('devCores', d.cpu_cores);
+            setDeviceField('devMac', d.mac_address);
+            setDeviceField('devIp', d.ip_address);
+            setDeviceField('devSsid', d.wifi_ssid);
+            setDeviceField('devGateway', d.gateway);
+            setDeviceField('devSubnet', d.subnet_mask);
+            setDeviceField('devDns', d.dns_server);
+            setDeviceField('devChannels', d.channel_count, ' Kanal');
+            setDeviceField('devAdcResolution', d.adc_resolution_bits, '-bit');
+            setDeviceField('devSystemType', d.system_type);
+            setDeviceField('devMeasureInterval', d.measurement_interval_minutes, ' Menit');
+            setDeviceField('devSendInterval', d.transmission_interval_minutes, ' Menit');
+            setDeviceField('devProtocol', d.mqtt_protocol);
+            const updated = $('deviceInfoUpdated');
+            if (updated) updated.textContent = 'Identitas diperbarui: ' + new Date().toLocaleTimeString('id-ID', {hour12:false});
+        }
+
         function connectMQTT() {
             const options = {
                 clientId: MQTT_CONFIG.clientId, username: MQTT_CONFIG.username, password: MQTT_CONFIG.password,
@@ -2446,6 +2575,8 @@
                 showToast('success', '📡 Terhubung ke EMQX Cloud!');
                 mqttClient.subscribe(MQTT_CONFIG.topics.data);
                 mqttClient.subscribe(MQTT_CONFIG.topics.status);
+                mqttClient.subscribe(MQTT_CONFIG.topics.storage);
+                mqttClient.subscribe(MQTT_CONFIG.topics.device);
                 document.querySelector('.status-text').textContent = 'MQTT Connected';
                 document.querySelector('.status-dot').className = 'status-dot online';
                 
@@ -2464,8 +2595,9 @@
                             if (idx >= 0 && idx < 4) {
                                 const rawVoltage = ch.voltage_mV ?? ch.voltage;
                                 newData[idx] = rawVoltage === null || rawVoltage === undefined || rawVoltage === '' ? NaN : Number(rawVoltage);
-                                if (ch.current_mA !== undefined) state.currentFromDevice[idx] = Number(ch.current_mA);
-                                if (ch.power_mW !== undefined) state.powerFromDevice[idx] = Number(ch.power_mW);
+                                if (ch.current_enabled !== undefined) state.currentEnabled[idx] = Boolean(ch.current_enabled);
+                                if (ch.current_mA !== undefined) state.currentFromDevice[idx] = (ch.current_mA === null) ? null : Number(ch.current_mA);
+                                if (ch.power_mW !== undefined) state.powerFromDevice[idx] = (ch.power_mW === null) ? null : Number(ch.power_mW);
                                 if (ch.resistance_ohm !== undefined) state.resistorsOhm[idx] = Number(ch.resistance_ohm);
                             }
                         });
@@ -2480,6 +2612,8 @@
                             // Perbarui nilai terbaru di Dashboard.
                             state.currentData = newData;
                             localStorage.setItem('mfc_resistors_ohm', JSON.stringify(state.resistorsOhm));
+                            localStorage.setItem('mfc_current_enabled', JSON.stringify(state.currentEnabled));
+                            loadResistorInputs();
                             renderStats(); renderChannels(); renderMainCharts();
 
                             if (document.getElementById('page-historical').classList.contains('active')) {
@@ -2498,7 +2632,28 @@
                             // -----------------------------------
 
                         }
+                    } else if (topic === MQTT_CONFIG.topics.device) {
+                        renderDeviceIdentity(message);
+                        if (Array.isArray(message.current_enabled) && message.current_enabled.length === 4) {
+                            state.currentEnabled = message.current_enabled.map(Boolean);
+                            localStorage.setItem('mfc_current_enabled', JSON.stringify(state.currentEnabled));
+                            loadResistorInputs();
+                            renderChannels();
+                        }
+                        addActivityLog('Informasi identitas perangkat diterima dari ESP32.', 'Device');
+                    } else if (topic === MQTT_CONFIG.topics.storage) {
+                        latestStorageInfo = message;
+                        lastStorageUpdateTime = Date.now();
+                        renderSDCardInfo(message);
+                        addActivityLog('Informasi kapasitas SD Card diterima dari ESP32.', 'Storage');
                     } else if (topic === MQTT_CONFIG.topics.status) {
+                        // Kompatibilitas tambahan: jika firmware menyisipkan objek sd_card di mfc/status.
+                        const storageInfo = message.sd_card || message.storage;
+                        if (storageInfo && typeof storageInfo === 'object') {
+                            latestStorageInfo = storageInfo;
+                            lastStorageUpdateTime = Date.now();
+                            renderSDCardInfo(storageInfo);
+                        }
                         addActivityLog('Pesan status diterima dari ESP32: ' + JSON.stringify(message), 'Status');
                     }
                 } catch (error) {
@@ -2560,6 +2715,8 @@
                 try {
                     mqttClient.subscribe(MQTT_CONFIG.topics.data);
                     mqttClient.subscribe(MQTT_CONFIG.topics.status);
+                    mqttClient.subscribe(MQTT_CONFIG.topics.storage);
+                    mqttClient.subscribe(MQTT_CONFIG.topics.device);
                 } catch (e) { console.warn('MQTT resubscribe:', e); }
             }
         }
@@ -2654,7 +2811,7 @@
                 'mfc_historical_data', 'mfc_offline_data', 'mfc_resistors_ohm',
                 'mfc_resistor_tolerance', 'mfc_measurement_duration_hours',
                 'mfc_measurement_unlimited', 'mfc_measure_interval_minutes',
-                'mfc_thresholds', 'mfc_server_url'
+                'mfc_server_url'
             ].forEach(key => localStorage.removeItem(key));
             location.reload();
         }
@@ -2776,6 +2933,14 @@
             resetCurrentPage();
         });
 
+        renderSDCardInfo({status: 'not_detected'});
+        // Kembalikan label awal menjadi menunggu data, bukan tidak terdeteksi,
+        // karena firmware ESP32 saat ini belum mengirimkan topik mfc/storage.
+        if ($('sdCardStatus')) {
+            $('sdCardStatus').className = 'status-badge warning';
+            $('sdCardStatus').innerHTML = '<i class="fas fa-clock"></i> Menunggu data ESP32';
+        }
+        if ($('sdUsageDetail')) $('sdUsageDetail').textContent = 'Menunggu informasi SD Card dari ESP32 melalui MQTT.';
         connectMQTT();
     </script>
 
