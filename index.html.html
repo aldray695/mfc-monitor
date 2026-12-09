@@ -858,10 +858,10 @@
                 <div class="stat-card">
                     <div class="stat-icon"><i class="fas fa-clock"></i></div>
                     <div class="stat-info">
-                        <span class="stat-label">Total Waktu Pengukuran</span>
+                        <span class="stat-label">Total Sampel Data</span>
                         <div class="stat-value-row">
-                            <span class="stat-value" id="totalMeasurements">144</span>
-                            <span class="stat-sub" id="measurementDurationUnit">Jam</span>
+                            <span class="stat-value" id="totalMeasurements">0</span>
+                            <span class="stat-sub" id="measurementDurationUnit">sampel</span>
                         </div>
                     </div>
                 </div>
@@ -1149,69 +1149,7 @@
         <section class="page-section" id="page-settings">
 
             <div class="settings-section">
-                                <!-- System Config -->
-                <div class="settings-card">
-                    <h3><i class="fas fa-clock" style="color:var(--unand-green);"></i> Konfigurasi Pengukuran</h3>
-                    <div class="settings-group">
-                        <label>Interval Pengukuran</label>
-                        <div class="input-group">
-                            <input type="number" id="measureInterval" value="1" min="1" step="1" />
-                            <span class="input-suffix">Menit</span>
-                        </div>
-                        <button class="btn-primary btn-save" data-setting="interval"><i class="fas fa-save"></i> Simpan</button>
-                    </div>
-                    <div class="settings-group duration-setting-group">
-                        <label for="measurementDurationHours">Durasi Total Pengukuran</label>
-                        <div class="input-group">
-                            <input type="number" id="measurementDurationHours" value="144" min="1" step="1" />
-                            <span class="input-suffix">Jam</span>
-                        </div>
-                        <label class="duration-unlimited-option" for="measurementUnlimited">
-                            <input type="checkbox" id="measurementUnlimited" />
-                            Tanpa batas waktu
-                        </label>
-                        <button class="btn-primary" id="saveMeasurementDuration"><i class="fas fa-save"></i> Simpan Durasi</button>
-                        <span id="measurementDurationStatus" style="font-size:12px;color:var(--text-secondary);">Durasi saat ini: 144 jam.</span>
-                    </div>
-                    <div class="settings-group">
-                        <label>Interval Pengiriman Data</label>
-                        <div class="input-group">
-                            <input type="number" id="sendInterval" value="1" min="1" step="1" />
-                            <span class="input-suffix">Menit</span>
-                        </div>
-                        <button class="btn-primary btn-save" data-setting="sendInterval"><i class="fas fa-save"></i> Simpan</button>
-                    </div>
-                    <div class="settings-group">
-                        <label>Server URL</label>
-                        <div class="input-group full">
-                            <input type="url" id="serverUrl" value="https://api.mfc-monitor.com/data" />
-                        </div>
-                        <button class="btn-primary btn-save" data-setting="serverUrl"><i class="fas fa-save"></i> Simpan</button>
-                    </div>
-                </div>
-
-                <!-- Resistor Configuration -->
-                <div class="settings-card">
-                    <h3><i class="fas fa-resistance" style="color:var(--unand-green);"></i> Konfigurasi Resistor (Hambatan)</h3>
-                    <p style="font-size:12px;color:var(--text-secondary);margin-bottom:14px;">Atur nilai resistor untuk setiap kanal. Rentang nilai 1–1000 Ω.</p>
-                    <div class="table-container">
-                        <table class="settings-table">
-                            <thead><tr><th>Kanal</th><th>Resistor (Ω)</th><th>Toleransi (%)</th><th>Perhitungan Arus</th></tr></thead>
-                            <tbody>
-                                <tr><td>CH1</td><td><input type="number" id="resistorCH1" min="1" max="1000" step="1" value="510"></td><td rowspan="4" style="vertical-align:middle;"><input type="number" id="resistorTolerance" min="0" max="100" step="0.1" value="5"></td><td><label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-weight:600;"><input type="checkbox" id="currentEnableCH1" checked> ON</label></td></tr>
-                                <tr><td>CH2</td><td><input type="number" id="resistorCH2" min="1" max="1000" step="1" value="510"></td><td><label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-weight:600;"><input type="checkbox" id="currentEnableCH2" checked> ON</label></td></tr>
-                                <tr><td>CH3</td><td><input type="number" id="resistorCH3" min="1" max="1000" step="1" value="510"></td><td><label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-weight:600;"><input type="checkbox" id="currentEnableCH3" checked> ON</label></td></tr>
-                                <tr><td>CH4</td><td><input type="number" id="resistorCH4" min="1" max="1000" step="1" value="510"></td><td><label style="display:inline-flex;align-items:center;gap:7px;cursor:pointer;font-weight:600;"><input type="checkbox" id="currentEnableCH4" checked> ON</label></td></tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px;">
-                        <button class="btn-primary" id="saveResistorConfig"><i class="fas fa-save"></i> Simpan & Kirim ke ESP32</button>
-                        <span id="resistorConfigStatus" style="font-size:12px;color:var(--text-secondary);">Belum ada konfigurasi baru dikirim.</span>
-                    </div>
-                </div>
-
-                <!-- SD Card Information -->
+                                <!-- SD Card Information -->
                 <div class="settings-card" id="sdCardSettingsCard">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
                         <h3 style="margin-bottom:0;"><i class="fas fa-sd-card" style="color:var(--unand-green);"></i> Informasi SD Card</h3>
@@ -1297,8 +1235,6 @@
                             <div class="device-info-item"><span class="info-label">Jumlah Kanal</span><span class="info-value" id="devChannels">--</span></div>
                             <div class="device-info-item"><span class="info-label">Resolusi ADC</span><span class="info-value" id="devAdcResolution">--</span></div>
                             <div class="device-info-item"><span class="info-label">Jenis Sistem</span><span class="info-value" id="devSystemType">--</span></div>
-                            <div class="device-info-item"><span class="info-label">Interval Pengukuran</span><span class="info-value" id="devMeasureInterval">--</span></div>
-                            <div class="device-info-item"><span class="info-label">Interval Pengiriman</span><span class="info-value" id="devSendInterval">--</span></div>
                             <div class="device-info-item"><span class="info-label">Protokol Komunikasi</span><span class="info-value" id="devProtocol">--</span></div>
                         </div>
                     </details>
@@ -1327,6 +1263,13 @@
     JAVASCRIPT
     ============================================================ -->
     <script>
+        // Migrasi: hapus pengaturan interval/durasi lama dari versi website sebelumnya.
+        // Jadwal sampling dan publikasi sepenuhnya menjadi tanggung jawab firmware ESP32.
+        ['mfc_measure_interval_minutes', 'mfc_send_interval_minutes',
+         'mfc_measurement_duration_hours', 'mfc_measurement_unlimited'].forEach(key => {
+            try { localStorage.removeItem(key); } catch (e) { console.warn('Migrasi pengaturan lama:', e); }
+        });
+
         // ============================================================
         // SISTEM LOGIN & OTENTIKASI (FRONTEND)
         // ============================================================
@@ -1478,35 +1421,6 @@
             return Number.isFinite(parsed) ? parsed : NaN;
         }
 
-        function randomVoltage() {
-            return Math.round(200 + Math.random() * 300);
-        }
-
-        function generateHistoricalData() {
-            const data = [];
-            const now = new Date();
-            for (let i = 0; i < 18; i++) {
-                const time = new Date(now.getTime() - (18 - i) * 8 * 3600000);
-                const row = {
-                    time: formatDateTime24(time, false),
-                    channels: []
-                };
-                for (let c = 0; c < 4; c++) {
-                    row.channels.push(randomVoltage());
-                }
-                data.push(row);
-            }
-            return data;
-        }
-
-        function generateCurrentData() {
-            const data = [];
-            for (let c = 0; c < 4; c++) {
-                data.push(randomVoltage());
-            }
-            return data;
-        }
-
         // Log aktivitas disimpan permanen di localStorage browser ini.
         const ACTIVITY_LOG_KEY = 'mfc_activity_log_v1';
         function formatActivityDateTime(value) {
@@ -1551,6 +1465,11 @@
             return true;
         }
 
+        // Hapus preferensi konfigurasi resistor versi lama. Hambatan kini tetap 510 Ω di ESP32.
+        ['mfc_resistors_ohm', 'mfc_resistor_tolerance', 'mfc_current_enabled'].forEach(key => {
+            try { localStorage.removeItem(key); } catch (e) { console.warn('Pembersihan preferensi lama:', e); }
+        });
+
         // ============================================================
         // STATE
         // ============================================================
@@ -1558,16 +1477,6 @@
             // Riwayat hanya berisi data aktual yang diterima dari ESP32.
             historicalData: JSON.parse(localStorage.getItem('mfc_historical_data') || '[]'),
             currentData: [null, null, null, null],
-            // Nilai resistor per kanal (Ohm), dapat diubah dari menu Pengaturan
-            resistorsOhm: JSON.parse(localStorage.getItem('mfc_resistors_ohm') || '[510,510,510,510]'),
-            resistorTolerance: Number(localStorage.getItem('mfc_resistor_tolerance') || 5),
-            currentEnabled: (() => { try { const v = JSON.parse(localStorage.getItem('mfc_current_enabled') || '[true,true,true,true]'); return Array.isArray(v) && v.length === 4 ? v.map(Boolean) : [true,true,true,true]; } catch (_) { return [true,true,true,true]; } })(),
-            // Durasi total pengukuran. Tidak ada batas maksimum; mode tanpa batas disimpan terpisah.
-            measurementUnlimited: localStorage.getItem('mfc_measurement_unlimited') === 'true',
-            measurementDurationHours: (() => {
-                const saved = Number(localStorage.getItem('mfc_measurement_duration_hours') || 144);
-                return Number.isSafeInteger(saved) && saved >= 1 ? saved : 144;
-            })(),
             // Arus dan daya yang diterima dari ESP32 melalui MQTT
             currentFromDevice: [null, null, null, null],
             powerFromDevice: [null, null, null, null],
@@ -1599,77 +1508,13 @@
             return `<span class="status-badge ${s.class}">${s.label}</span>`;
         }
 
-        function getResistor(channel) {
-            // Nilai dalam Ohm; channel menggunakan nomor 1 sampai 4
-            return Number(state.resistorsOhm[channel - 1] || 510);
-        }
-
-        function formatResistor(ohm) {
-            return (ohm / 1000).toFixed(3); // Dashboard menampilkan kΩ
-        }
-
-        function loadResistorInputs() {
-            for (let i = 0; i < 4; i++) {
-                const input = $('resistorCH' + (i + 1));
-                if (input) input.value = getResistor(i + 1);
-            }
-            if ($('resistorTolerance')) $('resistorTolerance').value = state.resistorTolerance;
-            for (let i = 0; i < 4; i++) {
-                const toggle = $('currentEnableCH' + (i + 1));
-                if (toggle) toggle.checked = state.currentEnabled[i] !== false;
-            }
-        }
-
-        function saveAndSendResistorConfig() {
-            const values = [1, 2, 3, 4].map(ch => Number($('resistorCH' + ch).value));
-            const currentEnabled = [1, 2, 3, 4].map(ch => Boolean($('currentEnableCH' + ch)?.checked));
-            const tolerance = Number($('resistorTolerance').value);
-            if (values.some(v => !Number.isFinite(v) || v < 1 || v > 1000) ||
-                !Number.isFinite(tolerance) || tolerance < 0 || tolerance > 100) {
-                showToast('error', 'Resistor harus 1–1000 Ω dan toleransi 0–100%.');
-                return;
-            }
-            state.resistorsOhm = values;
-            state.resistorTolerance = tolerance;
-            state.currentEnabled = currentEnabled;
-            localStorage.setItem('mfc_resistors_ohm', JSON.stringify(values));
-            localStorage.setItem('mfc_resistor_tolerance', String(tolerance));
-            localStorage.setItem('mfc_current_enabled', JSON.stringify(currentEnabled));
-            renderChannels();
-
-            if (!mqttClient || !mqttConnected) {
-                $('resistorConfigStatus').textContent = 'Tersimpan di browser; MQTT belum terhubung, belum dikirim ke ESP32.';
-                showToast('warning', 'Konfigurasi tersimpan lokal, tetapi MQTT belum terhubung.');
-                return;
-            }
-            const command = {
-                command: 'set_resistance',
-                tolerance_percent: tolerance,
-                channels: values.map((resistance, index) => ({ channel: index + 1, resistance_ohm: resistance, current_enabled: currentEnabled[index] })),
-                timestamp: new Date().toISOString()
-            };
-            mqttClient.publish(MQTT_CONFIG.topics.command, JSON.stringify(command), { qos: 1 }, (err) => {
-                if (err) {
-                    $('resistorConfigStatus').textContent = 'Gagal mengirim konfigurasi ke ESP32.';
-                    showToast('error', 'Gagal mengirim konfigurasi resistor.');
-                } else {
-                    $('resistorConfigStatus').textContent = 'Perintah dikirim melalui MQTT; menunggu konfirmasi/data ESP32.';
-                    showToast('success', 'Konfigurasi resistor dikirim ke ESP32.');
-                }
-            });
-        }
+        // Hambatan perangkat keras tetap untuk seluruh kanal.
+        const FIXED_RESISTANCE_OHM = 510;
+        function formatFixedResistance() { return FIXED_RESISTANCE_OHM.toString(); }
 
         // ============================================================
-        // RIWAYAT AKTUAL: interval, durasi, dan penyimpanan
+        // RIWAYAT AKTUAL: semua sampel mengikuti event MQTT dari ESP32
         // ============================================================
-        function getConfiguredMeasureIntervalMinutes() {
-            const n = Number(localStorage.getItem('mfc_measure_interval_minutes') || 1);
-            return Number.isSafeInteger(n) && n >= 1 ? n : 1;
-        }
-        function getConfiguredSendIntervalMinutes() {
-            const n = Number(localStorage.getItem('mfc_send_interval_minutes') || 1);
-            return Number.isSafeInteger(n) && n >= 1 ? n : 1;
-        }
         function publishDeviceCommand(command, successText) {
             if (!mqttClient || !mqttConnected) {
                 showToast('warning', 'Pengaturan tersimpan di browser, tetapi ESP32 belum terhubung melalui MQTT.');
@@ -1682,13 +1527,7 @@
             return true;
         }
 
-        function getConfiguredDurationMs() {
-            if (localStorage.getItem('mfc_measurement_unlimited') === 'true') return Infinity;
-            const hours = Number(localStorage.getItem('mfc_measurement_duration_hours') || 144);
-            return Number.isSafeInteger(hours) && hours > 0 ? hours * 3600000 : 144 * 3600000;
-        }
-
-        function getHistoryWithinConfiguredDuration() {
+        function getAllHistoricalData() {
             // Durasi pengukuran pada Pengaturan tidak boleh menghapus atau menyembunyikan
             // riwayat lama. Seluruh data aktual yang tersimpan tetap tersedia di Historis.
             return state.historicalData.filter(row => Number.isFinite(getRowTimestamp(row)));
@@ -1719,16 +1558,16 @@
                     return value === null || value === undefined || !Number.isFinite(Number(value)) ? null : Number(value);
                 })
             };
-            const last = state.historicalData[state.historicalData.length - 1];
-            // Hindari duplikasi pesan MQTT dengan timestamp yang sama.
-            if (last && last.time === row.time) state.historicalData[state.historicalData.length - 1] = row;
-            else state.historicalData.push(row);
+            // Setiap paket mfc/data yang valid dicatat sebagai satu sampel.
+            // Jangan membandingkan teks waktu hingga detik: beberapa paket dapat tiba
+            // dalam detik yang sama dan semuanya harus tetap tersimpan.
+            state.historicalData.push(row);
             state.historicalData.sort((a, b) => getRowTimestamp(a) - getRowTimestamp(b));
             persistHistoricalData();
         }
 
         function getFilteredData() {
-            let data = getHistoryWithinConfiguredDuration();
+            let data = getAllHistoricalData();
             if (state.filterFrom) {
                 const from = new Date(state.filterFrom).getTime();
                 data = data.filter(row => getRowTimestamp(row) >= from);
@@ -1829,85 +1668,8 @@
         }
 
         function setupSettingsControls() {
-            if ($('measurementDurationHours')) $('measurementDurationHours').value = state.measurementDurationHours;
-            if ($('measurementUnlimited')) $('measurementUnlimited').checked = state.measurementUnlimited;
-            if ($('measurementDurationStatus')) {
-                $('measurementDurationStatus').textContent = state.measurementUnlimited
-                    ? 'Durasi saat ini: tanpa batas waktu.'
-                    : `Durasi saat ini: ${state.measurementDurationHours} jam.`;
-            }
-            if ($('measureInterval')) $('measureInterval').value = getConfiguredMeasureIntervalMinutes();
-            if ($('sendInterval')) $('sendInterval').value = getConfiguredSendIntervalMinutes();
-            if ($('serverUrl') && localStorage.getItem('mfc_server_url')) $('serverUrl').value = localStorage.getItem('mfc_server_url');
-            loadResistorInputs();
-
-            $('saveMeasurementDuration')?.addEventListener('click', () => {
-                const unlimited = $('measurementUnlimited').checked;
-                const hours = Number($('measurementDurationHours').value);
-                if (!unlimited && (!Number.isSafeInteger(hours) || hours < 1)) {
-                    showToast('warning', 'Durasi harus berupa bilangan bulat minimal 1 jam.');
-                    return;
-                }
-                state.measurementUnlimited = unlimited;
-                state.measurementDurationHours = unlimited ? state.measurementDurationHours : hours;
-                localStorage.setItem('mfc_measurement_unlimited', String(unlimited));
-                localStorage.setItem('mfc_measurement_duration_hours', String(state.measurementDurationHours));
-                $('measurementDurationStatus').textContent = unlimited
-                    ? 'Durasi saat ini: tanpa batas waktu.'
-                    : `Durasi saat ini: ${hours} jam.`;
-                renderStats();
-                const sent = publishDeviceCommand({
-                    command: 'set_measurement_duration',
-                    unlimited: unlimited,
-                    duration_hours: unlimited ? null : hours
-                }, 'Konfigurasi durasi dikirim ke ESP32.');
-                $('measurementDurationStatus').textContent = unlimited
-                    ? (sent ? 'Durasi tanpa batas tersimpan di ESP32.' : 'Durasi tersimpan lokal; menunggu koneksi ESP32.')
-                    : (sent ? `Durasi ${hours} jam dikirim ke ESP32.` : `Durasi ${hours} jam tersimpan lokal; belum dikirim.`);
-            });
-
-            document.querySelectorAll('.btn-save[data-setting]').forEach(button => {
-                button.addEventListener('click', () => {
-                    const setting = button.dataset.setting;
-                    const inputId = setting === 'interval' ? 'measureInterval' : setting;
-                    const input = $(inputId);
-                    if (!input) {
-                        showToast('warning', 'Kolom pengaturan tidak ditemukan.');
-                        return;
-                    }
-                    if (setting === 'interval' || setting === 'sendInterval') {
-                        const value = Number(input.value);
-                        if (!Number.isSafeInteger(value) || value < 1) {
-                            showToast('warning', 'Interval harus berupa bilangan bulat minimal 1 menit.');
-                            return;
-                        }
-                        const measureValue = setting === 'interval' ? value : getConfiguredMeasureIntervalMinutes();
-                        const sendValue = setting === 'sendInterval' ? value : getConfiguredSendIntervalMinutes();
-                        if (setting === 'interval') localStorage.setItem('mfc_measure_interval_minutes', String(value));
-                        else localStorage.setItem('mfc_send_interval_minutes', String(value));
-                        publishDeviceCommand({
-                            command: 'set_measurement_intervals',
-                            measurement_interval_minutes: measureValue,
-                            data_interval_minutes: sendValue,
-                            transmission_interval_minutes: sendValue
-                        }, 'Interval pengukuran/pengiriman dikirim ke ESP32.');
-                        showToast('success', setting === 'interval'
-                            ? `Interval pengukuran disimpan: ${value} menit.`
-                            : `Interval pengiriman disimpan: ${value} menit.`);
-                    } else if (setting === 'serverUrl') {
-                        try {
-                            const parsed = new URL(input.value);
-                            if (!['http:', 'https:'].includes(parsed.protocol)) throw new Error('URL tidak valid');
-                            localStorage.setItem('mfc_server_url', parsed.href);
-                            showToast('success', 'Server URL berhasil disimpan di browser.');
-                        } catch (e) {
-                            showToast('warning', 'Masukkan URL server yang valid (http/https).');
-                        }
-                    }
-                });
-            });
-
-            $('saveResistorConfig')?.addEventListener('click', saveAndSendResistorConfig);
+            // Tidak ada konfigurasi resistor di website. Hambatan tetap 510 Ω
+            // dan seluruh perhitungan arus/daya dilakukan oleh firmware ESP32.
         }
 
         // ============================================================
@@ -1920,11 +1682,8 @@
             data.forEach((voltage, idx) => {
                 const voltageDisplay = Number.isFinite(Number(voltage)) ? Number(voltage).toFixed(6) : '--';
                 const channel = idx + 1;
-                // Arus dan daya utama berasal dari ESP32 melalui MQTT.
-                // Sebelum ESP32 mengirim field tersebut, tampilkan tanda "--".
-                const current = state.currentEnabled[idx] === false ? null : state.currentFromDevice[idx];
-                const resistorOhm = getResistor(channel);
-                const resistor = formatResistor(resistorOhm);
+                // Arus dan daya ditampilkan apa adanya dari hasil perhitungan ESP32.
+                const current = state.currentFromDevice[idx];
                 const power_mW = state.powerFromDevice[idx];
 
                 const card = document.createElement('div');
@@ -1946,14 +1705,14 @@
                                     <span class="unit">mA</span>
                                 </div>
                                 <div class="value-box">
-                                    <span class="label">Resistor</span>
-                                    <span class="value">${resistor}</span>
-                                    <span class="unit">kΩ</span>
+                                    <span class="label">Daya</span>
+                                    <span class="value">${power_mW === null || power_mW === undefined || !Number.isFinite(Number(power_mW)) ? '--' : Number(power_mW).toFixed(3)}</span>
+                                    <span class="unit">mW</span>
                                 </div>
                                 <div class="value-box">
-                                    <span class="label">Daya</span>
-                                    <span class="value">${power_mW === null || power_mW === undefined ? '--' : Number(power_mW).toFixed(3)}</span>
-                                    <span class="unit">mW</span>
+                                    <span class="label">Resistor</span>
+                                    <span class="value">510</span>
+                                    <span class="unit">Ω</span>
                                 </div>
                             </div>
                             <div class="channel-footer">
@@ -2075,12 +1834,8 @@
         function renderStats() {
             const data = state.currentData;
             const valid = data.filter(v => Number.isFinite(Number(v)));
-            $('totalMeasurements').textContent = state.measurementUnlimited
-                ? '∞'
-                : state.measurementDurationHours.toLocaleString('id-ID');
-            $('measurementDurationUnit').textContent = state.measurementUnlimited
-                ? 'Tanpa batas waktu'
-                : 'Jam';
+            $('totalMeasurements').textContent = state.historicalData.length.toLocaleString('id-ID');
+            $('measurementDurationUnit').textContent = 'sampel';
             renderDashboardStatistics();
         }
 
@@ -2093,7 +1848,7 @@
         }
 
         function renderMainCharts() {
-            const histData = getHistoryWithinConfiguredDuration().slice(-60);
+            const histData = getAllHistoricalData().slice(-60);
             // Sumbu X hanya menampilkan jam dan menit, tanpa tanggal/tahun.
             const labels = histData.map(formatChartTime);
 
@@ -2383,7 +2138,7 @@
             const esp32Aktif = lastDeviceTime > 0 && (Date.now() - lastDeviceTime) <= ESP32_TIMEOUT_MS;
             if (!esp32Aktif && !isDeviceOffline && lastDeviceTime > 0) {
                 isDeviceOffline = true;
-                addActivityLog('ESP32 tidak mengirim data selama lebih dari 3 menit.', 'Peringatan');
+                addActivityLog('ESP32 tidak mengirim data selama lebih dari 30 detik.', 'Peringatan');
             } else if (esp32Aktif && isDeviceOffline) {
                 isDeviceOffline = false;
             }
@@ -2404,14 +2159,8 @@
             }
         }
 
-        // Tidak membuat data tegangan simulasi. Grafik dan tabel hanya diisi
-        // oleh sampel pengukuran aktual dari ESP32 melalui MQTT.
-        setInterval(() => {
-            if (document.getElementById('page-historical').classList.contains('active')) {
-                renderHistoricalCharts();
-                renderTable();
-            }
-        }, 30000);
+        // Tidak ada polling data dari browser. Grafik/tabel diperbarui ketika
+        // paket MQTT baru diterima dari ESP32 (event-driven).
 
         // ============================================================
         // KONFIGURASI & KONEKSI MQTT
@@ -2427,7 +2176,7 @@
         let mqttClient = null;
         let mqttConnected = false;
         let lastDeviceTime = 0; // Waktu terakhir menerima paket data valid dari ESP32
-        const ESP32_TIMEOUT_MS = 180000; // ESP32 dianggap offline jika tidak ada data selama 3 menit
+        const ESP32_TIMEOUT_MS = 30000; // ESP32 dianggap offline jika tidak ada data selama 30 detik
         let lastStorageUpdateTime = 0;
         let latestStorageInfo = null;
 
@@ -2575,8 +2324,6 @@
             setDeviceField('devChannels', d.channel_count, ' Kanal');
             setDeviceField('devAdcResolution', d.adc_resolution_bits, '-bit');
             setDeviceField('devSystemType', d.system_type);
-            setDeviceField('devMeasureInterval', d.measurement_interval_minutes, ' Menit');
-            setDeviceField('devSendInterval', d.transmission_interval_minutes, ' Menit');
             setDeviceField('devProtocol', d.mqtt_protocol);
             const updated = $('deviceInfoUpdated');
             if (updated) updated.textContent = 'Identitas diperbarui: ' + new Date().toLocaleTimeString('id-ID', {hour12:false});
@@ -2599,7 +2346,7 @@
                 mqttClient.subscribe(MQTT_CONFIG.topics.status);
                 mqttClient.subscribe(MQTT_CONFIG.topics.storage);
                 mqttClient.subscribe(MQTT_CONFIG.topics.device);
-                // Minta konfigurasi aktual agar web mengikuti nilai yang tersimpan di ESP32.
+                // Minta status, identitas, informasi SD Card, dan sampel terbaru dari ESP32.
                 mqttClient.publish(MQTT_CONFIG.topics.command, JSON.stringify({ command: 'get_config', timestamp: new Date().toISOString() }), { qos: 1 });
                 document.querySelector('.status-text').textContent = 'MQTT Connected';
                 document.querySelector('.status-dot').className = 'status-dot online';
@@ -2619,10 +2366,8 @@
                             if (idx >= 0 && idx < 4) {
                                 const rawVoltage = ch.voltage_mV ?? ch.voltage;
                                 newData[idx] = rawVoltage === null || rawVoltage === undefined || rawVoltage === '' ? NaN : Number(rawVoltage);
-                                if (ch.current_enabled !== undefined) state.currentEnabled[idx] = Boolean(ch.current_enabled);
-                                if (ch.current_mA !== undefined) state.currentFromDevice[idx] = (ch.current_mA === null) ? null : Number(ch.current_mA);
-                                if (ch.power_mW !== undefined) state.powerFromDevice[idx] = (ch.power_mW === null) ? null : Number(ch.power_mW);
-                                if (ch.resistance_ohm !== undefined) state.resistorsOhm[idx] = Number(ch.resistance_ohm);
+                                state.currentFromDevice[idx] = (ch.current_mA === null || ch.current_mA === undefined) ? null : Number(ch.current_mA);
+                                state.powerFromDevice[idx] = (ch.power_mW === null || ch.power_mW === undefined) ? null : Number(ch.power_mW);
                             }
                         });
 
@@ -2635,9 +2380,6 @@
 
                             // Perbarui nilai terbaru di Dashboard.
                             state.currentData = newData;
-                            localStorage.setItem('mfc_resistors_ohm', JSON.stringify(state.resistorsOhm));
-                            localStorage.setItem('mfc_current_enabled', JSON.stringify(state.currentEnabled));
-                            loadResistorInputs();
                             renderStats(); renderChannels(); renderMainCharts();
 
                             if (document.getElementById('page-historical').classList.contains('active')) {
@@ -2660,12 +2402,6 @@
                         lastDeviceTime = Date.now();
                         updateSystemStatus();
                         renderDeviceIdentity(message);
-                        if (Array.isArray(message.current_enabled) && message.current_enabled.length === 4) {
-                            state.currentEnabled = message.current_enabled.map(Boolean);
-                            localStorage.setItem('mfc_current_enabled', JSON.stringify(state.currentEnabled));
-                            loadResistorInputs();
-                            renderChannels();
-                        }
                         addActivityLog('Informasi identitas perangkat diterima dari ESP32.', 'Device');
                     } else if (topic === MQTT_CONFIG.topics.storage) {
                         lastDeviceTime = Date.now();
@@ -2677,46 +2413,8 @@
                     } else if (topic === MQTT_CONFIG.topics.status) {
                         lastDeviceTime = Date.now();
                         updateSystemStatus();
-                        // Sinkronkan pengaturan aktual dari ESP32 ke halaman web.
-                        if (Number(message.measurement_interval_minutes) > 0) {
-                            localStorage.setItem('mfc_measure_interval_minutes', String(message.measurement_interval_minutes));
-                            if ($('measureInterval')) $('measureInterval').value = message.measurement_interval_minutes;
-                        }
-                        const sendMinutes = Number(message.transmission_interval_minutes ?? message.data_interval_minutes);
-                        if (sendMinutes > 0) {
-                            localStorage.setItem('mfc_send_interval_minutes', String(sendMinutes));
-                            if ($('sendInterval')) $('sendInterval').value = sendMinutes;
-                        }
-                        if (message.unlimited_mode !== undefined) {
-                            state.measurementUnlimited = Boolean(message.unlimited_mode);
-                            localStorage.setItem('mfc_measurement_unlimited', String(state.measurementUnlimited));
-                            if ($('measurementUnlimited')) $('measurementUnlimited').checked = state.measurementUnlimited;
-                        }
-                        if (message.duration_hours !== undefined && message.duration_hours !== null && Number(message.duration_hours) > 0) {
-                            state.measurementDurationHours = Number(message.duration_hours);
-                            localStorage.setItem('mfc_measurement_duration_hours', String(state.measurementDurationHours));
-                            if ($('measurementDurationHours')) $('measurementDurationHours').value = state.measurementDurationHours;
-                        }
-                        if ($('measurementDurationStatus')) {
-                            $('measurementDurationStatus').textContent = state.measurementUnlimited
-                                ? 'Durasi saat ini: tanpa batas waktu.'
-                                : `Durasi saat ini: ${state.measurementDurationHours} jam.`;
-                        }
-                        if (Array.isArray(message.channels)) {
-                            message.channels.forEach(ch => {
-                                const idx = Number(ch.channel) - 1;
-                                if (idx >= 0 && idx < 4) {
-                                    if (Number(ch.resistance_ohm) > 0) state.resistorsOhm[idx] = Number(ch.resistance_ohm);
-                                    if (ch.current_enabled !== undefined) state.currentEnabled[idx] = Boolean(ch.current_enabled);
-                                    if (ch.tolerance_percent !== undefined) state.resistorTolerance = Number(ch.tolerance_percent);
-                                }
-                            });
-                            localStorage.setItem('mfc_resistors_ohm', JSON.stringify(state.resistorsOhm));
-                            localStorage.setItem('mfc_current_enabled', JSON.stringify(state.currentEnabled));
-                            localStorage.setItem('mfc_resistor_tolerance', String(state.resistorTolerance));
-                            loadResistorInputs();
-                            renderChannels();
-                        }
+                        // ESP32 menjadi sumber kebenaran untuk jadwal pengukuran/pengiriman.
+                        // Web tidak mengirim atau memaksakan interval maupun batas durasi.
                         if (message.measurement_active !== undefined) {
                             addActivityLog('Status pengukuran ESP32: ' + (message.measurement_active ? 'aktif' : 'berhenti'), 'Status');
                         }
@@ -2882,10 +2580,10 @@
         function factoryReset() {
             if (!confirm('Factory Reset akan menghapus konfigurasi dan data MFC dari browser. Lanjutkan?')) return;
             [
-                'mfc_historical_data', 'mfc_offline_data', 'mfc_resistors_ohm',
-                'mfc_resistor_tolerance', 'mfc_measurement_duration_hours',
-                'mfc_measurement_unlimited', 'mfc_measure_interval_minutes',
-                'mfc_send_interval_minutes', 'mfc_current_enabled', 'mfc_server_url'
+                'mfc_historical_data', 'mfc_offline_data',
+                'mfc_resistors_ohm', 'mfc_resistor_tolerance', 'mfc_current_enabled',
+                'mfc_measurement_duration_hours', 'mfc_measurement_unlimited',
+                'mfc_measure_interval_minutes', 'mfc_send_interval_minutes'
             ].forEach(key => localStorage.removeItem(key));
             location.reload();
         }
