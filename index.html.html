@@ -1475,10 +1475,7 @@
         // ============================================================
         let state = {
             // Riwayat hanya berisi data aktual yang diterima dari ESP32.
-            // Histori halaman Historis akan selalu dimuat dari TiDB.
-            historicalData: [],
-            // Buffer sementara khusus grafik Dashboard yang tetap mengikuti MQTT.
-            dashboardLiveHistory: [],
+            historicalData: JSON.parse(localStorage.getItem('mfc_historical_data') || '[]'),
             currentData: [null, null, null, null],
             // Arus dan daya yang diterima dari ESP32 melalui MQTT
             currentFromDevice: [null, null, null, null],
@@ -1516,14 +1513,43 @@
         function formatFixedResistance() { return FIXED_RESISTANCE_OHM.toString(); }
 
         // ============================================================
-        // BUFFER REAL-TIME DASHBOARD (MQTT) - TERPISAH DARI HISTORI TiDB
+        // RIWAYAT AKTUAL: semua sampel mengikuti event MQTT dari ESP32
         // ============================================================
+        function publishDeviceCommand(command, successText) {
+            if (!mqttClient || !mqttConnected) {
+                showToast('warning', 'Pengaturan tersimpan di browser, tetapi ESP32 belum terhubung melalui MQTT.');
+                return false;
+            }
+            mqttClient.publish(MQTT_CONFIG.topics.command, JSON.stringify({ ...command, timestamp: new Date().toISOString() }), { qos: 1 }, (err) => {
+                if (err) showToast('error', 'Gagal mengirim perintah ke ESP32.');
+                else if (successText) showToast('success', successText);
+            });
+            return true;
+        }
+
+        function getAllHistoricalData() {
+            // Durasi pengukuran pada Pengaturan tidak boleh menghapus atau menyembunyikan
+            // riwayat lama. Seluruh data aktual yang tersimpan tetap tersedia di Historis.
+            return state.historicalData.filter(row => Number.isFinite(getRowTimestamp(row)));
+        }
+
+        function persistHistoricalData() {
+            // Tidak ada pemotongan berdasarkan jumlah sampel. Semua riwayat dipertahankan
+            // selama kapasitas penyimpanan browser masih mencukupi.
+            try {
+                localStorage.setItem('mfc_historical_data', JSON.stringify(state.historicalData));
+            } catch (e) {
+                console.error('Penyimpanan riwayat gagal karena kapasitas browser penuh.', e);
+                showToast('warning', 'Penyimpanan browser hampir/penuh. Ekspor CSV sebagai cadangan; untuk riwayat tanpa batas diperlukan database/server.');
+            }
+        }
+
         function addActualHistoricalSample(channels, timestamp, currents = state.currentFromDevice) {
             const valid = channels.length === 4 && channels.every(v => Number.isFinite(Number(v)));
             if (!valid) return;
             const date = timestamp ? new Date(timestamp) : new Date();
             const safeDate = Number.isNaN(date.getTime()) ? new Date() : date;
-            state.dashboardLiveHistory.push({
+            const row = {
                 time: formatDateTime24(safeDate, true),
                 timestamp: safeDate.toISOString(),
                 channels: channels.map(v => Number(v)),
@@ -1531,135 +1557,13 @@
                     const value = currents ? currents[i] : null;
                     return value === null || value === undefined || !Number.isFinite(Number(value)) ? null : Number(value);
                 })
-            });
-            // Buffer dashboard dibatasi agar penggunaan memori browser tetap stabil.
-            if (state.dashboardLiveHistory.length > 500) state.dashboardLiveHistory.splice(0, state.dashboardLiveHistory.length - 500);
-        }
-
-        // Parse DATETIME TiDB sebagai waktu dinding WIB. Jangan menambah offset +7 lagi.
-        function parseTidbDateTime(value) {
-            if (!value) return null;
-            const raw = String(value).trim();
-            const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})/);
-            if (match) {
-                const [, y, mo, d, h, mi, sec] = match;
-                return new Date(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(sec));
-            }
-            const parsed = new Date(raw);
-            return Number.isNaN(parsed.getTime()) ? null : parsed;
-        }
-
-        function mapTidbHistoryRow(row) {
-            const date = parseTidbDateTime(row.measured_at);
-            if (!date) return null;
-            const numericOrNull = value => value === null || value === undefined || value === '' ? null : Number(value);
-            return {
-                history_id: row.history_id,
-                message_id: row.message_id,
-                time: formatDateTime24(date, true),
-                timestamp: date.toISOString(),
-                channels: [
-                    numericOrNull(row.ch1_voltage_mv), numericOrNull(row.ch2_voltage_mv),
-                    numericOrNull(row.ch3_voltage_mv), numericOrNull(row.ch4_voltage_mv)
-                ],
-                currents: [
-                    numericOrNull(row.ch1_current_ma), numericOrNull(row.ch2_current_ma),
-                    numericOrNull(row.ch3_current_ma), numericOrNull(row.ch4_current_ma)
-                ],
-                status: row.status || 'Tersimpan di TiDB'
             };
-        }
-
-        const HISTORY_API_URL = '/api/mfc/history';
-        const HISTORY_PAGE_SIZE = 1000;
-        let historyFetchInProgress = false;
-        let historyAutoSyncTimer = null;
-        let historyLoadedOnce = false;
-        let historyLastId = 0;
-
-        function getHistoryId(row) {
-            const id = Number(row?.history_id);
-            return Number.isFinite(id) ? id : 0;
-        }
-
-        async function fetchHistoryPage(params = {}) {
-            const query = new URLSearchParams({ limit: String(HISTORY_PAGE_SIZE), ...params });
-            const response = await fetch(`${HISTORY_API_URL}?${query.toString()}`, {
-                method: 'GET', cache: 'no-store',
-                headers: { 'Accept': 'application/json' }
-            });
-            if (!response.ok) throw new Error(`HTTP ${response.status}`);
-            const result = await response.json();
-            if (!result.success || !Array.isArray(result.data)) {
-                throw new Error(result.message || 'Format respons API histori tidak valid');
-            }
-            return result;
-        }
-
-        async function loadHistoricalFromTiDB({ silent = true, forceFull = false } = {}) {
-            if (historyFetchInProgress) return;
-            historyFetchInProgress = true;
-            const tbody = $('tableBody');
-            try {
-                let rawRows = [];
-                let totalFromApi = 0;
-
-                // Pemuatan awal: ambil semua halaman agar seluruh histori (bukan hanya 1.000 baris) tampil.
-                if (!historyLoadedOnce || forceFull) {
-                    let offset = 0;
-                    do {
-                        const result = await fetchHistoryPage({ offset: String(offset) });
-                        totalFromApi = Number(result.total || 0);
-                        rawRows = rawRows.concat(result.data);
-                        offset += result.data.length;
-                        if (result.data.length === 0) break;
-                    } while (offset < totalFromApi);
-
-                    state.historicalData = rawRows.map(mapTidbHistoryRow).filter(Boolean)
-                        .sort((a, b) => getRowTimestamp(a) - getRowTimestamp(b));
-                    historyLastId = rawRows.reduce((max, row) => Math.max(max, getHistoryId(row)), 0);
-                    historyLoadedOnce = true;
-                } else {
-                    // Sinkronisasi ringan: hanya minta record baru berdasarkan AUTO_INCREMENT history_id.
-                    const result = await fetchHistoryPage({ afterId: String(historyLastId) });
-                    totalFromApi = Number(result.total || 0);
-                    rawRows = result.data;
-                    if (rawRows.length) {
-                        const knownIds = new Set(state.historicalData.map(row => String(row.history_id)));
-                        const additions = rawRows
-                            .filter(row => !knownIds.has(String(row.history_id)))
-                            .map(mapTidbHistoryRow).filter(Boolean);
-                        state.historicalData = state.historicalData.concat(additions)
-                            .sort((a, b) => getRowTimestamp(a) - getRowTimestamp(b));
-                        historyLastId = Math.max(historyLastId, ...rawRows.map(getHistoryId));
-                    }
-                }
-
-                state.currentPage = Math.min(state.currentPage, Math.max(1, Math.ceil(getFilteredData().length / (Number.isFinite(state.rowsPerPage) ? state.rowsPerPage : Math.max(1, getFilteredData().length)))));
-                renderHistoricalCharts();
-                renderTable();
-                console.info('[MFC HISTORI] Sinkronisasi TiDB selesai', {
-                    totalApi: totalFromApi, loaded: state.historicalData.length, latestId: historyLastId
-                });
-                if (!silent) showToast('success', `${state.historicalData.length.toLocaleString('id-ID')} data histori dimuat dari TiDB.`);
-            } catch (error) {
-                console.error('[MFC HISTORI] Gagal mengambil data TiDB:', error);
-                if (tbody && !state.historicalData.length) {
-                    tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:24px;color:#c0392b;">Gagal mengambil histori dari TiDB. Periksa koneksi atau endpoint API.</td></tr>';
-                }
-                if (!silent) showToast('error', 'Gagal memuat histori dari TiDB. Data Dashboard MQTT tetap berjalan.');
-            } finally {
-                historyFetchInProgress = false;
-            }
-        }
-
-        function startHistoricalAutoSync() {
-            if (historyAutoSyncTimer) clearInterval(historyAutoSyncTimer);
-            historyAutoSyncTimer = setInterval(() => {
-                if (document.visibilityState === 'visible' && $('page-historical')?.classList.contains('active')) {
-                    loadHistoricalFromTiDB({ silent: true });
-                }
-            }, 3000);
+            // Setiap paket mfc/data yang valid dicatat sebagai satu sampel.
+            // Jangan membandingkan teks waktu hingga detik: beberapa paket dapat tiba
+            // dalam detik yang sama dan semuanya harus tetap tersimpan.
+            state.historicalData.push(row);
+            state.historicalData.sort((a, b) => getRowTimestamp(a) - getRowTimestamp(b));
+            persistHistoricalData();
         }
 
         function getFilteredData() {
@@ -1930,7 +1834,7 @@
         function renderStats() {
             const data = state.currentData;
             const valid = data.filter(v => Number.isFinite(Number(v)));
-            $('totalMeasurements').textContent = state.dashboardLiveHistory.length.toLocaleString('id-ID');
+            $('totalMeasurements').textContent = state.historicalData.length.toLocaleString('id-ID');
             $('measurementDurationUnit').textContent = 'sampel';
             renderDashboardStatistics();
         }
@@ -1944,7 +1848,7 @@
         }
 
         function renderMainCharts() {
-            const histData = (state.dashboardLiveHistory || []).slice(-60);
+            const histData = getAllHistoricalData().slice(-60);
             // Sumbu X hanya menampilkan jam dan menit, tanpa tanggal/tahun.
             const labels = histData.map(formatChartTime);
 
@@ -2160,7 +2064,7 @@
                 if (resetButton) { resetButton.title = 'Reset halaman Dashboard'; resetButton.querySelector('span').textContent = 'Reset'; }
             }
             closeSidebar();
-            if (page === 'historical') { loadHistoricalFromTiDB({ silent: false }); }
+            if (page === 'historical') { renderHistoricalCharts(); renderTable(); }
         }
 
         document.querySelectorAll('.nav-item').forEach(item => {
@@ -2191,16 +2095,28 @@
                    `${pad(d.getHours())}.${pad(d.getMinutes())}.${pad(d.getSeconds())}`;
         }
 
-        // Timestamp ini hanya diperbarui ketika paket pengukuran mfc/data diterima via MQTT.
-        // Histori TiDB tidak pernah mengubah waktu pengukuran terakhir pada Dashboard.
         function updateLastMeasurementDisplay() {
             const el = $('lastMeasurementTime');
             if (!el) return;
-            if (!lastMeasurementTime) {
+
+            const rows = state.historicalData || [];
+            if (!rows.length) {
                 el.textContent = 'Belum ada data';
                 return;
             }
-            el.textContent = formatLastMeasurementDateTime(lastMeasurementTime);
+
+            // Ambil sampel pengukuran aktual yang timestamp-nya paling baru.
+            const latest = rows.reduce((a, b) => {
+                const ta = a.timestamp ? new Date(a.timestamp).getTime() : parseHistoricalTime(a.time);
+                const tb = b.timestamp ? new Date(b.timestamp).getTime() : parseHistoricalTime(b.time);
+                return tb >= ta ? b : a;
+            });
+
+            const date = latest.timestamp
+                ? new Date(latest.timestamp)
+                : new Date(parseHistoricalTime(latest.time));
+
+            el.textContent = formatLastMeasurementDateTime(date);
         }
 
         // Kompatibel dengan riwayat lama yang menyimpan waktu sebagai DD/MM/YYYY HH:mm:ss.
@@ -2260,7 +2176,6 @@
         let mqttClient = null;
         let mqttConnected = false;
         let lastDeviceTime = 0; // Waktu terakhir menerima paket data valid dari ESP32
-        let lastMeasurementTime = null; // Khusus timestamp paket pengukuran MQTT mfc/data
         const ESP32_TIMEOUT_MS = 30000; // ESP32 dianggap offline jika tidak ada data selama 30 detik
         let lastStorageUpdateTime = 0;
         let latestStorageInfo = null;
@@ -2461,17 +2376,16 @@
                             // Setiap paket ESP32 menjadi satu sampel historis aktual.
                             // Timestamp dari perangkat dipakai bila tersedia; jika tidak, waktu browser.
                             const sampleTimestamp = message.timestamp || message.time || Date.now();
-                            const parsedMeasurementTime = sampleTimestamp instanceof Date ? sampleTimestamp : parseTidbDateTime(sampleTimestamp);
-                            lastMeasurementTime = parsedMeasurementTime || new Date();
-                            updateLastMeasurementDisplay();
                             addActualHistoricalSample(newData, sampleTimestamp, state.currentFromDevice.slice());
 
                             // Perbarui nilai terbaru di Dashboard.
                             state.currentData = newData;
                             renderStats(); renderChannels(); renderMainCharts();
 
-                            // Data MQTT hanya memperbarui Dashboard. Halaman Historis
-                            // membaca snapshot terpusat dari TiDB melalui API.
+                            if (document.getElementById('page-historical').classList.contains('active')) {
+                                renderHistoricalCharts();
+                                renderTable();
+                            }
                               // --- TAMBAHKAN KODE DI BAWAH INI ---
                             lastDeviceTime = Date.now();
                             updateSystemStatus();
@@ -2594,7 +2508,8 @@
                 renderChannels();
                 renderMainCharts();
                 if (document.getElementById('page-historical').classList.contains('active')) {
-                    loadHistoricalFromTiDB({ silent: true });
+                    renderHistoricalCharts();
+                    renderTable();
                 }
             }
         });
@@ -2636,59 +2551,23 @@
             showToast('success', 'Tampilan Dashboard berhasil direset. Data Historis dan Pengaturan tetap aman.');
         }
 
-        async function resetHistoricalView() {
-            const confirmed = confirm(
-                'PERINGATAN!\n\n' +
-                'Seluruh record pada tabel mfc_history di TiDB akan dihapus permanen.\n\n' +
-                'Data realtime ESP32, MQTT, dan Pengaturan tidak akan dihapus.\n\n' +
-                'Apakah kamu yakin ingin melanjutkan?'
-            );
-            if (!confirmed) return;
-
-            const token = prompt('Masukkan Reset Token (MFC_RESET_TOKEN di Vercel):');
-            if (token === null) return;
-            if (!token.trim()) {
-                showToast('error', 'Reset token tidak boleh kosong.');
-                return;
-            }
-
-            try {
-                const response = await fetch(HISTORY_API_URL, {
-                    method: 'DELETE',
-                    headers: {
-                        'Authorization': `Bearer ${token.trim()}`,
-                        'Accept': 'application/json'
-                    }
-                });
-                const result = await response.json();
-                if (!response.ok || !result.success) {
-                    throw new Error(result.message || `Reset gagal (HTTP ${response.status})`);
-                }
-
-                // Bersihkan histori lokal saja. MQTT, nilai realtime, dan konfigurasi tetap berjalan.
-                state.historicalData = [];
-                state.filterChannel = 'all';
-                state.filterFrom = null;
-                state.filterTo = null;
-                state.currentPage = 1;
-                historyLastId = 0;
-                historyLoadedOnce = true;
-
-                ['filterFrom','filterTo'].forEach(prefix => {
-                    if ($(prefix)) $(prefix).value = '';
-                    if ($(prefix + 'Date')) $(prefix + 'Date').value = '';
-                    if ($(prefix + 'Hour')) $(prefix + 'Hour').value = '00';
-                    if ($(prefix + 'Minute')) $(prefix + 'Minute').value = '00';
-                });
-                if ($('filterChannel')) $('filterChannel').value = 'all';
-
-                renderHistoricalCharts();
-                renderTable();
-                showToast('success', `${Number(result.deleted || 0).toLocaleString('id-ID')} record berhasil dihapus dari TiDB.`);
-            } catch (error) {
-                console.error('[MFC HISTORI] Reset TiDB gagal:', error);
-                showToast('error', error.message || 'Gagal menghapus histori TiDB.');
-            }
+        function resetHistoricalView() {
+            if (!confirm('Reset halaman Historis? Seluruh data historis dan grafik historis yang tersimpan di browser akan dihapus. Dashboard, Log Aktivitas, dan Pengaturan tidak dihapus.')) return;
+            state.historicalData = [];
+            state.filterChannel = 'all';
+            state.filterFrom = null;
+            state.filterTo = null;
+            state.currentPage = 1;
+            persistHistoricalData();
+            ['filterFrom','filterTo'].forEach(prefix => {
+                if ($(prefix)) $(prefix).value = '';
+                if ($(prefix + 'Date')) $(prefix + 'Date').value = '';
+                if ($(prefix + 'Hour')) $(prefix + 'Hour').value = '00';
+                if ($(prefix + 'Minute')) $(prefix + 'Minute').value = '00';
+            });
+            renderHistoricalCharts();
+            renderTable();
+            showToast('success', 'Data pada halaman Historis berhasil direset. Dashboard, Log Aktivitas, dan Pengaturan tetap tersimpan.');
         }
 
         function resetCurrentPage() {
@@ -2767,7 +2646,6 @@
         setupSettingsControls();
 
         renderAll();
-        startHistoricalAutoSync();
         const now = new Date();
         const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 3600000);
         // Pemilih tanggal native + dropdown jam/menit 24 jam (tanpa input manual).
