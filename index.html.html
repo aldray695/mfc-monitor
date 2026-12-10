@@ -1570,7 +1570,8 @@
             };
         }
 
-        const HISTORY_API_URL = '/api/mfc/history?limit=1000';
+        const HISTORY_API_URL = '/api/mfc/history';
+        const HISTORY_PAGE_SIZE = 1000;
         let historyFetchInProgress = false;
 
         async function loadHistoricalFromTiDB({ silent = true } = {}) {
@@ -1578,28 +1579,44 @@
             historyFetchInProgress = true;
             const tbody = $('tableBody');
             try {
-                const response = await fetch(HISTORY_API_URL, {
-                    method: 'GET', cache: 'no-store',
-                    headers: { 'Accept': 'application/json' }
-                });
-                if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                const result = await response.json();
-                if (!result.success || !Array.isArray(result.data)) {
-                    throw new Error(result.message || 'Format respons API histori tidak valid');
+                // Ambil seluruh histori secara bertahap agar tidak terpotong batas 1.000 baris per request.
+                const allRows = [];
+                let offset = 0;
+                let expectedTotal = null;
+                while (expectedTotal === null || offset < expectedTotal) {
+                    const url = `${HISTORY_API_URL}?limit=${HISTORY_PAGE_SIZE}&offset=${offset}`;
+                    const response = await fetch(url, {
+                        method: 'GET', cache: 'no-store',
+                        headers: { 'Accept': 'application/json' }
+                    });
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const result = await response.json();
+                    if (!result.success || !Array.isArray(result.data)) {
+                        throw new Error(result.message || 'Format respons API histori tidak valid');
+                    }
+                    const pageTotal = Number(result.total);
+                    if (!Number.isFinite(pageTotal) || pageTotal < 0) {
+                        throw new Error('API tidak mengirim jumlah total histori yang valid');
+                    }
+                    if (expectedTotal === null) expectedTotal = pageTotal;
+                    allRows.push(...result.data);
+                    if (result.data.length === 0) break;
+                    offset += result.data.length;
+                    if (result.data.length < HISTORY_PAGE_SIZE) break;
                 }
 
-                // Histori hanya diambil sekali saat halaman Histori dibuka; sumbernya TiDB.
-                state.historicalData = result.data.map(mapTidbHistoryRow).filter(Boolean)
+                // Histori hanya diambil saat halaman Histori dibuka; tidak ada polling/sinkronisasi otomatis.
+                state.historicalData = allRows.map(mapTidbHistoryRow).filter(Boolean)
                     .sort((a, b) => getRowTimestamp(a) - getRowTimestamp(b));
                 state.currentPage = Math.min(state.currentPage, Math.max(1, Math.ceil(getFilteredData().length / (Number.isFinite(state.rowsPerPage) ? state.rowsPerPage : Math.max(1, getFilteredData().length)))));
                 renderHistoricalCharts();
                 renderTable();
                 renderHistoricalStatistics();
                 updateLastMeasurementDisplay();
-                console.info('[MFC HISTORI] Snapshot TiDB dimuat', {
-                    totalApi: result.total, loaded: state.historicalData.length
+                console.info('[MFC HISTORI] Seluruh snapshot TiDB dimuat', {
+                    totalApi: expectedTotal, loaded: state.historicalData.length
                 });
-                if (!silent) showToast('success', `${state.historicalData.length.toLocaleString('id-ID')} data histori dimuat dari TiDB.`);
+                if (!silent) showToast('success', `${state.historicalData.length.toLocaleString('id-ID')} dari ${Number(expectedTotal).toLocaleString('id-ID')} data histori dimuat dari TiDB.`);
             } catch (error) {
                 console.error('[MFC HISTORI] Gagal mengambil data TiDB:', error);
                 if (tbody && !state.historicalData.length) {
