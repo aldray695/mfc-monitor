@@ -8,17 +8,24 @@ const crypto = require("crypto");
 function toWIBDateTime(timestamp) {
   let date;
 
-  if (timestamp === undefined || timestamp === null || timestamp === "") {
+  if (
+    timestamp === undefined ||
+    timestamp === null ||
+    timestamp === ""
+  ) {
     date = new Date();
   } else if (
     typeof timestamp === "number" ||
     !Number.isNaN(Number(timestamp))
   ) {
     const ts = Number(timestamp);
-    date = new Date(ts < 1000000000000 ? ts * 1000 : ts);
+    date = new Date(
+      ts < 1000000000000 ? ts * 1000 : ts
+    );
   } else {
     let timeString = String(timestamp).trim();
 
+    // Timestamp tanpa zona waktu dianggap WIB.
     if (
       !timeString.endsWith("Z") &&
       !/[+-]\d{2}:?\d{2}$/.test(timeString)
@@ -50,15 +57,35 @@ function toWIBDateTime(timestamp) {
     values[part.type] = part.value;
   }
 
-  return `${values.year}-${values.month}-${values.day} ${values.hour}:${values.minute}:${values.second}`;
+  return (
+    `${values.year}-${values.month}-${values.day} ` +
+    `${values.hour}:${values.minute}:${values.second}`
+  );
 }
 
 // =====================================================
-// 2. API INGEST
+// 2. MEMBACA NILAI DARI BEBERAPA NAMA FIELD
+// =====================================================
+function getFirstValue(item, fields) {
+  for (const field of fields) {
+    if (
+      item[field] !== undefined &&
+      item[field] !== null &&
+      item[field] !== ""
+    ) {
+      return item[field];
+    }
+  }
+
+  return null;
+}
+
+// =====================================================
+// 3. API HANDLER
 // =====================================================
 export default async function handler(req, res) {
 
-  // Hanya menerima POST
+  // Hanya menerima POST.
   if (req.method !== "POST") {
     return res.status(405).json({
       success: false,
@@ -67,7 +94,7 @@ export default async function handler(req, res) {
   }
 
   // ===================================================
-  // 3. VALIDASI TOKEN
+  // 4. VALIDASI WEBHOOK SECRET
   // ===================================================
   const secret = process.env.WEBHOOK_SECRET;
   const token = req.headers.authorization;
@@ -86,7 +113,7 @@ export default async function handler(req, res) {
   try {
 
     // =================================================
-    // 4. MEMBACA PAYLOAD
+    // 5. MEMBACA PAYLOAD
     // =================================================
     let data = req.body;
 
@@ -94,8 +121,6 @@ export default async function handler(req, res) {
       try {
         data = JSON.parse(data);
       } catch (error) {
-        console.error("JSON PARSE ERROR:", error.message);
-
         return res.status(400).json({
           success: false,
           message: "Invalid JSON payload",
@@ -103,20 +128,25 @@ export default async function handler(req, res) {
       }
     }
 
+    if (!data || typeof data !== "object") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid payload",
+      });
+    }
+
     // =================================================
-    // 5. DIAGNOSTIK PAYLOAD
+    // 6. DIAGNOSTIK PAYLOAD
     // =================================================
-    console.log("========== MFC PAYLOAD DIAGNOSTIC ==========");
+    console.log("========== MFC PAYLOAD ==========");
 
     console.log({
-      payloadType: typeof data,
-      payloadKeys:
-        data && typeof data === "object"
-          ? Object.keys(data)
-          : [],
-      channelsIsArray: Array.isArray(data?.channels),
-      channelsLength: data?.channels?.length,
-      channelFields: Array.isArray(data?.channels)
+      device: data.device,
+      timestamp: data.timestamp,
+      payloadKeys: Object.keys(data),
+      channelsIsArray: Array.isArray(data.channels),
+      channelsLength: data.channels?.length,
+      channelFields: Array.isArray(data.channels)
         ? data.channels.map((item) => ({
             channel: item?.channel,
             fields:
@@ -127,30 +157,20 @@ export default async function handler(req, res) {
         : null,
     });
 
-    console.log("============================================");
+    console.log("=================================");
 
     // =================================================
-    // 6. VALIDASI STRUKTUR PAYLOAD
+    // 7. VALIDASI CHANNELS
     // =================================================
-    if (!data || !Array.isArray(data.channels)) {
-      console.error("VALIDATION ERROR: channels array not found");
-
+    if (!Array.isArray(data.channels)) {
       return res.status(400).json({
         success: false,
         message: "Payload must contain a channels array",
-        received_keys:
-          data && typeof data === "object"
-            ? Object.keys(data)
-            : [],
+        received_keys: Object.keys(data),
       });
     }
 
     if (data.channels.length !== 4) {
-      console.error(
-        "VALIDATION ERROR: Expected 4 channels, received:",
-        data.channels.length
-      );
-
       return res.status(400).json({
         success: false,
         message: "Payload must contain exactly 4 channels",
@@ -159,17 +179,13 @@ export default async function handler(req, res) {
     }
 
     // =================================================
-    // 7. VALIDASI DATA SETIAP CHANNEL
+    // 8. MEMPROSES DATA CH1 - CH4
     // =================================================
-    const measuredAt = toWIBDateTime(data.timestamp);
-
     const channelMap = new Map();
 
     for (const item of data.channels) {
 
       if (!item || typeof item !== "object") {
-        console.error("INVALID CHANNEL OBJECT:", item);
-
         return res.status(400).json({
           success: false,
           message: "Invalid channel object",
@@ -178,26 +194,37 @@ export default async function handler(req, res) {
 
       const channel = Number(item.channel);
 
+      // Menerima voltage atau voltage_mV.
+      const voltageRaw = getFirstValue(item, [
+        "voltage_mV",
+        "voltage_mv",
+        "voltage",
+      ]);
+
+      // Menerima current atau current_mA.
+      const currentRaw = getFirstValue(item, [
+        "current_mA",
+        "current_ma",
+        "current",
+      ]);
+
       const voltage =
-        item.voltage_mV === undefined ||
-        item.voltage_mV === null ||
-        item.voltage_mV === ""
+        voltageRaw === null
           ? NaN
-          : Number(item.voltage_mV);
+          : Number(voltageRaw);
 
       const current =
-        item.current_mA === undefined ||
-        item.current_mA === null ||
-        item.current_mA === ""
+        currentRaw === null
           ? null
-          : Number(item.current_mA);
+          : Number(currentRaw);
 
+      // Validasi nomor channel.
       if (
         !Number.isInteger(channel) ||
         channel < 1 ||
         channel > 4
       ) {
-        console.error("INVALID CHANNEL NUMBER:", item.channel);
+        console.error("INVALID CHANNEL:", item);
 
         return res.status(400).json({
           success: false,
@@ -206,37 +233,43 @@ export default async function handler(req, res) {
         });
       }
 
+      // Validasi tegangan.
       if (!Number.isFinite(voltage)) {
         console.error("INVALID VOLTAGE:", {
           channel,
-          value: item.voltage_mV,
+          fields: Object.keys(item),
+          value: voltageRaw,
         });
 
         return res.status(400).json({
           success: false,
-          message: "Invalid voltage_mV",
+          message: "Invalid voltage value",
           channel,
-          received_voltage: item.voltage_mV,
+          received_voltage: voltageRaw,
+          available_fields: Object.keys(item),
         });
       }
 
-      if (current !== null && !Number.isFinite(current)) {
+      // Validasi arus jika tersedia.
+      if (
+        current !== null &&
+        !Number.isFinite(current)
+      ) {
         console.error("INVALID CURRENT:", {
           channel,
-          value: item.current_mA,
+          value: currentRaw,
         });
 
         return res.status(400).json({
           success: false,
-          message: "Invalid current_mA",
+          message: "Invalid current value",
           channel,
-          received_current: item.current_mA,
+          received_current: currentRaw,
         });
       }
 
+      // Cegah channel duplikat.
       if (channelMap.has(channel)) {
-        console.error("DUPLICATE CHANNEL:", channel);
-
         return res.status(400).json({
           success: false,
           message: "Duplicate channel",
@@ -251,12 +284,10 @@ export default async function handler(req, res) {
     }
 
     // =================================================
-    // 8. MEMASTIKAN CH1 - CH4 LENGKAP
+    // 9. MEMASTIKAN SEMUA CHANNEL TERSEDIA
     // =================================================
     for (let channel = 1; channel <= 4; channel++) {
       if (!channelMap.has(channel)) {
-        console.error("MISSING CHANNEL:", channel);
-
         return res.status(400).json({
           success: false,
           message: `Missing channel ${channel}`,
@@ -270,11 +301,18 @@ export default async function handler(req, res) {
     const ch4 = channelMap.get(4);
 
     // =================================================
-    // 9. MEMBUAT MESSAGE ID
+    // 10. TIMESTAMP DAN MESSAGE ID
     // =================================================
+    const measuredAt = toWIBDateTime(data.timestamp);
+
     const uniqueData = JSON.stringify({
       timestamp: data.timestamp ?? measuredAt,
-      channels: [ch1, ch2, ch3, ch4],
+      channels: [
+        ch1,
+        ch2,
+        ch3,
+        ch4,
+      ],
     });
 
     const messageId = crypto
@@ -284,7 +322,7 @@ export default async function handler(req, res) {
       .slice(0, 32);
 
     // =================================================
-    // 10. KONEKSI KE TIDB
+    // 11. KONEKSI TIDB
     // =================================================
     connection = await mysql.createConnection({
       host: process.env.DB_HOST,
@@ -297,12 +335,14 @@ export default async function handler(req, res) {
       },
     });
 
-    await connection.query("SET time_zone = '+07:00'");
+    await connection.query(
+      "SET time_zone = '+07:00'"
+    );
 
     console.log("TIDB CONNECTION SUCCESS");
 
     // =================================================
-    // 11. SIMPAN SATU PAYLOAD KE MFC_HISTORY
+    // 12. INSERT KE MFC_HISTORY
     // =================================================
     const [result] = await connection.execute(
       `INSERT IGNORE INTO mfc_history (
@@ -317,23 +357,29 @@ export default async function handler(req, res) {
         ch4_voltage_mv,
         ch4_current_ma,
         status
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'valid')`,
+      ) VALUES (
+        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'valid'
+      )`,
       [
         messageId,
         measuredAt,
+
         ch1.voltage,
         ch1.current,
+
         ch2.voltage,
         ch2.current,
+
         ch3.voltage,
         ch3.current,
+
         ch4.voltage,
         ch4.current,
       ]
     );
 
     // =================================================
-    // 12. HASIL PENYIMPANAN
+    // 13. HASIL PENYIMPANAN
     // =================================================
     const saved = result.affectedRows === 1;
 
@@ -349,15 +395,24 @@ export default async function handler(req, res) {
       message: saved
         ? "4-channel data successfully saved to mfc_history"
         : "Duplicate data ignored",
+
+      device: data.device || null,
       message_id: messageId,
       measured_at: measuredAt,
       saved,
+
+      channels: {
+        CH1: ch1,
+        CH2: ch2,
+        CH3: ch3,
+        CH4: ch4,
+      },
     });
 
   } catch (error) {
 
     // =================================================
-    // 13. PENANGANAN ERROR
+    // 14. ERROR HANDLING
     // =================================================
     console.error("MFC INGEST ERROR:", {
       message: error.message,
@@ -375,14 +430,14 @@ export default async function handler(req, res) {
   } finally {
 
     // =================================================
-    // 14. TUTUP KONEKSI DATABASE
+    // 15. MENUTUP KONEKSI
     // =================================================
     if (connection) {
       try {
         await connection.end();
       } catch (closeError) {
         console.error(
-          "DATABASE CONNECTION CLOSE ERROR:",
+          "DATABASE CLOSE ERROR:",
           closeError.message
         );
       }
