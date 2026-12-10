@@ -1533,14 +1533,68 @@
             return state.historicalData.filter(row => Number.isFinite(getRowTimestamp(row)));
         }
 
-        function persistHistoricalData() {
-            // Tidak ada pemotongan berdasarkan jumlah sampel. Semua riwayat dipertahankan
-            // selama kapasitas penyimpanan browser masih mencukupi.
+        // Histori utama bersumber dari TiDB melalui API. Tidak disalin ke localStorage
+        // agar kapasitas browser tidak menjadi batas penyimpanan histori.
+        function persistHistoricalData() { return true; }
+
+        const HISTORY_API_URL = '/api/mfc/history';
+        const HISTORY_PAGE_SIZE = 1000;
+        let historySyncInProgress = false;
+        let historyLastSyncAt = null;
+
+        function apiRowToDashboardRow(row) {
+            const timestamp = row.measured_at || row.received_at;
+            const date = new Date(timestamp);
+            const numberOrNull = value => value === null || value === undefined || value === '' ? null : Number(value);
+            return {
+                historyId: row.history_id,
+                messageId: row.message_id,
+                timestamp: Number.isNaN(date.getTime()) ? null : date.toISOString(),
+                time: Number.isNaN(date.getTime()) ? '--' : formatDateTime24(date, true),
+                channels: [1,2,3,4].map(ch => numberOrNull(row[`ch${ch}_voltage_mv`])),
+                currents: [1,2,3,4].map(ch => numberOrNull(row[`ch${ch}_current_ma`])),
+                status: row.status || 'valid'
+            };
+        }
+
+        async function syncHistoryFromAPI(showNotice = false) {
+            if (historySyncInProgress) return;
+            historySyncInProgress = true;
             try {
-                localStorage.setItem('mfc_historical_data', JSON.stringify(state.historicalData));
-            } catch (e) {
-                console.error('Penyimpanan riwayat gagal karena kapasitas browser penuh.', e);
-                showToast('warning', 'Penyimpanan browser hampir/penuh. Ekspor CSV sebagai cadangan; untuk riwayat tanpa batas diperlukan database/server.');
+                let offset = 0;
+                let expectedTotal = null;
+                const allRows = [];
+                while (true) {
+                    const response = await fetch(`${HISTORY_API_URL}?limit=${HISTORY_PAGE_SIZE}&offset=${offset}`, {
+                        method: 'GET', cache: 'no-store', headers: { 'Accept': 'application/json' }
+                    });
+                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+                    const result = await response.json();
+                    if (!result.success || !Array.isArray(result.data)) throw new Error(result.message || 'Respons API tidak valid');
+                    if (expectedTotal === null) expectedTotal = Number(result.total || 0);
+                    allRows.push(...result.data.map(apiRowToDashboardRow));
+                    if (!result.hasMore || result.data.length === 0) break;
+                    offset += result.data.length;
+                }
+                state.historicalData = allRows.filter(row => Number.isFinite(getRowTimestamp(row)));
+                state.historicalData.sort((a, b) => getRowTimestamp(a) - getRowTimestamp(b));
+                historyLastSyncAt = new Date();
+                state.currentPage = Math.min(state.currentPage, Math.max(1, Math.ceil(getFilteredData().length / (Number.isFinite(state.rowsPerPage) ? state.rowsPerPage : Math.max(1, getFilteredData().length)))));
+                renderStats();
+                updateLastMeasurementDisplay();
+                renderMainCharts();
+                if ($('page-historical')?.classList.contains('active')) {
+                    renderHistoricalCharts();
+                    renderTable();
+                }
+                if (showNotice) showToast('success', `Sinkronisasi histori selesai: ${allRows.length.toLocaleString('id-ID')} dari ${expectedTotal.toLocaleString('id-ID')} data.`);
+                addActivityLog(`Sinkronisasi histori TiDB selesai (${allRows.length} data).`, 'Database');
+            } catch (error) {
+                console.error('MFC HISTORY SYNC ERROR:', error);
+                if (showNotice) showToast('error', `Gagal sinkronisasi histori: ${error.message}`);
+                addActivityLog(`Sinkronisasi histori gagal: ${error.message}`, 'Peringatan');
+            } finally {
+                historySyncInProgress = false;
             }
         }
 
@@ -2375,8 +2429,8 @@
                             
                             // Setiap paket ESP32 menjadi satu sampel historis aktual.
                             // Timestamp dari perangkat dipakai bila tersedia; jika tidak, waktu browser.
-                            const sampleTimestamp = message.timestamp || message.time || Date.now();
-                            addActualHistoricalSample(newData, sampleTimestamp, state.currentFromDevice.slice());
+                            // Histori disimpan oleh backend TiDB dan dibaca melalui API.
+                            // MQTT hanya memperbarui tampilan realtime agar tidak menggandakan baris.
 
                             // Perbarui nilai terbaru di Dashboard.
                             state.currentData = newData;
@@ -2551,23 +2605,29 @@
             showToast('success', 'Tampilan Dashboard berhasil direset. Data Historis dan Pengaturan tetap aman.');
         }
 
-        function resetHistoricalView() {
-            if (!confirm('Reset halaman Historis? Seluruh data historis dan grafik historis yang tersimpan di browser akan dihapus. Dashboard, Log Aktivitas, dan Pengaturan tidak dihapus.')) return;
-            state.historicalData = [];
-            state.filterChannel = 'all';
-            state.filterFrom = null;
-            state.filterTo = null;
-            state.currentPage = 1;
-            persistHistoricalData();
-            ['filterFrom','filterTo'].forEach(prefix => {
-                if ($(prefix)) $(prefix).value = '';
-                if ($(prefix + 'Date')) $(prefix + 'Date').value = '';
-                if ($(prefix + 'Hour')) $(prefix + 'Hour').value = '00';
-                if ($(prefix + 'Minute')) $(prefix + 'Minute').value = '00';
-            });
-            renderHistoricalCharts();
-            renderTable();
-            showToast('success', 'Data pada halaman Historis berhasil direset. Dashboard, Log Aktivitas, dan Pengaturan tetap tersimpan.');
+        async function resetHistoricalView() {
+            if (!confirm('PERINGATAN: Reset ini akan menghapus SELURUH data pada tabel TiDB mfc_history. Tindakan tidak dapat dibatalkan. Lanjutkan?')) return;
+            const token = prompt('Masukkan token reset MFC untuk menghapus seluruh histori:');
+            if (!token) { showToast('info', 'Reset dibatalkan.'); return; }
+            try {
+                const response = await fetch(HISTORY_API_URL, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' }
+                });
+                const result = await response.json();
+                if (!response.ok || !result.success) throw new Error(result.message || `HTTP ${response.status}`);
+                state.historicalData = [];
+                state.currentPage = 1;
+                renderHistoricalCharts();
+                renderTable();
+                renderStats();
+                renderMainCharts();
+                showToast('success', `Histori TiDB berhasil dihapus (${Number(result.deleted || 0).toLocaleString('id-ID')} baris).`);
+                addActivityLog('Seluruh histori pada TiDB dihapus melalui API reset.', 'Database');
+            } catch (error) {
+                console.error('MFC HISTORY RESET ERROR:', error);
+                showToast('error', `Reset gagal: ${error.message}`);
+            }
         }
 
         function resetCurrentPage() {
@@ -2714,6 +2774,10 @@
         }
         if ($('sdUsageDetail')) $('sdUsageDetail').textContent = 'Menunggu informasi SD Card dari ESP32 melalui MQTT.';
         connectMQTT();
+        syncHistoryFromAPI(true);
+        setInterval(() => {
+            if (document.visibilityState === 'visible') syncHistoryFromAPI(false);
+        }, 15000);
     </script>
 
 </body>
