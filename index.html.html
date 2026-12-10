@@ -1572,7 +1572,6 @@
 
         const HISTORY_API_URL = '/api/mfc/history?limit=1000';
         let historyFetchInProgress = false;
-        let historyAutoSyncTimer = null;
 
         async function loadHistoricalFromTiDB({ silent = true } = {}) {
             if (historyFetchInProgress) return;
@@ -1589,12 +1588,13 @@
                     throw new Error(result.message || 'Format respons API histori tidak valid');
                 }
 
-                // Ganti snapshot histori lokal dengan snapshot pusat dari TiDB.
+                // Histori hanya diambil sekali saat halaman Histori dibuka; sumbernya TiDB.
                 state.historicalData = result.data.map(mapTidbHistoryRow).filter(Boolean)
                     .sort((a, b) => getRowTimestamp(a) - getRowTimestamp(b));
                 state.currentPage = Math.min(state.currentPage, Math.max(1, Math.ceil(getFilteredData().length / (Number.isFinite(state.rowsPerPage) ? state.rowsPerPage : Math.max(1, getFilteredData().length)))));
                 renderHistoricalCharts();
                 renderTable();
+                renderHistoricalStatistics();
                 updateLastMeasurementDisplay();
                 console.info('[MFC HISTORI] Snapshot TiDB dimuat', {
                     totalApi: result.total, loaded: state.historicalData.length
@@ -1611,17 +1611,9 @@
             }
         }
 
-        function startHistoricalAutoSync() {
-            if (historyAutoSyncTimer) clearInterval(historyAutoSyncTimer);
-            historyAutoSyncTimer = setInterval(() => {
-                if (document.visibilityState === 'visible' && $('page-historical')?.classList.contains('active')) {
-                    loadHistoricalFromTiDB({ silent: true });
-                }
-            }, 3000);
-        }
 
         function getFilteredData() {
-            let data = getAllHistoricalData();
+            let data = Array.isArray(state.historicalData) ? state.historicalData.slice() : [];
             if (state.filterFrom) {
                 const from = new Date(state.filterFrom).getTime();
                 data = data.filter(row => getRowTimestamp(row) >= from);
@@ -2559,9 +2551,6 @@
                 renderStats();
                 renderChannels();
                 renderMainCharts();
-                if (document.getElementById('page-historical').classList.contains('active')) {
-                    loadHistoricalFromTiDB({ silent: true });
-                }
             }
         });
 
@@ -2695,7 +2684,6 @@
         setupSettingsControls();
 
         renderAll();
-        startHistoricalAutoSync();
         const now = new Date();
         const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 3600000);
         // Pemilih tanggal native + dropdown jam/menit 24 jam (tanpa input manual).
