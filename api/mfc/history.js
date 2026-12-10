@@ -4,9 +4,6 @@ const mysql = require("mysql2/promise");
 export default async function handler(req, res) {
   let connection;
 
-  // ==========================================
-  // 1. VALIDASI METHOD
-  // ==========================================
   if (!["GET", "DELETE"].includes(req.method)) {
     return res.status(405).json({
       success: false,
@@ -14,9 +11,7 @@ export default async function handler(req, res) {
     });
   }
 
-  // ==========================================
-  // 2. VALIDASI TOKEN UNTUK RESET
-  // ==========================================
+  // Validasi token reset
   if (req.method === "DELETE") {
     const expectedToken = process.env.MFC_RESET_TOKEN;
     const authHeader = req.headers.authorization || "";
@@ -41,9 +36,6 @@ export default async function handler(req, res) {
   }
 
   try {
-    // ==========================================
-    // 3. KONEKSI TIDB
-    // ==========================================
     connection = await mysql.createConnection({
       host: process.env.DB_HOST,
       port: Number(process.env.DB_PORT || 4000),
@@ -57,9 +49,7 @@ export default async function handler(req, res) {
 
     await connection.query("SET time_zone = '+07:00'");
 
-    // ==========================================
-    // 4. DELETE: RESET SELURUH DATA HISTORI
-    // ==========================================
+    // Hapus seluruh histori TiDB
     if (req.method === "DELETE") {
       const [result] = await connection.execute(
         "DELETE FROM mfc_history"
@@ -67,14 +57,12 @@ export default async function handler(req, res) {
 
       return res.status(200).json({
         success: true,
-        message: "Seluruh data histori berhasil dihapus",
+        message: "Seluruh histori berhasil dihapus",
         deleted: Number(result.affectedRows || 0)
       });
     }
 
-    // ==========================================
-    // 5. GET: PARAMETER PAGINATION
-    // ==========================================
+    // Pagination
     const requestedLimit = Number.parseInt(req.query.limit, 10);
     const limit = Number.isInteger(requestedLimit)
       ? Math.min(Math.max(requestedLimit, 1), 1000)
@@ -90,9 +78,7 @@ export default async function handler(req, res) {
       ? Math.max(requestedAfterId, 0)
       : 0;
 
-    // ==========================================
-    // 6. FILTER DATA
-    // ==========================================
+    // Filter
     const conditions = [];
     const params = [];
 
@@ -115,9 +101,7 @@ export default async function handler(req, res) {
       ? `WHERE ${conditions.join(" AND ")}`
       : "";
 
-    // ==========================================
-    // 7. HITUNG TOTAL DATA
-    // ==========================================
+    // Hitung total record
     const [countRows] = await connection.execute(
       `SELECT COUNT(*) AS total
        FROM mfc_history
@@ -127,9 +111,7 @@ export default async function handler(req, res) {
 
     const total = Number(countRows[0]?.total || 0);
 
-    // ==========================================
-    // 8. AMBIL DATA HISTORI
-    // ==========================================
+    // Ambil data
     const sql = `
       SELECT
         history_id,
