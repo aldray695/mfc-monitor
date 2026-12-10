@@ -1,4 +1,3 @@
-
 const mysql = require("mysql2/promise");
 
 export default async function handler(req, res) {
@@ -12,14 +11,18 @@ export default async function handler(req, res) {
   let connection;
 
   try {
-    // Validasi limit agar aman digunakan langsung pada SQL.
+    // Validasi limit dan offset agar aman digunakan sebagai parameter SQL.
     const requestedLimit = Number.parseInt(req.query.limit, 10);
     const limit = Number.isInteger(requestedLimit)
       ? Math.min(Math.max(requestedLimit, 1), 1000)
       : 100;
 
-    const { from, to } = req.query;
+    const requestedOffset = Number.parseInt(req.query.offset, 10);
+    const offset = Number.isInteger(requestedOffset)
+      ? Math.max(requestedOffset, 0)
+      : 0;
 
+    const { from, to } = req.query;
     const conditions = [];
     const params = [];
 
@@ -50,6 +53,11 @@ export default async function handler(req, res) {
 
     await connection.query("SET time_zone = '+07:00'");
 
+    // Hitung seluruh record yang sesuai filter, bukan hanya jumlah baris pada halaman ini.
+    const countSql = `SELECT COUNT(*) AS total FROM mfc_history ${whereClause}`;
+    const [countRows] = await connection.execute(countSql, params);
+    const total = Number(countRows[0]?.total || 0);
+
     const sql = `
       SELECT
         history_id,
@@ -68,16 +76,17 @@ export default async function handler(req, res) {
       FROM mfc_history
       ${whereClause}
       ORDER BY measured_at DESC, history_id DESC
-      LIMIT ${limit}
+      LIMIT ? OFFSET ?
     `;
 
-    const [rows] = await connection.execute(sql, params);
+    const [rows] = await connection.execute(sql, [...params, limit, offset]);
 
     return res.status(200).json({
       success: true,
       message: "History retrieved successfully",
-      total: rows.length,
+      total,
       limit,
+      offset,
       data: rows,
     });
 
