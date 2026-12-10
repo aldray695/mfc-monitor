@@ -12,17 +12,13 @@ export default async function handler(req, res) {
   let connection;
 
   try {
-    const limitValue = Number(req.query.limit || 100);
-    const limit = Math.min(
-      Math.max(
-        Number.isInteger(limitValue) ? limitValue : 100,
-        1
-      ),
-      1000
-    );
+    // Validasi limit agar aman digunakan langsung pada SQL.
+    const requestedLimit = Number.parseInt(req.query.limit, 10);
+    const limit = Number.isInteger(requestedLimit)
+      ? Math.min(Math.max(requestedLimit, 1), 1000)
+      : 100;
 
-    const from = req.query.from;
-    const to = req.query.to;
+    const { from, to } = req.query;
 
     const conditions = [];
     const params = [];
@@ -52,8 +48,10 @@ export default async function handler(req, res) {
       },
     });
 
-    const [rows] = await connection.execute(
-      `SELECT
+    await connection.query("SET time_zone = '+07:00'");
+
+    const sql = `
+      SELECT
         history_id,
         message_id,
         measured_at,
@@ -70,18 +68,21 @@ export default async function handler(req, res) {
       FROM mfc_history
       ${whereClause}
       ORDER BY measured_at DESC, history_id DESC
-      LIMIT ?`,
-      [...params, limit]
-    );
+      LIMIT ${limit}
+    `;
+
+    const [rows] = await connection.execute(sql, params);
 
     return res.status(200).json({
       success: true,
-      count: rows.length,
+      message: "History retrieved successfully",
+      total: rows.length,
+      limit,
       data: rows,
     });
 
   } catch (error) {
-    console.error("MFC HISTORY GET ERROR:", error);
+    console.error("MFC HISTORY ERROR:", error);
 
     return res.status(500).json({
       success: false,
@@ -91,11 +92,7 @@ export default async function handler(req, res) {
 
   } finally {
     if (connection) {
-      try {
-        await connection.end();
-      } catch (error) {
-        console.error("DATABASE CLOSE ERROR:", error.message);
-      }
+      await connection.end();
     }
   }
 }
