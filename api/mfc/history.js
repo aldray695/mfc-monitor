@@ -1,17 +1,18 @@
 
 const mysql = require("mysql2/promise");
 
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
   let connection;
 
-  if (!["GET", "DELETE"].includes(req.method)) {
+  // Hanya menerima GET dan DELETE
+  if (req.method !== "GET" && req.method !== "DELETE") {
     return res.status(405).json({
       success: false,
       message: "Method not allowed"
     });
   }
 
-  // Validasi token reset
+  // Autentikasi khusus untuk DELETE
   if (req.method === "DELETE") {
     const expectedToken = process.env.MFC_RESET_TOKEN;
     const authHeader = req.headers.authorization || "";
@@ -23,7 +24,7 @@ export default async function handler(req, res) {
     if (!expectedToken) {
       return res.status(503).json({
         success: false,
-        message: "MFC_RESET_TOKEN belum diatur di Vercel"
+        message: "MFC_RESET_TOKEN belum diatur"
       });
     }
 
@@ -36,6 +37,27 @@ export default async function handler(req, res) {
   }
 
   try {
+    // Validasi environment database
+    const requiredEnv = [
+      "DB_HOST",
+      "DB_USER",
+      "DB_PASSWORD",
+      "DB_NAME"
+    ];
+
+    const missingEnv = requiredEnv.filter(
+      key => !process.env[key]
+    );
+
+    if (missingEnv.length > 0) {
+      return res.status(500).json({
+        success: false,
+        message: "Konfigurasi database belum lengkap",
+        missing: missingEnv
+      });
+    }
+
+    // Koneksi TiDB
     connection = await mysql.createConnection({
       host: process.env.DB_HOST,
       port: Number(process.env.DB_PORT || 4000),
@@ -44,12 +66,13 @@ export default async function handler(req, res) {
       database: process.env.DB_NAME,
       ssl: {
         rejectUnauthorized: true
-      }
+      },
+      connectTimeout: 10000
     });
 
     await connection.query("SET time_zone = '+07:00'");
 
-    // Hapus seluruh histori TiDB
+    // RESET: hapus seluruh histori
     if (req.method === "DELETE") {
       const [result] = await connection.execute(
         "DELETE FROM mfc_history"
@@ -62,46 +85,108 @@ export default async function handler(req, res) {
       });
     }
 
-    // Pagination
-    const requestedLimit = Number.parseInt(req.query.limit, 10);
-    const limit = Number.isInteger(requestedLimit)
-      ? Math.min(Math.max(requestedLimit, 1), 1000)
-      : 100;
+    // GET: validasi pagination
+    const parseInteger = (value, fallback) => {
+      if (value === undefined || value === "") {
+        return fallback;
+      }
 
-    const requestedOffset = Number.parseInt(req.query.offset, 10);
-    const offset = Number.isInteger(requestedOffset)
-      ? Math.max(requestedOffset, 0)
-      : 0;
+      const parsed = Number(value);
 
-    const requestedAfterId = Number.parseInt(req.query.afterId, 10);
-    const afterId = Number.isInteger(requestedAfterId)
-      ? Math.max(requestedAfterId, 0)
-      : 0;
+      return Number.isSafeInteger(parsed)
+        ? parsed
+        : NaN;
+    };
 
-    // Filter
+    const limitValue = parseInteger(req.query.limit, 100);
+    const offsetValue = parseInteger(req.query.offset, 0);
+
+    if (
+      !Number.isSafeInteger(limitValue) ||
+      limitValue < 1 ||
+      !Number.isSafeInteger(offsetValue) ||
+      offsetValue < 0
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Parameter limit atau offset tidak valid"
+      });
+    }
+
+    const limit = Math.min(limitValue, 1000);
+    const offset = offsetValue;
+
+    // Filter tanggal opsional
     const conditions = [];
     const params = [];
 
+    const validateDate = value => {
+      if (
+        typeof value !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}:\d{2})?$/.test(value)
+      ) {
+        return false;
+      }
+
+      const normalized = value.replace(" ", "T");
+      const date = new Date(normalized);
+
+      if (Number.isNaN(date.getTime())) {
+        return false;
+      }
+
+      const datePart = value.slice(0, 10);
+      const [year, month, day] = datePart.split("-").map(Number);
+      const check = new Date(Date.UTC(year, month - 1, day));
+
+      return (
+        check.getUTCFullYear() === year &&
+        check.getUTCMonth() === month - 1 &&
+        check.getUTCDate() === day
+      );
+    };
+
     if (req.query.from) {
+      if (!validateDate(req.query.from)) {
+        return res.status(400).json({
+          success: false,
+          message: "Format tanggal from tidak valid"
+        });
+      }
+
       conditions.push("measured_at >= ?");
       params.push(req.query.from);
     }
 
     if (req.query.to) {
+      if (!validateDate(req.query.to)) {
+        return res.status(400).json({
+          success: false,
+          message: "Format tanggal to tidak valid"
+        });
+      }
+
       conditions.push("measured_at <= ?");
       params.push(req.query.to);
     }
 
-    if (afterId > 0) {
-      conditions.push("history_id > ?");
-      params.push(afterId);
+    if (
+      req.query.from &&
+      req.query.to &&
+      new Date(req.query.from.replace(" ", "T")).getTime() >
+      new Date(req.query.to.replace(" ", "T")).getTime()
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Tanggal from tidak boleh melewati tanggal to"
+      });
     }
 
     const whereClause = conditions.length
       ? `WHERE ${conditions.join(" AND ")}`
       : "";
 
-    // Hitung total record
+    // Hitung total histori
     const [countRows] = await connection.execute(
       `SELECT COUNT(*) AS total
        FROM mfc_history
@@ -111,7 +196,7 @@ export default async function handler(req, res) {
 
     const total = Number(countRows[0]?.total || 0);
 
-    // Ambil data
+    // Ambil data histori
     const sql = `
       SELECT
         history_id,
@@ -129,7 +214,7 @@ export default async function handler(req, res) {
         status
       FROM mfc_history
       ${whereClause}
-      ORDER BY measured_at DESC, history_id DESC
+      ORDER BY history_id ASC
       LIMIT ${limit} OFFSET ${offset}
     `;
 
@@ -138,10 +223,12 @@ export default async function handler(req, res) {
     return res.status(200).json({
       success: true,
       message: "History retrieved successfully",
+      syncMode: "full",
       total,
       limit,
       offset,
-      afterId,
+      returned: rows.length,
+      hasMore: offset + rows.length < total,
       data: rows
     });
 
@@ -150,13 +237,16 @@ export default async function handler(req, res) {
 
     return res.status(500).json({
       success: false,
-      message: "Failed to retrieve history",
-      error: error.message
+      message: "Gagal mengambil atau menghapus histori"
     });
 
   } finally {
     if (connection) {
-      await connection.end();
+      try {
+        await connection.end();
+      } catch (closeError) {
+        console.error("MFC DB CLOSE ERROR:", closeError);
+      }
     }
   }
-}
+};
