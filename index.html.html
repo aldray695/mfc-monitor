@@ -1477,6 +1477,9 @@
             // Riwayat hanya berisi data aktual yang diterima dari ESP32.
             historicalData: JSON.parse(localStorage.getItem('mfc_historical_data') || '[]'),
             currentData: [null, null, null, null],
+            // Buffer grafik realtime hanya berasal dari paket MQTT ESP32 (tidak berasal dari TiDB).
+            realtimeSamples: [],
+            realtimeLastTimestamp: null,
             // Arus dan daya yang diterima dari ESP32 melalui MQTT
             currentFromDevice: [null, null, null, null],
             powerFromDevice: [null, null, null, null],
@@ -1902,9 +1905,10 @@
         }
 
         function renderMainCharts() {
-            const histData = getAllHistoricalData().slice(-60);
-            // Sumbu X hanya menampilkan jam dan menit, tanpa tanggal/tahun.
-            const labels = histData.map(formatChartTime);
+            // Grafik pada halaman Dashboard hanya memakai buffer realtime MQTT.
+            // Data histori TiDB hanya ditampilkan pada halaman Historis.
+            const realtimeData = (state.realtimeSamples || []).slice(-60);
+            const labels = realtimeData.map(formatChartTime);
 
             for (let index = 0; index < 4; index++) {
                 const channel = index + 1;
@@ -1918,8 +1922,8 @@
                 if (charts[voltageKey]) charts[voltageKey].destroy();
                 if (charts[currentKey]) charts[currentKey].destroy();
 
-                const voltageValues = histData.map(row => row.channels?.[index] ?? null);
-                const currentValues = histData.map(row => row.currents?.[index] ?? null);
+                const voltageValues = realtimeData.map(row => row.channels?.[index] ?? null);
+                const currentValues = realtimeData.map(row => row.currents?.[index] ?? null);
 
                 const commonOptions = (unit) => ({
                     responsive: true,
@@ -2152,25 +2156,13 @@
         function updateLastMeasurementDisplay() {
             const el = $('lastMeasurementTime');
             if (!el) return;
-
-            const rows = state.historicalData || [];
-            if (!rows.length) {
-                el.textContent = 'Belum ada data';
+            // Waktu pengukuran terakhir pada Dashboard berasal langsung dari MQTT/ESP32.
+            const timestamp = state.realtimeLastTimestamp;
+            if (!timestamp) {
+                el.textContent = 'Menunggu data ESP32';
                 return;
             }
-
-            // Ambil sampel pengukuran aktual yang timestamp-nya paling baru.
-            const latest = rows.reduce((a, b) => {
-                const ta = a.timestamp ? new Date(a.timestamp).getTime() : parseHistoricalTime(a.time);
-                const tb = b.timestamp ? new Date(b.timestamp).getTime() : parseHistoricalTime(b.time);
-                return tb >= ta ? b : a;
-            });
-
-            const date = latest.timestamp
-                ? new Date(latest.timestamp)
-                : new Date(parseHistoricalTime(latest.time));
-
-            el.textContent = formatLastMeasurementDateTime(date);
+            el.textContent = formatLastMeasurementDateTime(new Date(timestamp));
         }
 
         // Kompatibel dengan riwayat lama yang menyimpan waktu sebagai DD/MM/YYYY HH:mm:ss.
@@ -2434,6 +2426,20 @@
 
                             // Perbarui nilai terbaru di Dashboard.
                             state.currentData = newData;
+                            // Simpan sampel hanya di buffer realtime halaman Dashboard.
+                            // Timestamp perangkat diprioritaskan; fallback ke waktu penerimaan MQTT.
+                            const packetTime = message.measured_at || message.timestamp || message.time || new Date().toISOString();
+                            const packetDate = new Date(packetTime);
+                            const realtimeTimestamp = Number.isNaN(packetDate.getTime()) ? new Date() : packetDate;
+                            state.realtimeLastTimestamp = realtimeTimestamp.toISOString();
+                            state.realtimeSamples.push({
+                                timestamp: realtimeTimestamp.toISOString(),
+                                time: formatDateTime24(realtimeTimestamp, true),
+                                channels: newData.map(v => Number.isFinite(Number(v)) ? Number(v) : null),
+                                currents: state.currentFromDevice.map(v => v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v))
+                            });
+                            if (state.realtimeSamples.length > 300) state.realtimeSamples.splice(0, state.realtimeSamples.length - 300);
+                            updateLastMeasurementDisplay();
                             renderStats(); renderChannels(); renderMainCharts();
 
                             if (document.getElementById('page-historical').classList.contains('active')) {
@@ -2590,6 +2596,8 @@
         function resetDashboardView() {
             if (!confirm('Reset tampilan Dashboard? Data Historis, Log Aktivitas, dan Pengaturan tidak akan dihapus.')) return;
             state.currentData = [null, null, null, null];
+            state.realtimeSamples = [];
+            state.realtimeLastTimestamp = null;
             state.currentFromDevice = [null, null, null, null];
             state.powerFromDevice = [null, null, null, null];
             ['voltageCH1','currentCH1','voltageCH2','currentCH2','voltageCH3','currentCH3','voltageCH4','currentCH4'].forEach(key => {
