@@ -2190,7 +2190,18 @@
                 if (resetButton) { resetButton.title = 'Reset halaman Dashboard'; resetButton.querySelector('span').textContent = 'Reset'; }
             }
             closeSidebar();
-            if (page === 'historical') { renderHistoricalCharts(); renderTable(); }
+
+            if (page === 'historical') {
+                // Tampilkan cache yang tersedia terlebih dahulu, kemudian ambil/sinkronkan
+                // data terbaru langsung dari TiDB setiap kali menu Historis dibuka.
+                renderHistoricalCharts();
+                renderTable();
+                const historyBody = $('historicalTableBody') || $('historyTableBody');
+                if (!historyLoadedOnce && historyBody) {
+                    historyBody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:24px;">Memuat data histori dari TiDB...</td></tr>';
+                }
+                syncHistoryFromAPI(false, false);
+            }
         }
 
         document.querySelectorAll('.nav-item').forEach(item => {
@@ -2850,7 +2861,7 @@
         }
         if ($('sdUsageDetail')) $('sdUsageDetail').textContent = 'Menunggu informasi SD Card dari ESP32 melalui MQTT.';
         connectMQTT();
-        syncHistoryFromAPI(true);
+        syncHistoryFromAPI(false);
         setInterval(() => {
             const historyPageActive = $('page-historical')?.classList.contains('active');
             if (document.visibilityState === 'visible' && historyPageActive) {
