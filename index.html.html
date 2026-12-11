@@ -122,7 +122,7 @@
         /* ============================================================
                    MAIN CONTENT & TOPBAR
                    ============================================================ */
-        .main-content { margin-left: 280px; flex: 1; padding: 24px 32px 32px; min-height: 100vh; position: relative; z-index: 1; }
+        .main-content { margin-left: 280px; flex: 1 1 0; min-width: 0; width: calc(100% - 280px); max-width: calc(100vw - 280px); padding: 20px 22px 28px; min-height: 100vh; position: relative; z-index: 1; overflow-x: clip; }
         .topbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 28px; flex-wrap: wrap; gap: 12px; background: var(--bg-secondary); padding: 14px 24px; border-radius: var(--radius); border: 1px solid var(--border-color); box-shadow: var(--shadow); }
         .topbar-left { display: flex; align-items: center; gap: 16px; }
         .btn-hamburger { display: none; background: none; border: none; color: var(--text-primary); font-size: 22px; cursor: pointer; padding: 4px; }
@@ -166,13 +166,13 @@
         .chart-header h3 .accent { color: var(--unand-green); }
         .chart-container { position: relative; height: 220px; }
         /* Satu kartu kanal berisi grafik tegangan (kiri) dan arus (kanan). */
-        .channel-chart-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+        .channel-chart-pair { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
         .channel-chart-item { min-width: 0; }
         .channel-chart-title { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px; font-size:12px; font-weight:700; color:var(--text-secondary); }
-        .channel-chart-item .chart-container { height: 210px; }
+        .channel-chart-item .chart-container { height: 190px; }
         .btn-chart-download { border:1px solid var(--border-color); background:var(--bg-primary); color:var(--text-secondary); border-radius:6px; padding:4px 8px; font-size:11px; cursor:pointer; }
         .btn-chart-download:hover { color:var(--unand-green); border-color:var(--unand-green); }
-        @media (max-width: 620px) { .channel-chart-pair { grid-template-columns:1fr; } }
+        @media (max-width: 620px) { .channel-chart-pair { grid-template-columns: minmax(0, 1fr); } }
 
         /* ============================================================
            PDF EXPORT - LAYOUT KHUSUS LAPORAN
@@ -699,6 +699,29 @@
             .historical-statistics-values .statistics-item:nth-child(3) { border-right: 1px solid #e5e7eb; }
             .historical-statistics-values .statistics-item:nth-child(3) { border-bottom: 1px solid #e5e7eb; }
             .historical-statistics-values .statistics-item:nth-child(4) { border-bottom: 1px solid #e5e7eb; }
+        }
+
+        /* Layout adaptif: cegah konten melebar keluar viewport pada zoom 100%. */
+        html, body { width: 100%; max-width: 100%; }
+        body { overflow-x: hidden; }
+        .main-content, .page-section, .chart-section, .statistics-section,
+        .charts-grid-container, .channel-chart-pair, .channel-chart-item { min-width: 0; }
+        .topbar, .dashboard-actionbar, .stat-card { max-width: 100%; }
+        .chart-container { width: 100%; min-width: 0; }
+        .channel-chart-title { flex-wrap: wrap; }
+        @media (min-width: 769px) and (max-width: 1200px) {
+            .main-content { padding-left: 16px; padding-right: 16px; }
+            .sidebar { width: 240px; }
+            .main-content { margin-left: 240px; width: calc(100% - 240px); max-width: calc(100vw - 240px); }
+        }
+        @media (max-width: 768px) {
+            .main-content { width: 100%; max-width: 100%; padding: 14px; }
+            .channel-chart-item .chart-container { height: 180px; }
+            .chart-section { padding: 14px; }
+        }
+        @media (max-width: 480px) {
+            .main-content { padding: 10px; }
+            .channel-chart-item .chart-container { height: 165px; }
         }
     </style>
 </head>
