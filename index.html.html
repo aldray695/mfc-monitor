@@ -858,7 +858,7 @@
                 <div class="stat-card">
                     <div class="stat-icon"><i class="fas fa-clock"></i></div>
                     <div class="stat-info">
-                        <span class="stat-label">Total Sampel Data</span>
+                        <span class="stat-label">Total Sampel Realtime</span>
                         <div class="stat-value-row">
                             <span class="stat-value" id="totalMeasurements">0</span>
                             <span class="stat-sub" id="measurementDurationUnit">sampel</span>
@@ -1479,6 +1479,7 @@
             currentData: [null, null, null, null],
             // Buffer grafik realtime hanya berasal dari paket MQTT ESP32 (tidak berasal dari TiDB).
             realtimeSamples: [],
+            realtimeSampleCount: 0,
             realtimeLastTimestamp: null,
             // Arus dan daya yang diterima dari ESP32 melalui MQTT
             currentFromDevice: [null, null, null, null],
@@ -1891,7 +1892,9 @@
         function renderStats() {
             const data = state.currentData;
             const valid = data.filter(v => Number.isFinite(Number(v)));
-            $('totalMeasurements').textContent = state.historicalData.length.toLocaleString('id-ID');
+            // Total sampel pada Dashboard dihitung langsung dari paket MQTT sejak halaman dibuka.
+            // Tidak menggunakan jumlah baris TiDB maupun panjang buffer yang dibatasi 300 sampel.
+            $('totalMeasurements').textContent = Number(state.realtimeSampleCount || 0).toLocaleString('id-ID');
             $('measurementDurationUnit').textContent = 'sampel';
             renderDashboardStatistics();
         }
@@ -2432,6 +2435,7 @@
                             const packetDate = new Date(packetTime);
                             const realtimeTimestamp = Number.isNaN(packetDate.getTime()) ? new Date() : packetDate;
                             state.realtimeLastTimestamp = realtimeTimestamp.toISOString();
+                            state.realtimeSampleCount += 1;
                             state.realtimeSamples.push({
                                 timestamp: realtimeTimestamp.toISOString(),
                                 time: formatDateTime24(realtimeTimestamp, true),
@@ -2597,6 +2601,7 @@
             if (!confirm('Reset tampilan Dashboard? Data Historis, Log Aktivitas, dan Pengaturan tidak akan dihapus.')) return;
             state.currentData = [null, null, null, null];
             state.realtimeSamples = [];
+            state.realtimeSampleCount = 0;
             state.realtimeLastTimestamp = null;
             state.currentFromDevice = [null, null, null, null];
             state.powerFromDevice = [null, null, null, null];
@@ -2785,7 +2790,7 @@
         syncHistoryFromAPI(true);
         setInterval(() => {
             if (document.visibilityState === 'visible') syncHistoryFromAPI(false);
-        }, 15000);
+        }, 10000);
     </script>
 
 </body>
