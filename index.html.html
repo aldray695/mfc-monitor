@@ -1608,40 +1608,57 @@
                 let apiTotal = 0;
 
                 if (!historyLoadedOnce || forceFull) {
-                    // Sinkronisasi pertama: ambil seluruh histori secara paginasi.
+                    // Ambil halaman pertama dahulu supaya Historis segera menampilkan data.
                     let offset = 0;
-                    while (true) {
-                        const result = await fetchHistoryPage({ offset: String(offset) });
-                        apiTotal = Number(result.total || 0);
-                        rawRows.push(...result.data);
-                        offset += result.data.length;
-                        if (!result.hasMore || result.data.length === 0) break;
-                    }
+                    const firstPage = await fetchHistoryPage({ offset: '0' });
+                    apiTotal = Number(firstPage.total || 0);
+                    rawRows.push(...firstPage.data);
+
                     state.historicalData = rawRows.map(apiRowToDashboardRow)
-                        .filter(row => Number.isFinite(getRowTimestamp(row)))
-                        .sort((a, b) => getRowTimestamp(a) - getRowTimestamp(b));
+                        .filter(row => Number.isFinite(getRowTimestamp(row)));
                     historyLastId = rawRows.reduce((max, row) => Math.max(max, Number(row.history_id) || 0), 0);
+
+                    // Render batch pertama segera; sisa data dimuat di belakang layar.
+                    state.currentPage = 1;
+                    if ($('page-historical')?.classList.contains('active')) {
+                        renderHistoricalCharts();
+                        renderTable();
+                    }
+
+                    offset = firstPage.data.length;
+                    while (firstPage.hasMore && offset < apiTotal) {
+                        const result = await fetchHistoryPage({ offset: String(offset) });
+                        if (!result.data.length) break;
+                        rawRows.push(...result.data);
+                        const additions = result.data.map(apiRowToDashboardRow)
+                            .filter(row => Number.isFinite(getRowTimestamp(row)));
+                        state.historicalData.push(...additions);
+                        historyLastId = additions.reduce(
+                            (max, row) => Math.max(max, Number(row.history_id) || 0), historyLastId
+                        );
+                        offset += result.data.length;
+                    }
+
+                    state.historicalData.sort((a, b) => getRowTimestamp(a) - getRowTimestamp(b));
                     historyLoadedOnce = true;
                 } else {
-                    // Sinkronisasi berkala: hanya ambil baris dengan history_id terbaru.
+                    // Sinkronisasi berikutnya hanya mengambil record baru berdasarkan history_id.
                     let cursorId = historyLastId;
                     while (true) {
                         const result = await fetchHistoryPage({ afterId: String(cursorId) });
-                        apiTotal = Number(result.total || 0);
                         if (!result.data.length) break;
                         rawRows.push(...result.data);
-                        cursorId = result.data.reduce((max, row) => Math.max(max, Number(row.history_id) || 0), cursorId);
+                        const additions = result.data.map(apiRowToDashboardRow)
+                            .filter(row => Number.isFinite(getRowTimestamp(row)));
+                        state.historicalData.push(...additions);
+                        cursorId = result.data.reduce(
+                            (max, row) => Math.max(max, Number(row.history_id) || 0), cursorId
+                        );
                         if (!result.hasMore) break;
                     }
                     if (rawRows.length) {
-                        const knownIds = new Set(state.historicalData.map(row => String(row.history_id)));
-                        const additions = rawRows.map(apiRowToDashboardRow)
-                            .filter(row => Number.isFinite(getRowTimestamp(row)) && !knownIds.has(String(row.history_id)));
-                        if (additions.length) {
-                            state.historicalData.push(...additions);
-                            state.historicalData.sort((a, b) => getRowTimestamp(a) - getRowTimestamp(b));
-                        }
                         historyLastId = cursorId;
+                        state.historicalData.sort((a, b) => getRowTimestamp(a) - getRowTimestamp(b));
                     }
                 }
 
@@ -1653,10 +1670,10 @@
                     renderTable();
                 }
                 if (showNotice) {
-                    showToast('success', `Sinkronisasi awal selesai: ${state.historicalData.length.toLocaleString('id-ID')} data histori dimuat dari TiDB.`);
+                    showToast('success', `Sinkronisasi selesai: ${state.historicalData.length.toLocaleString('id-ID')} data histori dimuat dari TiDB.`);
                 }
                 if (rawRows.length) {
-                    addActivityLog(`Sinkronisasi TiDB: ${rawRows.length} data baru.`, 'Database');
+                    addActivityLog(`Sinkronisasi TiDB: ${rawRows.length} data diterima.`, 'Database');
                 }
             } catch (error) {
                 console.error('MFC HISTORY SYNC ERROR:', error);
@@ -2861,7 +2878,6 @@
         }
         if ($('sdUsageDetail')) $('sdUsageDetail').textContent = 'Menunggu informasi SD Card dari ESP32 melalui MQTT.';
         connectMQTT();
-        syncHistoryFromAPI(false);
         setInterval(() => {
             const historyPageActive = $('page-historical')?.classList.contains('active');
             if (document.visibilityState === 'visible' && historyPageActive) {
