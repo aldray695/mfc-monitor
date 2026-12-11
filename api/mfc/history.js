@@ -4,7 +4,6 @@ const mysql = require("mysql2/promise");
 module.exports = async function handler(req, res) {
   let connection;
 
-  // Hanya menerima GET dan DELETE
   if (req.method !== "GET" && req.method !== "DELETE") {
     return res.status(405).json({
       success: false,
@@ -12,11 +11,10 @@ module.exports = async function handler(req, res) {
     });
   }
 
-  // Autentikasi khusus untuk DELETE
+  // Token hanya diperlukan untuk DELETE
   if (req.method === "DELETE") {
     const expectedToken = process.env.MFC_RESET_TOKEN;
     const authHeader = req.headers.authorization || "";
-
     const suppliedToken = authHeader.startsWith("Bearer ")
       ? authHeader.slice(7)
       : "";
@@ -37,7 +35,6 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    // Validasi environment database
     const requiredEnv = [
       "DB_HOST",
       "DB_USER",
@@ -49,7 +46,7 @@ module.exports = async function handler(req, res) {
       key => !process.env[key]
     );
 
-    if (missingEnv.length > 0) {
+    if (missingEnv.length) {
       return res.status(500).json({
         success: false,
         message: "Konfigurasi database belum lengkap",
@@ -57,22 +54,19 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    // Koneksi TiDB
     connection = await mysql.createConnection({
       host: process.env.DB_HOST,
       port: Number(process.env.DB_PORT || 4000),
       user: process.env.DB_USER,
       password: process.env.DB_PASSWORD,
       database: process.env.DB_NAME,
-      ssl: {
-        rejectUnauthorized: true
-      },
+      ssl: { rejectUnauthorized: true },
       connectTimeout: 10000
     });
 
     await connection.query("SET time_zone = '+07:00'");
 
-    // RESET: hapus seluruh histori
+    // DELETE: hapus seluruh histori
     if (req.method === "DELETE") {
       const [result] = await connection.execute(
         "DELETE FROM mfc_history"
@@ -85,38 +79,71 @@ module.exports = async function handler(req, res) {
       });
     }
 
-    // GET: validasi pagination
     const parseInteger = (value, fallback) => {
-      if (value === undefined || value === "") {
-        return fallback;
-      }
-
+      if (value === undefined || value === "") return fallback;
       const parsed = Number(value);
-
-      return Number.isSafeInteger(parsed)
-        ? parsed
-        : NaN;
+      return Number.isSafeInteger(parsed) ? parsed : NaN;
     };
 
     const limitValue = parseInteger(req.query.limit, 100);
     const offsetValue = parseInteger(req.query.offset, 0);
+    const afterIdValue = parseInteger(req.query.afterId, null);
 
     if (
       !Number.isSafeInteger(limitValue) ||
       limitValue < 1 ||
       !Number.isSafeInteger(offsetValue) ||
-      offsetValue < 0
+      offsetValue < 0 ||
+      (afterIdValue !== null && (
+        !Number.isSafeInteger(afterIdValue) ||
+        afterIdValue < 0
+      ))
     ) {
       return res.status(400).json({
         success: false,
-        message: "Parameter limit atau offset tidak valid"
+        message: "Parameter pagination tidak valid"
       });
     }
 
     const limit = Math.min(limitValue, 1000);
-    const offset = offsetValue;
 
-    // Filter tanggal opsional
+    // Incremental Sync: hanya data setelah history_id terakhir
+    if (afterIdValue !== null) {
+      const [rows] = await connection.execute(
+        `SELECT
+          history_id,
+          message_id,
+          measured_at,
+          received_at,
+          ch1_voltage_mv,
+          ch1_current_ma,
+          ch2_voltage_mv,
+          ch2_current_ma,
+          ch3_voltage_mv,
+          ch3_current_ma,
+          ch4_voltage_mv,
+          ch4_current_ma,
+          status
+        FROM mfc_history
+        WHERE history_id > ?
+        ORDER BY history_id ASC
+        LIMIT ${limit}`,
+        [afterIdValue]
+      );
+
+      return res.status(200).json({
+        success: true,
+        message: "Incremental history retrieved successfully",
+        syncMode: "incremental",
+        afterId: afterIdValue,
+        limit,
+        returned: rows.length,
+        hasMore: rows.length === limit,
+        data: rows
+      });
+    }
+
+    // Full Sync: pagination limit + offset
     const conditions = [];
     const params = [];
 
@@ -124,25 +151,17 @@ module.exports = async function handler(req, res) {
       if (
         typeof value !== "string" ||
         !/^\d{4}-\d{2}-\d{2}( \d{2}:\d{2}:\d{2})?$/.test(value)
-      ) {
-        return false;
-      }
+      ) return false;
 
-      const normalized = value.replace(" ", "T");
-      const date = new Date(normalized);
+      const [year, month, day] = value.slice(0, 10)
+        .split("-").map(Number);
 
-      if (Number.isNaN(date.getTime())) {
-        return false;
-      }
-
-      const datePart = value.slice(0, 10);
-      const [year, month, day] = datePart.split("-").map(Number);
-      const check = new Date(Date.UTC(year, month - 1, day));
+      const date = new Date(Date.UTC(year, month - 1, day));
 
       return (
-        check.getUTCFullYear() === year &&
-        check.getUTCMonth() === month - 1 &&
-        check.getUTCDate() === day
+        date.getUTCFullYear() === year &&
+        date.getUTCMonth() === month - 1 &&
+        date.getUTCDate() === day
       );
     };
 
@@ -153,7 +172,6 @@ module.exports = async function handler(req, res) {
           message: "Format tanggal from tidak valid"
         });
       }
-
       conditions.push("measured_at >= ?");
       params.push(req.query.from);
     }
@@ -165,40 +183,24 @@ module.exports = async function handler(req, res) {
           message: "Format tanggal to tidak valid"
         });
       }
-
       conditions.push("measured_at <= ?");
       params.push(req.query.to);
-    }
-
-    if (
-      req.query.from &&
-      req.query.to &&
-      new Date(req.query.from.replace(" ", "T")).getTime() >
-      new Date(req.query.to.replace(" ", "T")).getTime()
-    ) {
-      return res.status(400).json({
-        success: false,
-        message: "Tanggal from tidak boleh melewati tanggal to"
-      });
     }
 
     const whereClause = conditions.length
       ? `WHERE ${conditions.join(" AND ")}`
       : "";
 
-    // Hitung total histori
     const [countRows] = await connection.execute(
       `SELECT COUNT(*) AS total
-       FROM mfc_history
-       ${whereClause}`,
+       FROM mfc_history ${whereClause}`,
       params
     );
 
     const total = Number(countRows[0]?.total || 0);
 
-    // Ambil data histori
-    const sql = `
-      SELECT
+    const [rows] = await connection.execute(
+      `SELECT
         history_id,
         message_id,
         measured_at,
@@ -215,10 +217,9 @@ module.exports = async function handler(req, res) {
       FROM mfc_history
       ${whereClause}
       ORDER BY history_id ASC
-      LIMIT ${limit} OFFSET ${offset}
-    `;
-
-    const [rows] = await connection.execute(sql, params);
+      LIMIT ${limit} OFFSET ${offsetValue}`,
+      params
+    );
 
     return res.status(200).json({
       success: true,
@@ -226,9 +227,9 @@ module.exports = async function handler(req, res) {
       syncMode: "full",
       total,
       limit,
-      offset,
+      offset: offsetValue,
       returned: rows.length,
-      hasMore: offset + rows.length < total,
+      hasMore: offsetValue + rows.length < total,
       data: rows
     });
 
@@ -244,8 +245,8 @@ module.exports = async function handler(req, res) {
     if (connection) {
       try {
         await connection.end();
-      } catch (closeError) {
-        console.error("MFC DB CLOSE ERROR:", closeError);
+      } catch (error) {
+        console.error("MFC DB CLOSE ERROR:", error);
       }
     }
   }
