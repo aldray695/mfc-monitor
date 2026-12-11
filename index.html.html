@@ -1545,6 +1545,8 @@
         const HISTORY_PAGE_SIZE = 1000;
         let historySyncInProgress = false;
         let historyLastSyncAt = null;
+        let historyLoadedOnce = false;
+        let historyLastId = 0;
 
         function apiRowToDashboardRow(row) {
             const timestamp = row.measured_at || row.received_at;
@@ -1552,6 +1554,7 @@
             const numberOrNull = value => value === null || value === undefined || value === '' ? null : Number(value);
             return {
                 historyId: row.history_id,
+                history_id: row.history_id,
                 messageId: row.message_id,
                 timestamp: Number.isNaN(date.getTime()) ? null : date.toISOString(),
                 time: Number.isNaN(date.getTime()) ? '--' : formatDateTime24(date, true),
@@ -1561,38 +1564,77 @@
             };
         }
 
-        async function syncHistoryFromAPI(showNotice = false) {
+        async function fetchHistoryPage(params = {}) {
+            const query = new URLSearchParams({ limit: String(HISTORY_PAGE_SIZE), ...params });
+            const response = await fetch(`${HISTORY_API_URL}?${query.toString()}`, {
+                method: 'GET', cache: 'no-store', headers: { 'Accept': 'application/json' }
+            });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const result = await response.json();
+            if (!result.success || !Array.isArray(result.data)) {
+                throw new Error(result.message || 'Respons API histori tidak valid');
+            }
+            return result;
+        }
+
+        async function syncHistoryFromAPI(showNotice = false, forceFull = false) {
             if (historySyncInProgress) return;
             historySyncInProgress = true;
             try {
-                let offset = 0;
-                let expectedTotal = null;
-                const allRows = [];
-                while (true) {
-                    const response = await fetch(`${HISTORY_API_URL}?limit=${HISTORY_PAGE_SIZE}&offset=${offset}`, {
-                        method: 'GET', cache: 'no-store', headers: { 'Accept': 'application/json' }
-                    });
-                    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-                    const result = await response.json();
-                    if (!result.success || !Array.isArray(result.data)) throw new Error(result.message || 'Respons API tidak valid');
-                    if (expectedTotal === null) expectedTotal = Number(result.total || 0);
-                    allRows.push(...result.data.map(apiRowToDashboardRow));
-                    if (!result.hasMore || result.data.length === 0) break;
-                    offset += result.data.length;
+                let rawRows = [];
+                let apiTotal = 0;
+
+                if (!historyLoadedOnce || forceFull) {
+                    // Sinkronisasi pertama: ambil seluruh histori secara paginasi.
+                    let offset = 0;
+                    while (true) {
+                        const result = await fetchHistoryPage({ offset: String(offset) });
+                        apiTotal = Number(result.total || 0);
+                        rawRows.push(...result.data);
+                        offset += result.data.length;
+                        if (!result.hasMore || result.data.length === 0) break;
+                    }
+                    state.historicalData = rawRows.map(apiRowToDashboardRow)
+                        .filter(row => Number.isFinite(getRowTimestamp(row)))
+                        .sort((a, b) => getRowTimestamp(a) - getRowTimestamp(b));
+                    historyLastId = rawRows.reduce((max, row) => Math.max(max, Number(row.history_id) || 0), 0);
+                    historyLoadedOnce = true;
+                } else {
+                    // Sinkronisasi berkala: hanya ambil baris dengan history_id terbaru.
+                    let cursorId = historyLastId;
+                    while (true) {
+                        const result = await fetchHistoryPage({ afterId: String(cursorId) });
+                        apiTotal = Number(result.total || 0);
+                        if (!result.data.length) break;
+                        rawRows.push(...result.data);
+                        cursorId = result.data.reduce((max, row) => Math.max(max, Number(row.history_id) || 0), cursorId);
+                        if (!result.hasMore) break;
+                    }
+                    if (rawRows.length) {
+                        const knownIds = new Set(state.historicalData.map(row => String(row.history_id)));
+                        const additions = rawRows.map(apiRowToDashboardRow)
+                            .filter(row => Number.isFinite(getRowTimestamp(row)) && !knownIds.has(String(row.history_id)));
+                        if (additions.length) {
+                            state.historicalData.push(...additions);
+                            state.historicalData.sort((a, b) => getRowTimestamp(a) - getRowTimestamp(b));
+                        }
+                        historyLastId = cursorId;
+                    }
                 }
-                state.historicalData = allRows.filter(row => Number.isFinite(getRowTimestamp(row)));
-                state.historicalData.sort((a, b) => getRowTimestamp(a) - getRowTimestamp(b));
+
                 historyLastSyncAt = new Date();
-                state.currentPage = Math.min(state.currentPage, Math.max(1, Math.ceil(getFilteredData().length / (Number.isFinite(state.rowsPerPage) ? state.rowsPerPage : Math.max(1, getFilteredData().length)))));
-                renderStats();
-                updateLastMeasurementDisplay();
-                renderMainCharts();
                 if ($('page-historical')?.classList.contains('active')) {
+                    const pageSize = Number.isFinite(state.rowsPerPage) ? state.rowsPerPage : 10;
+                    state.currentPage = Math.min(state.currentPage, Math.max(1, Math.ceil(getFilteredData().length / pageSize)));
                     renderHistoricalCharts();
                     renderTable();
                 }
-                if (showNotice) showToast('success', `Sinkronisasi histori selesai: ${allRows.length.toLocaleString('id-ID')} dari ${expectedTotal.toLocaleString('id-ID')} data.`);
-                addActivityLog(`Sinkronisasi histori TiDB selesai (${allRows.length} data).`, 'Database');
+                if (showNotice) {
+                    showToast('success', `Sinkronisasi awal selesai: ${state.historicalData.length.toLocaleString('id-ID')} data histori dimuat dari TiDB.`);
+                }
+                if (rawRows.length) {
+                    addActivityLog(`Sinkronisasi TiDB: ${rawRows.length} data baru.`, 'Database');
+                }
             } catch (error) {
                 console.error('MFC HISTORY SYNC ERROR:', error);
                 if (showNotice) showToast('error', `Gagal sinkronisasi histori: ${error.message}`);
@@ -2446,10 +2488,8 @@
                             updateLastMeasurementDisplay();
                             renderStats(); renderChannels(); renderMainCharts();
 
-                            if (document.getElementById('page-historical').classList.contains('active')) {
-                                renderHistoricalCharts();
-                                renderTable();
-                            }
+                            // MQTT hanya memperbarui Dashboard realtime. Halaman Historis
+                            // diperbarui oleh sinkronisasi TiDB berkala, bukan setiap paket MQTT.
                               // --- TAMBAHKAN KODE DI BAWAH INI ---
                             lastDeviceTime = Date.now();
                             updateSystemStatus();
@@ -2789,7 +2829,10 @@
         connectMQTT();
         syncHistoryFromAPI(true);
         setInterval(() => {
-            if (document.visibilityState === 'visible') syncHistoryFromAPI(false);
+            const historyPageActive = $('page-historical')?.classList.contains('active');
+            if (document.visibilityState === 'visible' && historyPageActive) {
+                syncHistoryFromAPI(false, false);
+            }
         }, 10000);
     </script>
 
