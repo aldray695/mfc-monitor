@@ -1571,16 +1571,38 @@
         let historyLoadedOnce = false;
         let historyLastId = 0;
 
+        // TiDB menyimpan measured_at/received_at sebagai DATETIME (waktu dinding WIB).
+        // Driver MySQL mengirim objek Date yang kemudian menjadi string ISO berakhiran
+        // "Z". Untuk kolom DATETIME, akhiran Z tersebut bukan zona waktu pengukuran;
+        // itu hanya hasil serialisasi JavaScript. Karena itu jam harus dipertahankan
+        // sebagai waktu lokal browser agar cocok dengan filter datetime-local (WIB).
+        function parseTidbHistoryDateTime(value) {
+            if (value === null || value === undefined || value === '') return null;
+            const raw = String(value).trim();
+            const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?Z?$/i);
+            if (match) {
+                const [, year, month, day, hour, minute, second, fraction = '0'] = match;
+                const milliseconds = Number((fraction + '000').slice(0, 3));
+                const date = new Date(
+                    Number(year), Number(month) - 1, Number(day),
+                    Number(hour), Number(minute), Number(second), milliseconds
+                );
+                return Number.isNaN(date.getTime()) ? null : date;
+            }
+            const parsed = new Date(raw);
+            return Number.isNaN(parsed.getTime()) ? null : parsed;
+        }
+
         function apiRowToDashboardRow(row) {
             const timestamp = row.measured_at || row.received_at;
-            const date = new Date(timestamp);
+            const date = parseTidbHistoryDateTime(timestamp);
             const numberOrNull = value => value === null || value === undefined || value === '' ? null : Number(value);
             return {
                 historyId: row.history_id,
                 history_id: row.history_id,
                 messageId: row.message_id,
-                timestamp: Number.isNaN(date.getTime()) ? null : date.toISOString(),
-                time: Number.isNaN(date.getTime()) ? '--' : formatDateTime24(date, true),
+                timestamp: date ? date.toISOString() : null,
+                time: date ? formatDateTime24(date, true) : '--',
                 channels: [1,2,3,4].map(ch => numberOrNull(row[`ch${ch}_voltage_mv`])),
                 currents: [1,2,3,4].map(ch => numberOrNull(row[`ch${ch}_current_ma`])),
                 status: row.status || 'valid'
