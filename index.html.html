@@ -1573,6 +1573,8 @@
             // Arus dan daya yang diterima dari ESP32 melalui MQTT
             currentFromDevice: [null, null, null, null],
             powerFromDevice: [null, null, null, null],
+            // Nilai resistor selalu bersumber dari konfigurasi ESP32 melalui MQTT.
+            resistanceFromDevice: [null, null, null, null],
             logs: generateLogs(),
             chartRange: '1h',
             dashboardPlotFrom: null,
@@ -1606,9 +1608,31 @@
             return `<span class="status-badge ${s.class}">${s.label}</span>`;
         }
 
-        // Hambatan perangkat keras tetap untuk seluruh kanal.
-        const FIXED_RESISTANCE_OHM = 510;
-        function formatFixedResistance() { return FIXED_RESISTANCE_OHM.toString(); }
+        // Terapkan konfigurasi resistor yang dikirim ESP32 (mfc/status atau mfc/data).
+        function applyDeviceResistanceChannels(channels) {
+            if (!Array.isArray(channels)) return false;
+            let changed = false;
+            channels.forEach(ch => {
+                const channelNumber = Number(ch?.channel);
+                const idx = channelNumber - 1;
+                const resistance = Number(ch?.resistance_ohm);
+                if (idx >= 0 && idx < 4 && ch?.resistance_ohm !== null &&
+                    ch?.resistance_ohm !== undefined && ch?.resistance_ohm !== '' &&
+                    Number.isFinite(resistance) && resistance > 0) {
+                    state.resistanceFromDevice[idx] = resistance;
+                    changed = true;
+                }
+            });
+            return changed;
+        }
+
+        function formatDeviceResistance(value) {
+            const resistance = Number(value);
+            if (!Number.isFinite(resistance) || resistance <= 0) return '--';
+            return Number.isInteger(resistance)
+                ? String(resistance)
+                : resistance.toLocaleString('id-ID', { maximumFractionDigits: 3 });
+        }
 
         // ============================================================
         // RIWAYAT AKTUAL: semua sampel mengikuti event MQTT dari ESP32
@@ -1944,7 +1968,7 @@
                                 </div>
                                 <div class="value-box">
                                     <span class="label">Resistor</span>
-                                    <span class="value">510</span>
+                                    <span class="value">${formatDeviceResistance(state.resistanceFromDevice[idx])}</span>
                                     <span class="unit">Ω</span>
                                 </div>
                             </div>
@@ -2708,6 +2732,12 @@
                                 newData[idx] = rawVoltage === null || rawVoltage === undefined || rawVoltage === '' ? NaN : Number(rawVoltage);
                                 state.currentFromDevice[idx] = (ch.current_mA === null || ch.current_mA === undefined) ? null : Number(ch.current_mA);
                                 state.powerFromDevice[idx] = (ch.power_mW === null || ch.power_mW === undefined) ? null : Number(ch.power_mW);
+                                if (ch.resistance_ohm !== null && ch.resistance_ohm !== undefined && ch.resistance_ohm !== '') {
+                                    const resistance = Number(ch.resistance_ohm);
+                                    if (Number.isFinite(resistance) && resistance > 0) {
+                                        state.resistanceFromDevice[idx] = resistance;
+                                    }
+                                }
                             }
                         });
 
@@ -2766,6 +2796,11 @@
                     } else if (topic === MQTT_CONFIG.topics.status) {
                         lastDeviceTime = Date.now();
                         updateSystemStatus();
+                        // Konfigurasi resistor pada mfc/status adalah sumber utama saat
+                        // halaman baru dibuka, tersambung ulang, atau ESP32 mengubah setting.
+                        if (applyDeviceResistanceChannels(message.channels)) {
+                            renderChannels();
+                        }
                         // ESP32 menjadi sumber kebenaran untuk jadwal pengukuran/pengiriman.
                         // Web tidak mengirim atau memaksakan interval maupun batas durasi.
                         if (message.measurement_active !== undefined) {
