@@ -993,12 +993,6 @@
         .db-storage-meta { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px; margin-top:9px; color:var(--text-secondary); font-size:11px; }
         .db-storage-refresh { border:1px solid var(--border-color); background:var(--bg-primary); color:var(--text-primary); border-radius:8px; padding:7px 11px; cursor:pointer; font:600 12px Inter,sans-serif; }
         .db-storage-refresh:hover { border-color:var(--unand-green); color:var(--unand-green); }
-        .db-dashboard-alert { display:flex; align-items:flex-start; gap:12px; margin:0 0 20px; padding:14px 16px; border:1px solid #f59e0b; border-left:5px solid #d97706; border-radius:12px; background:#fffbeb; color:#78350f; box-shadow:var(--shadow); }
-        .db-dashboard-alert.critical { border-color:#ef4444; background:#fef2f2; color:#991b1b; }
-        .db-dashboard-alert.unavailable { border-color:#94a3b8; background:#f8fafc; color:#334155; }
-        .db-dashboard-alert i { margin-top:2px; font-size:18px; }
-        .db-dashboard-alert strong { display:block; margin-bottom:2px; font-size:13px; }
-        .db-dashboard-alert span { display:block; font-size:12px; line-height:1.5; }
         @media(max-width:760px) { .db-storage-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
         @media(max-width:480px) { .db-storage-grid { grid-template-columns:1fr; } }
 
@@ -1177,15 +1171,6 @@
                     </div>
                 </div>
             </div>
-
-            <!-- Peringatan kapasitas database: hanya muncul saat ambang terlampaui atau status tidak dapat diperiksa. -->
-            <section id="databaseDashboardAlert" class="db-dashboard-alert" role="alert" aria-live="polite" hidden>
-                <i class="fas fa-exclamation-triangle" id="databaseDashboardAlertIcon"></i>
-                <div>
-                    <strong id="databaseDashboardAlertTitle">Peringatan penyimpanan database</strong>
-                    <span id="databaseDashboardAlertMessage">Memeriksa penyimpanan TiDB...</span>
-                </div>
-            </section>
 
             <!-- Statistik dashboard: tanpa sampling, mengikuti data historis yang tersedia -->
             <section class="statistics-section" id="dashboardStatistics">
@@ -3455,14 +3440,12 @@
             if ($('dbStorageDetail')) $('dbStorageDetail').textContent = message;
             if ($('dbStorageUpdated')) $('dbStorageUpdated').textContent = 'Pembaruan terakhir: ' + new Date().toLocaleTimeString('id-ID', { hour12: false });
             if ($('dbStorageMetricNote')) $('dbStorageMetricNote').textContent = 'Kegagalan pemeriksaan bukan berarti database penuh. Periksa koneksi database-status API dan log Vercel.';
-            const alert = $('databaseDashboardAlert');
-            if (alert) {
-                alert.hidden = false;
-                alert.className = 'db-dashboard-alert unavailable';
-                if ($('databaseDashboardAlertIcon')) $('databaseDashboardAlertIcon').className = 'fas fa-circle-exclamation';
-                if ($('databaseDashboardAlertTitle')) $('databaseDashboardAlertTitle').textContent = 'Status database tidak tersedia';
-                if ($('databaseDashboardAlertMessage')) $('databaseDashboardAlertMessage').textContent = message;
+
+            // Peringatan database hanya dicatat pada Log Aktivitas, tanpa banner di Dashboard.
+            if (previousDatabaseStatus !== 'unavailable') {
+                addActivityLog(`Pemeriksaan penyimpanan database gagal: ${message}`, 'Peringatan');
             }
+            previousDatabaseStatus = 'unavailable';
         }
 
         function renderDatabaseStatus(data) {
@@ -3515,25 +3498,19 @@
                 ? 'Estimasi INFORMATION_SCHEMA (DATA_LENGTH + INDEX_LENGTH). Angka ini bukan meter pemakaian fisik TiDB Cloud; cocokkan dengan Usage/Metrics pada console TiDB.'
                 : 'Metrik penyimpanan diterima dari API database.';
 
-            const shouldWarn = ['warning', 'critical', 'full'].includes(status) || (Number.isFinite(percent) && percent >= Number(data.warningPercent || 80));
-            const alert = $('databaseDashboardAlert');
-            if (alert) {
-                if (shouldWarn) {
-                    alert.hidden = false;
-                    alert.className = `db-dashboard-alert${status === 'critical' || status === 'full' ? ' critical' : ''}`;
-                    if ($('databaseDashboardAlertIcon')) $('databaseDashboardAlertIcon').className = `fas ${config.icon}`;
-                    if ($('databaseDashboardAlertTitle')) $('databaseDashboardAlertTitle').textContent = status === 'full'
-                        ? 'Batas estimasi penyimpanan database tercapai'
-                        : status === 'critical' ? 'Peringatan kritis penyimpanan database'
-                        : 'Peringatan penggunaan penyimpanan database';
-                    if ($('databaseDashboardAlertMessage')) $('databaseDashboardAlertMessage').textContent = `Estimasi terpakai ${formatDatabaseBytes(estimatedBytes)} (${Number(percent).toFixed(2)}%) dari ${formatDatabaseBytes(limitBytes)}. Periksa Usage/Metrics TiDB Cloud dan siapkan penambahan kapasitas atau pengarsipan data.`;
-                } else {
-                    alert.hidden = true;
+            // Semua perubahan status/ambang kapasitas masuk ke Log Aktivitas saja.
+            // Catat hanya saat status berubah agar polling berkala tidak memenuhi log.
+            if (previousDatabaseStatus !== status) {
+                if (['warning', 'critical', 'full'].includes(status)) {
+                    const detail = Number.isFinite(percent)
+                        ? `Estimasi terpakai ${formatDatabaseBytes(estimatedBytes)} (${percent.toFixed(2)}%) dari ${formatDatabaseBytes(limitBytes)}.`
+                        : 'Persentase penggunaan belum tersedia.';
+                    addActivityLog(`${config.label} penyimpanan database. ${detail} Periksa Usage/Metrics TiDB Cloud.`, 'Peringatan');
+                } else if (status === 'normal' && previousDatabaseStatus && previousDatabaseStatus !== 'normal') {
+                    addActivityLog('Pemeriksaan penyimpanan database kembali normal.', 'Database');
+                } else if (status === 'unconfigured') {
+                    addActivityLog('Limit pemantauan penyimpanan database belum dikonfigurasi.', 'Database');
                 }
-            }
-
-            if (previousDatabaseStatus !== status && ['warning', 'critical', 'full'].includes(status)) {
-                addActivityLog(`Status penyimpanan database berubah menjadi ${config.label} (${Number.isFinite(percent) ? percent.toFixed(2) + '%' : 'persentase tidak tersedia'}).`, 'Database');
             }
             previousDatabaseStatus = status;
         }
