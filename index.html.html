@@ -747,6 +747,168 @@
         @media(max-width:1050px) { .plot-range-content { grid-template-columns:1fr 1fr; } .plot-range-actions { grid-column:1/-1; justify-content:flex-end; } }
         @media(max-width:620px) { .plot-range-panel { padding:13px; } .plot-range-content { grid-template-columns:1fr; } .plot-range-actions { grid-column:auto; } .plot-custom-fields { grid-template-columns:1fr; } }
 
+
+
+        /* HISTORIS: 10 baris per batch, batch berikutnya dimuat otomatis saat scroll */
+        #historicalTableScroll {
+            height: min(58vh, 520px);
+            min-height: 360px;
+            overflow: auto;
+            position: relative;
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            overscroll-behavior: contain;
+        }
+        #historicalTableScroll #dataTable { min-width: 1040px; }
+        #historicalTableScroll #dataTable thead th {
+            position: sticky;
+            top: 0;
+            z-index: 4;
+            background: #f8fafc;
+        }
+        #tablePagination {
+            justify-content: space-between;
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+        .table-batch-control {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--text-secondary);
+            font-size: 12px;
+            white-space: nowrap;
+        }
+        .table-batch-control select {
+            border: 1px solid var(--border-color);
+            border-radius: 7px;
+            padding: 6px 9px;
+            background: #fff;
+            color: var(--text-primary);
+            font: inherit;
+        }
+
+        /* Tampilan khusus seluruh data pada rentang aktif */
+        .range-data-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 10050;
+            padding: 2vh 1.5vw;
+            background: rgba(15, 23, 42, 0.62);
+            align-items: center;
+            justify-content: center;
+        }
+        .range-data-modal.show { display: flex; }
+        .range-data-dialog {
+            width: 97vw;
+            height: 96vh;
+            max-width: 1900px;
+            background: #fff;
+            border: 1px solid #dbe4ec;
+            border-radius: 14px;
+            box-shadow: 0 24px 70px rgba(15, 23, 42, 0.25);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            min-width: 0;
+        }
+        .range-data-header {
+            flex: 0 0 auto;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--border-color);
+            background: linear-gradient(90deg, #f0fdf4, #fff);
+        }
+        .range-data-heading { min-width: 0; }
+        .range-data-heading h2 {
+            margin: 0;
+            color: #1e293b;
+            font-size: 18px;
+            font-weight: 750;
+        }
+        .range-data-heading h2 i { color: var(--unand-green); margin-right: 8px; }
+        .range-data-heading p {
+            margin: 4px 0 0;
+            color: var(--text-secondary);
+            font-size: 12px;
+        }
+        .range-data-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; }
+        .range-data-close {
+            width: 36px;
+            height: 36px;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: #fff;
+            color: #475569;
+            cursor: pointer;
+            font-size: 15px;
+        }
+        .range-data-close:hover { color: var(--unand-red); border-color: var(--unand-red); }
+        .range-data-meta {
+            flex: 0 0 auto;
+            padding: 8px 18px;
+            color: #64748b;
+            font-size: 11px;
+            border-bottom: 1px solid #e5e7eb;
+            background: #fff;
+        }
+        .range-data-table-wrap {
+            flex: 1 1 auto;
+            min-height: 0;
+            overflow: auto;
+            overscroll-behavior: contain;
+        }
+        #allRangeTable {
+            width: 100%;
+            min-width: 1120px;
+            border-collapse: separate;
+            border-spacing: 0;
+            font-size: 12px;
+        }
+        #allRangeTable thead th {
+            position: sticky;
+            top: 0;
+            z-index: 5;
+            background: #f8fafc;
+            padding: 9px 11px;
+            border-bottom: 1px solid #dbe2ea;
+            white-space: nowrap;
+        }
+        #allRangeTable thead tr:nth-child(2) th { top: 35px; }
+        #allRangeTable td {
+            padding: 7px 11px;
+            border-bottom: 1px solid #edf0f3;
+            white-space: nowrap;
+            font-variant-numeric: tabular-nums;
+        }
+        #allRangeTable tbody tr:hover { background: #f0fdf4; }
+        .range-data-footer {
+            flex: 0 0 auto;
+            display: flex;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 9px 18px;
+            border-top: 1px solid var(--border-color);
+            color: #64748b;
+            font-size: 11px;
+            background: #fbfdfc;
+        }
+        .range-data-footer-hint { color: #94a3b8; }
+        @media (max-width: 700px) {
+            .range-data-modal { padding: 0; }
+            .range-data-dialog { width: 100vw; height: 100dvh; max-width: none; border-radius: 0; }
+            .range-data-header { padding: 11px 12px; align-items: flex-start; }
+            .range-data-heading h2 { font-size: 15px; }
+            .range-data-heading p { font-size: 10px; }
+            .range-data-actions .btn-download { font-size: 10px; padding: 7px 9px; }
+            .range-data-footer-hint { display: none; }
+            #historicalTableScroll { height: 55vh; min-height: 320px; }
+        }
+
     </style>
 </head>
 <body>
@@ -1102,6 +1264,7 @@
                 <div class="table-header">
                     <h3><i class="fas fa-table" style="color:var(--unand-green);"></i> Tabel Data Historis</h3>
                     <div class="table-controls">
+                        <button class="btn-secondary" id="openAllRangeModal" type="button"><i class="fas fa-expand"></i> Lihat Semua Data Rentang</button>
                         <button class="btn-download" id="downloadCSV"><i class="fas fa-file-csv"></i> Download CSV</button>
                     </div>
                 </div>
@@ -1174,7 +1337,7 @@
                 <div class="statistics-range-note" id="historicalStatisticsNote">Mengikuti rentang waktu dan kanal yang diterapkan pada tabel.</div>
             </section>
 
-                <div class="table-container">
+                <div class="table-container" id="historicalTableScroll">
                     <table id="dataTable">
                         <thead>
                             <tr>
@@ -1195,19 +1358,62 @@
                         <tbody id="tableBody"></tbody>
                     </table>
                 </div>
-                <div class="table-pagination">
-                    <button class="btn-pagination" id="prevPage"><i class="fas fa-chevron-left"></i></button>
-                    <span id="pageInfo">Halaman 1 dari 10</span>
-                    <button class="btn-pagination" id="nextPage"><i class="fas fa-chevron-right"></i></button>
-                    <select id="rowsPerPage">
-                        <option value="all" selected>Semua data</option>
-                        <option value="10">10</option>
-                        <option value="25">25</option>
-                        <option value="50">50</option>
-                        <option value="100">100</option>
-                    </select>
+                <div class="table-pagination" id="tablePagination">
+                    <span id="pageInfo">Menampilkan 10 data awal. Gulir ke bawah untuk memuat berikutnya otomatis.</span>
+                    <label class="table-batch-control">Per muatan
+                        <select id="rowsPerPage" aria-label="Jumlah data per muatan">
+                            <option value="10" selected>10 data</option>
+                            <option value="25">25 data</option>
+                            <option value="50">50 data</option>
+                            <option value="100">100 data</option>
+                        </select>
+                    </label>
+                    <button class="btn-pagination" id="prevPage" type="button" hidden aria-hidden="true" tabindex="-1"></button>
+                    <button class="btn-pagination" id="nextPage" type="button" hidden aria-hidden="true" tabindex="-1"></button>
                 </div>
             </section>
+
+            <!-- Tampilan khusus seluruh sampel pada filter Historis yang sudah diterapkan -->
+            <div class="range-data-modal" id="allRangeModal" aria-hidden="true">
+                <section class="range-data-dialog" role="dialog" aria-modal="true" aria-labelledby="allRangeTitle">
+                    <header class="range-data-header">
+                        <div class="range-data-heading">
+                            <h2 id="allRangeTitle"><i class="fas fa-table"></i> Semua Data dalam Rentang</h2>
+                            <p id="allRangeSummary">Data mengikuti filter Historis yang telah diterapkan.</p>
+                        </div>
+                        <div class="range-data-actions">
+                            <button class="btn-download" id="downloadAllRangeCSV" type="button"><i class="fas fa-file-csv"></i> Download CSV</button>
+                            <button class="range-data-close" id="closeAllRangeModal" type="button" aria-label="Tutup tampilan semua data"><i class="fas fa-times"></i></button>
+                        </div>
+                    </header>
+                    <div class="range-data-meta" id="allRangeMeta">Memuat data...</div>
+                    <div class="range-data-table-wrap" id="allRangeScroll">
+                        <table id="allRangeTable">
+                            <thead>
+                                <tr>
+                                    <th rowspan="2">Waktu</th>
+                                    <th colspan="2">CH1</th>
+                                    <th colspan="2">CH2</th>
+                                    <th colspan="2">CH3</th>
+                                    <th colspan="2">CH4</th>
+                                    <th rowspan="2">Status</th>
+                                </tr>
+                                <tr>
+                                    <th>Tegangan (mV)</th><th>Arus (mA)</th>
+                                    <th>Tegangan (mV)</th><th>Arus (mA)</th>
+                                    <th>Tegangan (mV)</th><th>Arus (mA)</th>
+                                    <th>Tegangan (mV)</th><th>Arus (mA)</th>
+                                </tr>
+                            </thead>
+                            <tbody id="allRangeTableBody"></tbody>
+                        </table>
+                    </div>
+                    <footer class="range-data-footer">
+                        <span id="allRangeFooterInfo">Gulir ke bawah untuk memuat seluruh sampel secara otomatis.</span>
+                        <span class="range-data-footer-hint"><i class="fas fa-mouse"></i> Scroll untuk melihat data berikutnya</span>
+                    </footer>
+                </section>
+            </div>
 
         </section>
 
@@ -1565,7 +1771,7 @@
             filterFrom: null,
             filterTo: null,
             currentPage: 1,
-            rowsPerPage: Infinity,
+            rowsPerPage: 10,
         };
 
         let charts = { voltageCH1:null, currentCH1:null, voltageCH2:null, currentCH2:null, voltageCH3:null, currentCH3:null, voltageCH4:null, currentCH4:null, historicalVoltageCH1:null, historicalCurrentCH1:null, historicalVoltageCH2:null, historicalCurrentCH2:null, historicalVoltageCH3:null, historicalCurrentCH3:null, historicalVoltageCH4:null, historicalCurrentCH4:null };
@@ -1831,39 +2037,162 @@
             return data.slice(start, end);
         }
 
-        // Menampilkan data historis dengan kolom tegangan dan arus untuk setiap kanal.
+        // Satu sumber format baris untuk tabel utama dan tampilan semua data rentang.
+        function renderHistoricalRowHtml(row) {
+            const cells = [row.time || '--'];
+            for (let i = 0; i < 4; i++) {
+                const voltage = row.channels?.[i];
+                const current = row.currents?.[i];
+                cells.push(
+                    voltage === null || voltage === undefined || !Number.isFinite(Number(voltage)) ? '--' : Number(voltage).toFixed(3),
+                    current === null || current === undefined || !Number.isFinite(Number(current)) ? '--' : Number(current).toFixed(3)
+                );
+            }
+            const status = String(row.status || 'Tersimpan').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+            return '<tr>' + cells.map(value => `<td>${value}</td>`).join('') + `<td>${status}</td></tr>`;
+        }
+
         function renderTable() {
             const data = getFilteredData();
             renderHistoricalStatistics();
-            const totalPages = Number.isFinite(state.rowsPerPage) ? Math.max(1, Math.ceil(data.length / state.rowsPerPage)) : 1;
-            if (state.currentPage > totalPages) state.currentPage = totalPages;
-
-            const pageData = getPaginatedData(data);
+            const batchSize = Number.isFinite(state.rowsPerPage) ? Math.max(1, state.rowsPerPage) : 10;
+            const totalBatches = Math.max(1, Math.ceil(data.length / batchSize));
+            state.currentPage = Math.min(Math.max(1, state.currentPage), totalBatches);
+            const visibleCount = Math.min(data.length, state.currentPage * batchSize);
+            const visibleData = data.slice(0, visibleCount);
             const tbody = $('tableBody');
             if (!tbody) return;
 
-            if (!pageData.length) {
-                tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--text-secondary);">Belum ada data historis</td></tr>';
+            if (!visibleData.length) {
+                tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--text-secondary);">Belum ada data pada rentang yang diterapkan</td></tr>';
             } else {
-                tbody.innerHTML = pageData.map(row => {
-                    const cells = [row.time || '--'];
-                    for (let i = 0; i < 4; i++) {
-                        const voltage = row.channels?.[i];
-                        const current = row.currents?.[i];
-                        cells.push(
-                            voltage === null || voltage === undefined || !Number.isFinite(Number(voltage)) ? '--' : Number(voltage).toFixed(3),
-                            current === null || current === undefined || !Number.isFinite(Number(current)) ? '--' : Number(current).toFixed(3)
-                        );
-                    }
-                    const status = row.status || 'Tersimpan';
-                    return '<tr>' + cells.map(value => `<td>${value}</td>`).join('') + `<td>${status}</td></tr>`;
-                }).join('');
+                tbody.innerHTML = visibleData.map(renderHistoricalRowHtml).join('');
             }
 
-            $('pageInfo').textContent = Number.isFinite(state.rowsPerPage) ? `Halaman ${state.currentPage} dari ${totalPages} • ${data.length} data` : `Menampilkan semua ${data.length} data historis`;
-            $('prevPage').disabled = state.currentPage <= 1 || data.length === 0;
-            $('nextPage').disabled = state.currentPage >= totalPages || data.length === 0;
+            const info = $('pageInfo');
+            if (info) {
+                info.textContent = data.length
+                    ? `Menampilkan ${visibleCount.toLocaleString('id-ID')} dari ${data.length.toLocaleString('id-ID')} data • Gulir ke bawah untuk memuat berikutnya otomatis`
+                    : 'Tidak ada data pada rentang yang diterapkan.';
+            }
+            if ($('prevPage')) $('prevPage').disabled = true;
+            if ($('nextPage')) $('nextPage').disabled = visibleCount >= data.length;
         }
+
+        // Tabel utama memuat batch berikutnya otomatis saat pengguna menggulir mendekati bagian bawah.
+        let tableAutoLoadScheduled = false;
+        function loadNextHistoricalTableBatch() {
+            const dataCount = getFilteredData().length;
+            const batchSize = Number.isFinite(state.rowsPerPage) ? Math.max(1, state.rowsPerPage) : 10;
+            if (state.currentPage * batchSize >= dataCount) return false;
+            state.currentPage += 1;
+            renderTable();
+            return true;
+        }
+
+        function maybeAutoLoadHistoricalTable() {
+            if (tableAutoLoadScheduled || !$('page-historical')?.classList.contains('active')) return;
+            const scrollBox = $('historicalTableScroll');
+            if (!scrollBox) return;
+            const dataCount = getFilteredData().length;
+            const batchSize = Number.isFinite(state.rowsPerPage) ? Math.max(1, state.rowsPerPage) : 10;
+            if (state.currentPage * batchSize >= dataCount) return;
+
+            const boxRect = scrollBox.getBoundingClientRect();
+            const pageNearTableEnd = boxRect.bottom <= window.innerHeight + 140 && boxRect.bottom > -boxRect.height;
+            const insideScrollNearEnd = scrollBox.scrollHeight > scrollBox.clientHeight + 8 &&
+                scrollBox.scrollHeight - scrollBox.scrollTop - scrollBox.clientHeight < 120;
+
+            if (pageNearTableEnd || insideScrollNearEnd) {
+                tableAutoLoadScheduled = true;
+                requestAnimationFrame(() => {
+                    loadNextHistoricalTableBatch();
+                    tableAutoLoadScheduled = false;
+                });
+            }
+        }
+
+        const historicalTableScroll = $('historicalTableScroll');
+        historicalTableScroll?.addEventListener('scroll', maybeAutoLoadHistoricalTable, { passive: true });
+        window.addEventListener('scroll', maybeAutoLoadHistoricalTable, { passive: true });
+
+        // Tampilan khusus semua sampel dalam rentang aktif. Baris dimuat bertahap
+        // agar ribuan record tidak dibuat sekaligus menjadi elemen DOM.
+        const ALL_RANGE_BATCH_SIZE = 250;
+        let allRangeModalData = [];
+        let allRangeRenderedCount = 0;
+        let allRangeLoadScheduled = false;
+
+        function updateAllRangeModalProgress() {
+            const total = allRangeModalData.length;
+            const shown = Math.min(allRangeRenderedCount, total);
+            const message = `Menampilkan ${shown.toLocaleString('id-ID')} dari ${total.toLocaleString('id-ID')} sampel.`;
+            if ($('allRangeMeta')) $('allRangeMeta').textContent = message;
+            if ($('allRangeFooterInfo')) {
+                $('allRangeFooterInfo').textContent = shown < total
+                    ? `${message} Gulir ke bawah untuk memuat data berikutnya secara otomatis.`
+                    : `Selesai — seluruh ${total.toLocaleString('id-ID')} sampel pada rentang ini sudah ditampilkan.`;
+            }
+        }
+
+        function appendAllRangeBatch() {
+            if (allRangeRenderedCount >= allRangeModalData.length) return;
+            const nextRows = allRangeModalData.slice(allRangeRenderedCount, allRangeRenderedCount + ALL_RANGE_BATCH_SIZE);
+            $('allRangeTableBody').insertAdjacentHTML('beforeend', nextRows.map(renderHistoricalRowHtml).join(''));
+            allRangeRenderedCount += nextRows.length;
+            updateAllRangeModalProgress();
+        }
+
+        function maybeLoadMoreAllRangeRows() {
+            if (allRangeLoadScheduled || !$('allRangeModal')?.classList.contains('show')) return;
+            const scroller = $('allRangeScroll');
+            if (!scroller || allRangeRenderedCount >= allRangeModalData.length) return;
+            if (scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 180) {
+                allRangeLoadScheduled = true;
+                requestAnimationFrame(() => {
+                    appendAllRangeBatch();
+                    allRangeLoadScheduled = false;
+                });
+            }
+        }
+
+        function openAllRangeDataView() {
+            allRangeModalData = getFilteredData().slice();
+            allRangeRenderedCount = 0;
+            $('allRangeTableBody').innerHTML = '';
+            if (!allRangeModalData.length) {
+                showToast('warning', 'Tidak ada data pada rentang yang diterapkan.');
+                return;
+            }
+
+            const fromText = state.filterFrom ? formatDateTime24(new Date(state.filterFrom), true) : 'awal data';
+            const toText = state.filterTo ? formatDateTime24(new Date(state.filterTo), true) : 'data terbaru';
+            const channelText = state.filterChannel === 'all' ? 'Semua kanal' : `CH${state.filterChannel}`;
+            $('allRangeSummary').textContent = `${channelText} • ${fromText} sampai ${toText} • ${allRangeModalData.length.toLocaleString('id-ID')} sampel`;
+            $('allRangeScroll').scrollTop = 0;
+            $('allRangeModal').classList.add('show');
+            $('allRangeModal').setAttribute('aria-hidden', 'false');
+            document.body.style.overflow = 'hidden';
+            appendAllRangeBatch();
+            $('closeAllRangeModal')?.focus();
+        }
+
+        function closeAllRangeDataView() {
+            $('allRangeModal')?.classList.remove('show');
+            $('allRangeModal')?.setAttribute('aria-hidden', 'true');
+            document.body.style.overflow = '';
+        }
+
+        $('openAllRangeModal')?.addEventListener('click', openAllRangeDataView);
+        $('closeAllRangeModal')?.addEventListener('click', closeAllRangeDataView);
+        $('allRangeScroll')?.addEventListener('scroll', maybeLoadMoreAllRangeRows, { passive: true });
+        $('allRangeModal')?.addEventListener('click', event => {
+            if (event.target === $('allRangeModal')) closeAllRangeDataView();
+        });
+        $('downloadAllRangeCSV')?.addEventListener('click', () => $('downloadCSV')?.click());
+        document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && $('allRangeModal')?.classList.contains('show')) closeAllRangeDataView();
+        });
 
         // ============================================================
         // TOAST NOTIFICATION
@@ -2145,12 +2474,13 @@
 
 
         function getHistoricalPlotData() {
-            // Grafik Historis kembali ke setelan semula: tampilkan seluruh data TiDB.
-            return getAllHistoricalData();
+            // Grafik Historis wajib mengikuti filter rentang waktu dan kanal yang sudah diterapkan.
+            // Sumber tetap TiDB melalui state.historicalData; tidak memakai buffer MQTT realtime.
+            return getFilteredData();
         }
 
         function renderHistoricalCharts() {
-            // Grafik historis mengikuti pengaturan rentang grafik, terpisah dari filter tabel.
+            // Grafik, statistik, dan tabel menggunakan hasil filter Historis yang sama.
             const data = getHistoricalPlotData();
             // Sumbu X hanya menampilkan jam dan menit, tanpa tanggal/tahun.
             const labels = data.map(row => {
@@ -2334,12 +2664,14 @@
         // ============================================================
         // PAGINATION
         // ============================================================
-        $('prevPage').addEventListener('click', function() { if (state.currentPage > 1) { state.currentPage--; renderTable(); } });
-        $('nextPage').addEventListener('click', function() {
-            const totalPages = Number.isFinite(state.rowsPerPage) ? Math.ceil(getFilteredData().length / state.rowsPerPage) : 1;
-            if (state.currentPage < totalPages) { state.currentPage++; renderTable(); }
+        // Tidak ada tombol Next: sepuluh data pertama tampil langsung dan batch berikutnya
+        // ditambahkan otomatis saat tabel digulir.
+        $('rowsPerPage').addEventListener('change', function() {
+            state.rowsPerPage = Math.max(1, parseInt(this.value, 10) || 10);
+            state.currentPage = 1;
+            renderTable();
+            maybeAutoLoadHistoricalTable();
         });
-        $('rowsPerPage').addEventListener('change', function() { state.rowsPerPage = this.value === 'all' ? Infinity : Math.max(1, parseInt(this.value, 10) || 10); state.currentPage = 1; renderTable(); });
 
         // ============================================================
         // NAVIGATION & SIDEBAR
