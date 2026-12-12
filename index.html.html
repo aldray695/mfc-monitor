@@ -393,37 +393,6 @@
         .btn-pagination { background: var(--bg-primary); border: 1px solid var(--border-color); color: var(--text-primary); padding: 4px 12px; border-radius: 6px; cursor: pointer; transition: var(--transition); font-family: inherit; }
         .btn-pagination:hover { background: var(--bg-card-hover); }
         .table-pagination select { background: var(--bg-primary); border: 1px solid var(--border-color); color: var(--text-primary); padding: 4px 8px; border-radius: 6px; font-family: inherit; }
-        .table-pagination.all-mode #prevPage,
-        .table-pagination.all-mode #nextPage { display: none; }
-        .table-pagination.all-mode { justify-content: space-between; }
-        .table-controls { align-items: center; flex-wrap: wrap; }
-        .btn-range-view { background: #effaf3; border: 1px solid #b9dfc5; color: var(--unand-green); padding: 7px 13px; border-radius: 8px; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; transition: var(--transition); }
-        .btn-range-view:hover { background: #ddf5e5; border-color: var(--unand-green); }
-        .range-view-overlay { display: none; position: fixed; inset: 0; z-index: 10020; padding: 2vh 2vw; background: rgba(15, 23, 42, .62); }
-        .range-view-overlay.active { display: flex; align-items: center; justify-content: center; }
-        .range-view-dialog { display: flex; flex-direction: column; width: min(1800px, 98vw); height: 96vh; min-height: 0; background: #fff; border: 1px solid var(--border-color); border-radius: 16px; box-shadow: 0 20px 60px rgba(0,0,0,.24); overflow: hidden; }
-        .range-view-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 15px 20px; border-bottom: 1px solid var(--border-color); background: linear-gradient(90deg, #f3fbf5, #fff); }
-        .range-view-heading { min-width: 0; }
-        .range-view-heading h2 { margin: 0; font-size: 18px; color: var(--text-primary); }
-        .range-view-meta { margin-top: 4px; color: var(--text-secondary); font-size: 12px; }
-        .range-view-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-        .range-view-close { width: 36px; height: 36px; border: 1px solid var(--border-color); border-radius: 8px; background: #fff; color: var(--text-secondary); cursor: pointer; font-size: 18px; }
-        .range-view-close:hover { color: var(--unand-red); border-color: var(--unand-red); }
-        .range-view-progress { padding: 8px 20px; color: var(--text-secondary); font-size: 12px; border-bottom: 1px solid var(--border-color); background: #fbfdfb; }
-        .range-view-body { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
-        #allRangeTable { min-width: 1120px; }
-        #allRangeTable thead th { position: sticky; z-index: 3; background: #f8fafc; }
-        #allRangeTable thead tr:first-child th { top: 0; }
-        #allRangeTable thead tr:nth-child(2) th { top: 39px; }
-        body.range-modal-open { overflow: hidden; }
-        @media (max-width: 700px) {
-            .range-view-overlay { padding: 0; }
-            .range-view-dialog { width: 100vw; height: 100vh; border-radius: 0; }
-            .range-view-header { align-items: flex-start; padding: 12px; }
-            .range-view-heading h2 { font-size: 15px; }
-            .range-view-actions .btn-range-view { padding: 7px 9px; }
-            .range-view-progress { padding: 8px 12px; }
-        }
 
         /* ============================================================
                    SETTINGS
@@ -755,97 +724,28 @@
             .channel-chart-item .chart-container { height: 165px; }
         }
 
-        /* ============================================================
-           MODAL SEMUA DATA RENTANG - RESPONSIF TERHADAP ZOOM BROWSER
-           Memakai lebar viewport penuh agar modal tidak menyempit saat browser
-           berada pada zoom-out. Ukuran teks/padding memakai vw agar ukuran
-           fisiknya tetap nyaman dibaca pada zoom browser yang berbeda.
-           ============================================================ */
-        .range-view-overlay {
-            padding: .75vh .75vw !important;
-        }
-        .range-view-dialog {
-            width: 98.5vw !important;
-            max-width: none !important;
-            height: 98vh !important;
-            max-height: 98vh !important;
-            border-radius: 12px !important;
-        }
-        .range-view-header {
-            padding: .75vw 1vw !important;
-            gap: 1vw !important;
-        }
-        .range-view-heading h2 {
-            font-size: 1.05vw !important;
-            line-height: 1.25 !important;
-        }
-        .range-view-meta,
-        .range-view-progress {
-            font-size: .78vw !important;
-            line-height: 1.35 !important;
-        }
-        .range-view-progress {
-            padding: .45vw 1vw !important;
-        }
-        .range-view-actions .btn-download {
-            font-size: .78vw !important;
-            padding: .42vw .72vw !important;
-        }
-        .range-view-close {
-            width: 2.35vw !important;
-            height: 2.35vw !important;
-            min-width: 30px;
-            min-height: 30px;
-            font-size: 1.25vw !important;
-        }
-        #allRangeTable {
-            width: 100% !important;
-            min-width: 1120px;
-            table-layout: auto;
-            font-size: .9vw !important;
-        }
-        #allRangeTable th {
-            font-size: .76vw !important;
-            line-height: 1.2 !important;
-            padding: 0 .58vw !important;
-            white-space: nowrap;
-        }
-        #allRangeTable td {
-            font-size: .9vw !important;
-            line-height: 1.25 !important;
-            padding: .48vw .58vw !important;
-            white-space: nowrap;
-        }
-        #allRangeTable thead tr:first-child th {
-            height: 2.1vw;
-            top: 0;
-        }
-        #allRangeTable thead tr:nth-child(2) th {
-            height: 2.1vw;
-            top: 2.1vw;
-        }
-        @media (max-width: 700px) {
-            .range-view-overlay { padding: 0 !important; }
-            .range-view-dialog {
-                width: 100vw !important;
-                height: 100dvh !important;
-                max-height: 100dvh !important;
-                border-radius: 0 !important;
-            }
-            .range-view-header { padding: 12px !important; }
-            .range-view-heading h2 { font-size: 16px !important; }
-            .range-view-meta,
-            .range-view-progress { font-size: 12px !important; }
-            .range-view-progress { padding: 8px 12px !important; }
-            .range-view-actions .btn-download { font-size: 12px !important; padding: 7px 10px !important; }
-            .range-view-close { width: 34px !important; height: 34px !important; font-size: 18px !important; }
-            #allRangeTable { font-size: 13px !important; }
-            #allRangeTable th { font-size: 11px !important; padding: 8px 10px !important; }
-            #allRangeTable td { font-size: 13px !important; padding: 8px 10px !important; }
-            #allRangeTable thead tr:first-child th,
-            #allRangeTable thead tr:nth-child(2) th { height: auto; }
-            #allRangeTable thead tr:nth-child(2) th { top: 34px; }
-        }
+        /* Pengaturan rentang waktu grafik Dashboard dan Historis */
+        .plot-range-panel { background: linear-gradient(120deg, #f0fdf4, #ffffff 72%); border: 1px solid #dcefe3; border-radius: var(--radius); padding: 16px 18px; margin-bottom: 20px; box-shadow: var(--shadow); }
+        .plot-range-heading { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+        .plot-range-heading i { color:var(--unand-green); font-size:19px; }
+        .plot-range-heading h3 { font-size:15px; font-weight:700; color:var(--text-primary); }
+        .plot-range-heading p { color:var(--text-secondary); font-size:11px; margin-top:2px; }
+        .plot-range-content { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(280px,1fr) auto; gap:16px; align-items:end; }
+        .plot-range-label { display:block; font-size:12px; font-weight:700; color:var(--text-primary); margin-bottom:8px; }
+        .plot-preset-list { display:flex; flex-wrap:wrap; gap:6px; }
+        .plot-preset { border:1px solid var(--border-color); background:#fff; color:var(--text-secondary); border-radius:8px; padding:8px 11px; font:600 11px Inter,sans-serif; cursor:pointer; transition:var(--transition); }
+        .plot-preset:hover { border-color:var(--unand-green); color:var(--unand-green); }
+        .plot-preset.active { background:var(--unand-green); color:#fff; border-color:var(--unand-green); }
+        .plot-custom-fields { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+        .plot-custom-fields label { font-size:10px; color:var(--text-secondary); display:flex; flex-direction:column; gap:5px; }
+        .plot-custom-fields input { width:100%; min-width:0; padding:9px 10px; border:1px solid var(--border-color); border-radius:8px; background:#fff; color:var(--text-primary); font:12px Inter,sans-serif; }
+        .plot-range-actions { display:flex; gap:7px; }
+        .plot-range-actions button { border:0; border-radius:8px; padding:10px 13px; font:600 11px Inter,sans-serif; cursor:pointer; white-space:nowrap; }
+        .plot-range-reset { background:#f1f5f9; color:var(--text-primary); }
+        .plot-range-apply { background:var(--unand-green); color:#fff; }
+        .plot-range-note { margin-top:10px; font-size:11px; color:var(--text-secondary); }
+        @media(max-width:1050px) { .plot-range-content { grid-template-columns:1fr 1fr; } .plot-range-actions { grid-column:1/-1; justify-content:flex-end; } }
+        @media(max-width:620px) { .plot-range-panel { padding:13px; } .plot-range-content { grid-template-columns:1fr; } .plot-range-actions { grid-column:auto; } .plot-custom-fields { grid-template-columns:1fr; } }
 
     </style>
 </head>
@@ -1049,6 +949,27 @@
                 <div class="statistics-range-note" id="dashboardStatisticsNote">Statistik berdasarkan data historis yang tersedia.</div>
             </section>
 
+            <!-- Pengaturan rentang waktu grafik realtime Dashboard -->
+            <section class="plot-range-panel" id="dashboardPlotRange">
+                <div class="plot-range-heading"><i class="fas fa-wave-square"></i><div><h3>Pengaturan Rentang Grafik Dashboard</h3><p>Tampilkan data realtime berdasarkan durasi yang dipilih.</p></div></div>
+                <div class="plot-range-content">
+                    <div><span class="plot-range-label">Rentang cepat</span><div class="plot-preset-list">
+                        <button type="button" class="plot-preset" data-dashboard-range="5m">5 Menit</button>
+                        <button type="button" class="plot-preset" data-dashboard-range="15m">15 Menit</button>
+                        <button type="button" class="plot-preset" data-dashboard-range="30m">30 Menit</button>
+                        <button type="button" class="plot-preset active" data-dashboard-range="1h">1 Jam</button>
+                        <button type="button" class="plot-preset" data-dashboard-range="3h">3 Jam</button>
+                        <button type="button" class="plot-preset" data-dashboard-range="6h">6 Jam</button>
+                    </div></div>
+                    <div><span class="plot-range-label">Rentang khusus</span><div class="plot-custom-fields">
+                        <label>Dari<input type="datetime-local" id="dashboardPlotFrom"></label>
+                        <label>Sampai<input type="datetime-local" id="dashboardPlotTo"></label>
+                    </div></div>
+                    <div class="plot-range-actions"><button type="button" class="plot-range-reset" id="dashboardPlotReset"><i class="fas fa-undo"></i> Reset</button><button type="button" class="plot-range-apply" id="dashboardPlotApply"><i class="fas fa-check"></i> Terapkan</button></div>
+                </div>
+                <div class="plot-range-note" id="dashboardPlotNote">Menampilkan data realtime 1 jam terakhir. Data yang diterima ESP32 tetap berjalan.</div>
+            </section>
+
             <!-- Grafik Dashboard: setiap kanal memiliki Tegangan (kiri) dan Arus (kanan) -->
             <div class="charts-grid-container">
                 <section class="chart-section">
@@ -1181,7 +1102,6 @@
                 <div class="table-header">
                     <h3><i class="fas fa-table" style="color:var(--unand-green);"></i> Tabel Data Historis</h3>
                     <div class="table-controls">
-                        <button class="btn-range-view" id="openAllRangeView" type="button"><i class="fas fa-expand"></i> Lihat Semua Data Rentang</button>
                         <button class="btn-download" id="downloadCSV"><i class="fas fa-file-csv"></i> Download CSV</button>
                     </div>
                 </div>
@@ -1275,9 +1195,9 @@
                         <tbody id="tableBody"></tbody>
                     </table>
                 </div>
-                <div class="table-pagination all-mode" id="tablePagination">
+                <div class="table-pagination">
                     <button class="btn-pagination" id="prevPage"><i class="fas fa-chevron-left"></i></button>
-                    <span id="pageInfo">Menampilkan semua data sesuai filter</span>
+                    <span id="pageInfo">Halaman 1 dari 10</span>
                     <button class="btn-pagination" id="nextPage"><i class="fas fa-chevron-right"></i></button>
                     <select id="rowsPerPage">
                         <option value="all" selected>Semua data</option>
@@ -1288,41 +1208,6 @@
                     </select>
                 </div>
             </section>
-
-            <div class="range-view-overlay" id="allRangeModal" aria-hidden="true">
-                <section class="range-view-dialog" role="dialog" aria-modal="true" aria-labelledby="allRangeTitle">
-                    <header class="range-view-header">
-                        <div class="range-view-heading">
-                            <h2 id="allRangeTitle"><i class="fas fa-table" style="color:var(--unand-green);"></i> Semua Data dalam Rentang</h2>
-                            <div class="range-view-meta" id="allRangeMeta">Data mengikuti filter Historis yang diterapkan.</div>
-                        </div>
-                        <div class="range-view-actions">
-                            <button class="btn-download" id="downloadAllRangeCSV" type="button"><i class="fas fa-file-csv"></i> Download CSV</button>
-                            <button class="range-view-close" id="closeAllRangeView" type="button" aria-label="Tutup tampilan semua data">&times;</button>
-                        </div>
-                    </header>
-                    <div class="range-view-progress" id="allRangeProgress" aria-live="polite">Menyiapkan seluruh data rentang...</div>
-                    <div class="range-view-body" id="allRangeScrollArea">
-                        <table id="allRangeTable">
-                            <thead>
-                                <tr>
-                                    <th rowspan="2">Waktu</th>
-                                    <th colspan="2">CH1</th><th colspan="2">CH2</th>
-                                    <th colspan="2">CH3</th><th colspan="2">CH4</th>
-                                    <th rowspan="2">Status</th>
-                                </tr>
-                                <tr>
-                                    <th>Tegangan (mV)</th><th>Arus (mA)</th>
-                                    <th>Tegangan (mV)</th><th>Arus (mA)</th>
-                                    <th>Tegangan (mV)</th><th>Arus (mA)</th>
-                                    <th>Tegangan (mV)</th><th>Arus (mA)</th>
-                                </tr>
-                            </thead>
-                            <tbody id="allRangeTableBody"></tbody>
-                        </table>
-                    </div>
-                </section>
-            </div>
 
         </section>
 
@@ -1667,8 +1552,15 @@
             // Arus dan daya yang diterima dari ESP32 melalui MQTT
             currentFromDevice: [null, null, null, null],
             powerFromDevice: [null, null, null, null],
+            // Nilai resistor selalu bersumber dari konfigurasi ESP32 melalui MQTT.
+            resistanceFromDevice: [null, null, null, null],
             logs: generateLogs(),
             chartRange: '1h',
+            dashboardPlotFrom: null,
+            dashboardPlotTo: null,
+            dashboardQuickMinutes: 60,
+            historicalPlotFrom: null,
+            historicalPlotTo: null,
             filterChannel: 'all',
             filterFrom: null,
             filterTo: null,
@@ -1695,9 +1587,31 @@
             return `<span class="status-badge ${s.class}">${s.label}</span>`;
         }
 
-        // Hambatan perangkat keras tetap untuk seluruh kanal.
-        const FIXED_RESISTANCE_OHM = 510;
-        function formatFixedResistance() { return FIXED_RESISTANCE_OHM.toString(); }
+        // Terapkan konfigurasi resistor yang dikirim ESP32 (mfc/status atau mfc/data).
+        function applyDeviceResistanceChannels(channels) {
+            if (!Array.isArray(channels)) return false;
+            let changed = false;
+            channels.forEach(ch => {
+                const channelNumber = Number(ch?.channel);
+                const idx = channelNumber - 1;
+                const resistance = Number(ch?.resistance_ohm);
+                if (idx >= 0 && idx < 4 && ch?.resistance_ohm !== null &&
+                    ch?.resistance_ohm !== undefined && ch?.resistance_ohm !== '' &&
+                    Number.isFinite(resistance) && resistance > 0) {
+                    state.resistanceFromDevice[idx] = resistance;
+                    changed = true;
+                }
+            });
+            return changed;
+        }
+
+        function formatDeviceResistance(value) {
+            const resistance = Number(value);
+            if (!Number.isFinite(resistance) || resistance <= 0) return '--';
+            return Number.isInteger(resistance)
+                ? String(resistance)
+                : resistance.toLocaleString('id-ID', { maximumFractionDigits: 3 });
+        }
 
         // ============================================================
         // RIWAYAT AKTUAL: semua sampel mengikuti event MQTT dari ESP32
@@ -1917,23 +1831,6 @@
             return data.slice(start, end);
         }
 
-        // Format satu baris historis untuk tabel utama dan tampilan semua data.
-        function historicalRowToHtml(row) {
-            const cells = [row.time || '--'];
-            for (let i = 0; i < 4; i++) {
-                const voltage = row.channels?.[i];
-                const current = row.currents?.[i];
-                cells.push(
-                    voltage === null || voltage === undefined || !Number.isFinite(Number(voltage)) ? '--' : Number(voltage).toFixed(3),
-                    current === null || current === undefined || !Number.isFinite(Number(current)) ? '--' : Number(current).toFixed(3)
-                );
-            }
-            const status = String(row.status || 'Tersimpan').replace(/[&<>"']/g, char => ({
-                '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
-            }[char]));
-            return '<tr>' + cells.map(value => `<td>${value}</td>`).join('') + `<td>${status}</td></tr>`;
-        }
-
         // Menampilkan data historis dengan kolom tegangan dan arus untuk setiap kanal.
         function renderTable() {
             const data = getFilteredData();
@@ -1946,16 +1843,24 @@
             if (!tbody) return;
 
             if (!pageData.length) {
-                tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--text-secondary);">Belum ada data historis pada rentang ini</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--text-secondary);">Belum ada data historis</td></tr>';
             } else {
-                tbody.innerHTML = pageData.map(historicalRowToHtml).join('');
+                tbody.innerHTML = pageData.map(row => {
+                    const cells = [row.time || '--'];
+                    for (let i = 0; i < 4; i++) {
+                        const voltage = row.channels?.[i];
+                        const current = row.currents?.[i];
+                        cells.push(
+                            voltage === null || voltage === undefined || !Number.isFinite(Number(voltage)) ? '--' : Number(voltage).toFixed(3),
+                            current === null || current === undefined || !Number.isFinite(Number(current)) ? '--' : Number(current).toFixed(3)
+                        );
+                    }
+                    const status = row.status || 'Tersimpan';
+                    return '<tr>' + cells.map(value => `<td>${value}</td>`).join('') + `<td>${status}</td></tr>`;
+                }).join('');
             }
 
-            const pagination = $('tablePagination');
-            if (pagination) pagination.classList.toggle('all-mode', !Number.isFinite(state.rowsPerPage));
-            $('pageInfo').textContent = Number.isFinite(state.rowsPerPage)
-                ? `Halaman ${state.currentPage} dari ${totalPages} • ${data.length.toLocaleString('id-ID')} data`
-                : `Menampilkan semua ${data.length.toLocaleString('id-ID')} data sesuai filter`;
+            $('pageInfo').textContent = Number.isFinite(state.rowsPerPage) ? `Halaman ${state.currentPage} dari ${totalPages} • ${data.length} data` : `Menampilkan semua ${data.length} data historis`;
             $('prevPage').disabled = state.currentPage <= 1 || data.length === 0;
             $('nextPage').disabled = state.currentPage >= totalPages || data.length === 0;
         }
@@ -2042,7 +1947,7 @@
                                 </div>
                                 <div class="value-box">
                                     <span class="label">Resistor</span>
-                                    <span class="value">510</span>
+                                    <span class="value">${formatDeviceResistance(state.resistanceFromDevice[idx])}</span>
                                     <span class="unit">Ω</span>
                                 </div>
                             </div>
@@ -2137,7 +2042,7 @@
         function renderHistoricalStatistics() {
             // Gunakan sumber data dan filter yang sama persis dengan tabel serta grafik.
             // Abaikan null/undefined/teks kosong agar kanal tanpa data tidak dihitung sebagai nol.
-            const rows = getFilteredData();
+            const rows = getHistoricalPlotData();
             const voltageValues = [];
             const currentValues = [];
             const isRealMeasurement = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
@@ -2155,10 +2060,7 @@
 
             const note = $('historicalStatisticsNote');
             if (note) {
-                const from = state.filterFrom ? formatDateTime24(new Date(state.filterFrom), true) : 'awal data';
-                const to = state.filterTo ? formatDateTime24(new Date(state.filterTo), true) : 'data terbaru';
-                const channel = state.filterChannel === 'all' ? 'Semua Kanal' : `CH${state.filterChannel}`;
-                note.textContent = `${channel} • ${from} sampai ${to} • ${rows.length.toLocaleString('id-ID')} sampel tabel.`;
+                note.textContent = `Semua kanal • seluruh data TiDB • ${rows.length.toLocaleString('id-ID')} sampel grafik.`;
             }
         }
 
@@ -2183,7 +2085,14 @@
         function renderMainCharts() {
             // Grafik pada halaman Dashboard hanya memakai buffer realtime MQTT.
             // Data histori TiDB hanya ditampilkan pada halaman Historis.
-            const realtimeData = (state.realtimeSamples || []).slice(-60);
+            const from = Number.isFinite(state.dashboardQuickMinutes)
+                ? Date.now() - state.dashboardQuickMinutes * 60000
+                : (state.dashboardPlotFrom ? new Date(state.dashboardPlotFrom).getTime() : null);
+            const to = state.dashboardPlotTo ? new Date(state.dashboardPlotTo).getTime() + 59999 : null;
+            const realtimeData = (state.realtimeSamples || []).filter(row => {
+                const t = new Date(row.timestamp).getTime();
+                return Number.isFinite(t) && (from === null || t >= from) && (to === null || t <= to);
+            });
             const labels = realtimeData.map(formatChartTime);
 
             for (let index = 0; index < 4; index++) {
@@ -2235,12 +2144,21 @@
         }
 
 
+        function getHistoricalPlotData() {
+            // Grafik Historis kembali ke setelan semula: tampilkan seluruh data TiDB.
+            return getAllHistoricalData();
+        }
+
         function renderHistoricalCharts() {
-            // Grafik memakai seluruh baris data historis hasil filter, bukan data halaman tabel.
-            // Karena itu grafik tetap mencakup semua sampel meskipun tabel dipaginasi.
-            const data = getFilteredData();
+            // Grafik historis mengikuti pengaturan rentang grafik, terpisah dari filter tabel.
+            const data = getHistoricalPlotData();
             // Sumbu X hanya menampilkan jam dan menit, tanpa tanggal/tahun.
-            const labels = data.map(formatChartTime);
+            const labels = data.map(row => {
+                const t = getRowTimestamp(row);
+                if (!Number.isFinite(t)) return '';
+                const d = new Date(t);
+                return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+            });
             for (let index = 0; index < 4; index++) {
                 const channel = index + 1;
                 const color = CHANNEL_COLORS[index];
@@ -2363,6 +2281,57 @@
         });
 
         // ============================================================
+        // PENGATURAN RENTANG WAKTU GRAFIK
+        // ============================================================
+        function toLocalDateTimeInput(date) {
+            const d = new Date(date);
+            const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+            return local.toISOString().slice(0, 16);
+        }
+
+        function setActivePreset(selector, value, attribute) {
+            document.querySelectorAll(selector).forEach(button => button.classList.toggle('active', button.getAttribute(attribute) === value));
+        }
+
+        function applyDashboardQuickRange(range) {
+            const minutes = { '5m':5, '15m':15, '30m':30, '1h':60, '3h':180, '6h':360 }[range];
+            if (!minutes) return;
+            const now = new Date();
+            state.dashboardQuickMinutes = minutes;
+            state.dashboardPlotFrom = toLocalDateTimeInput(new Date(now.getTime() - minutes * 60000));
+            state.dashboardPlotTo = null; // terus bergerak mengikuti waktu terbaru
+            $('dashboardPlotFrom').value = state.dashboardPlotFrom;
+            $('dashboardPlotTo').value = '';
+            setActivePreset('[data-dashboard-range]', range, 'data-dashboard-range');
+            renderMainCharts();
+            $('dashboardPlotNote').textContent = `Menampilkan data ${minutes < 60 ? minutes + ' menit' : (minutes / 60) + ' jam'} terakhir dan terus diperbarui saat data ESP32 diterima.`;
+        }
+
+        document.querySelectorAll('[data-dashboard-range]').forEach(button => button.addEventListener('click', () => applyDashboardQuickRange(button.dataset.dashboardRange)));
+        $('dashboardPlotApply')?.addEventListener('click', () => {
+            const from = $('dashboardPlotFrom').value;
+            const to = $('dashboardPlotTo').value;
+            if (from && to && new Date(from).getTime() > new Date(to).getTime()) { showToast('warning', 'Waktu mulai tidak boleh melewati waktu akhir.'); return; }
+            state.dashboardQuickMinutes = null;
+            state.dashboardPlotFrom = from || null;
+            state.dashboardPlotTo = to || null;
+            setActivePreset('[data-dashboard-range]', '', 'data-dashboard-range');
+            renderMainCharts();
+            $('dashboardPlotNote').textContent = from || to ? `Rentang khusus: ${from || 'awal sampel'} sampai ${to || 'data terbaru'}.` : 'Menampilkan seluruh sampel realtime yang masih tersedia di buffer.';
+        });
+        $('dashboardPlotReset')?.addEventListener('click', () => {
+            state.dashboardQuickMinutes = null;
+            state.dashboardPlotFrom = null; state.dashboardPlotTo = null;
+            $('dashboardPlotFrom').value = ''; $('dashboardPlotTo').value = '';
+            setActivePreset('[data-dashboard-range]', '', 'data-dashboard-range');
+            renderMainCharts();
+            $('dashboardPlotNote').textContent = 'Menampilkan seluruh sampel realtime yang masih tersedia di buffer.';
+        });
+
+        // Rentang awal Dashboard 1 jam terakhir; Historis menampilkan seluruh data TiDB.
+        applyDashboardQuickRange('1h');
+
+        // ============================================================
         // PAGINATION
         // ============================================================
         $('prevPage').addEventListener('click', function() { if (state.currentPage > 1) { state.currentPage--; renderTable(); } });
@@ -2370,77 +2339,7 @@
             const totalPages = Number.isFinite(state.rowsPerPage) ? Math.ceil(getFilteredData().length / state.rowsPerPage) : 1;
             if (state.currentPage < totalPages) { state.currentPage++; renderTable(); }
         });
-        $('rowsPerPage').addEventListener('change', function() {
-            state.rowsPerPage = this.value === 'all' ? Infinity : Math.max(1, parseInt(this.value, 10) || 10);
-            state.currentPage = 1;
-            renderTable();
-        });
-
-        // Tampilkan seluruh data hasil filter langsung pada tabel utama secara default.
-        $('rowsPerPage').value = 'all';
-        state.rowsPerPage = Infinity;
-
-        // Tampilan khusus seluruh sampel pada rentang/channel yang sedang diterapkan.
-        let allRangeRenderToken = 0;
-        function openAllRangeView() {
-            const modal = $('allRangeModal');
-            const tbody = $('allRangeTableBody');
-            if (!modal || !tbody) return;
-
-            const rows = getFilteredData().slice();
-            const channelLabel = state.filterChannel === 'all' ? 'Semua Kanal' : `CH${state.filterChannel}`;
-            const fromLabel = state.filterFrom ? formatDateTime24(new Date(state.filterFrom), true) : 'awal data';
-            const toLabel = state.filterTo ? formatDateTime24(new Date(state.filterTo), true) : 'data terbaru';
-            $('allRangeMeta').textContent = `${channelLabel} • ${fromLabel} sampai ${toLabel} • ${rows.length.toLocaleString('id-ID')} sampel`;
-            $('allRangeProgress').textContent = rows.length
-                ? `Memuat 0 dari ${rows.length.toLocaleString('id-ID')} baris...`
-                : 'Tidak ada data pada rentang dan kanal yang dipilih.';
-            tbody.innerHTML = '';
-            modal.classList.add('active');
-            modal.setAttribute('aria-hidden', 'false');
-            document.body.classList.add('range-modal-open');
-            $('closeAllRangeView')?.focus();
-
-            const renderToken = ++allRangeRenderToken;
-            let index = 0;
-            const batchSize = 250;
-            function appendBatch() {
-                if (renderToken !== allRangeRenderToken || !modal.classList.contains('active')) return;
-                const batch = rows.slice(index, index + batchSize);
-                if (batch.length) {
-                    tbody.insertAdjacentHTML('beforeend', batch.map(historicalRowToHtml).join(''));
-                    index += batch.length;
-                    $('allRangeProgress').textContent = `Memuat ${index.toLocaleString('id-ID')} dari ${rows.length.toLocaleString('id-ID')} baris...`;
-                }
-                if (index < rows.length) {
-                    requestAnimationFrame(appendBatch);
-                } else if (rows.length) {
-                    $('allRangeProgress').textContent = `Selesai • ${rows.length.toLocaleString('id-ID')} baris ditampilkan. Gulir tabel untuk melihat seluruh data.`;
-                }
-            }
-            if (rows.length) requestAnimationFrame(appendBatch);
-        }
-
-        function closeAllRangeView() {
-            allRangeRenderToken++;
-            const modal = $('allRangeModal');
-            if (modal) {
-                modal.classList.remove('active');
-                modal.setAttribute('aria-hidden', 'true');
-            }
-            document.body.classList.remove('range-modal-open');
-            $('openAllRangeView')?.focus();
-        }
-
-        $('openAllRangeView')?.addEventListener('click', openAllRangeView);
-        $('closeAllRangeView')?.addEventListener('click', closeAllRangeView);
-        $('downloadAllRangeCSV')?.addEventListener('click', () => $('downloadCSV')?.click());
-        $('allRangeModal')?.addEventListener('click', event => {
-            if (event.target === $('allRangeModal')) closeAllRangeView();
-        });
-        document.addEventListener('keydown', event => {
-            if (event.key === 'Escape' && $('allRangeModal')?.classList.contains('active')) closeAllRangeView();
-        });
+        $('rowsPerPage').addEventListener('change', function() { state.rowsPerPage = this.value === 'all' ? Infinity : Math.max(1, parseInt(this.value, 10) || 10); state.currentPage = 1; renderTable(); });
 
         // ============================================================
         // NAVIGATION & SIDEBAR
@@ -2771,6 +2670,12 @@
                                 newData[idx] = rawVoltage === null || rawVoltage === undefined || rawVoltage === '' ? NaN : Number(rawVoltage);
                                 state.currentFromDevice[idx] = (ch.current_mA === null || ch.current_mA === undefined) ? null : Number(ch.current_mA);
                                 state.powerFromDevice[idx] = (ch.power_mW === null || ch.power_mW === undefined) ? null : Number(ch.power_mW);
+                                if (ch.resistance_ohm !== null && ch.resistance_ohm !== undefined && ch.resistance_ohm !== '') {
+                                    const resistance = Number(ch.resistance_ohm);
+                                    if (Number.isFinite(resistance) && resistance > 0) {
+                                        state.resistanceFromDevice[idx] = resistance;
+                                    }
+                                }
                             }
                         });
 
@@ -2796,7 +2701,7 @@
                                 channels: newData.map(v => Number.isFinite(Number(v)) ? Number(v) : null),
                                 currents: state.currentFromDevice.map(v => v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v))
                             });
-                            if (state.realtimeSamples.length > 300) state.realtimeSamples.splice(0, state.realtimeSamples.length - 300);
+                            if (state.realtimeSamples.length > 30000) state.realtimeSamples.splice(0, state.realtimeSamples.length - 30000);
                             updateLastMeasurementDisplay();
                             renderStats(); renderChannels(); renderMainCharts();
 
@@ -2829,6 +2734,11 @@
                     } else if (topic === MQTT_CONFIG.topics.status) {
                         lastDeviceTime = Date.now();
                         updateSystemStatus();
+                        // Konfigurasi resistor pada mfc/status adalah sumber utama saat
+                        // halaman baru dibuka, tersambung ulang, atau ESP32 mengubah setting.
+                        if (applyDeviceResistanceChannels(message.channels)) {
+                            renderChannels();
+                        }
                         // ESP32 menjadi sumber kebenaran untuk jadwal pengukuran/pengiriman.
                         // Web tidak mengirim atau memaksakan interval maupun batas durasi.
                         if (message.measurement_active !== undefined) {
