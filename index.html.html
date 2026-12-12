@@ -817,26 +817,27 @@
             font: inherit;
         }
 
-        /* Tampilan khusus seluruh data pada rentang aktif */
+        /* Tampilan khusus seluruh data: gunakan seluruh viewport pada zoom browser 100%. */
         .range-data-modal {
             display: none;
             position: fixed;
             inset: 0;
             z-index: 10050;
-            padding: 2vh 1.5vw;
+            padding: 0;
             background: rgba(15, 23, 42, 0.62);
-            align-items: center;
-            justify-content: center;
+            align-items: stretch;
+            justify-content: stretch;
         }
         .range-data-modal.show { display: flex; }
         .range-data-dialog {
-            width: 97vw;
-            height: 96vh;
-            max-width: 1900px;
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            max-width: none;
             background: #fff;
-            border: 1px solid #dbe4ec;
-            border-radius: 14px;
-            box-shadow: 0 24px 70px rgba(15, 23, 42, 0.25);
+            border: 0;
+            border-radius: 0;
+            box-shadow: none;
             display: flex;
             flex-direction: column;
             overflow: hidden;
@@ -848,7 +849,7 @@
             align-items: center;
             justify-content: space-between;
             gap: 16px;
-            padding: 14px 18px;
+            padding: 16px 22px;
             border-bottom: 1px solid var(--border-color);
             background: linear-gradient(90deg, #f0fdf4, #fff);
         }
@@ -856,7 +857,7 @@
         .range-data-heading h2 {
             margin: 0;
             color: #1e293b;
-            font-size: 18px;
+            font-size: 20px;
             font-weight: 750;
         }
         .range-data-heading h2 i { color: var(--unand-green); margin-right: 8px; }
@@ -893,23 +894,25 @@
         }
         #allRangeTable {
             width: 100%;
-            min-width: 1120px;
+            min-width: 1280px;
             border-collapse: separate;
             border-spacing: 0;
-            font-size: 12px;
+            font-size: 14px;
         }
         #allRangeTable thead th {
             position: sticky;
             top: 0;
             z-index: 5;
             background: #f8fafc;
-            padding: 9px 11px;
+            padding: 12px 14px;
             border-bottom: 1px solid #dbe2ea;
             white-space: nowrap;
+            font-size: 12px;
         }
-        #allRangeTable thead tr:nth-child(2) th { top: 35px; }
+        #allRangeTable thead tr:nth-child(2) th { top: 42px; }
         #allRangeTable td {
-            padding: 7px 11px;
+            padding: 10px 14px;
+            font-size: 14px;
             border-bottom: 1px solid #edf0f3;
             white-space: nowrap;
             font-variant-numeric: tabular-nums;
@@ -929,14 +932,30 @@
         .range-data-footer-hint { color: #94a3b8; }
         @media (max-width: 700px) {
             .range-data-modal { padding: 0; }
-            .range-data-dialog { width: 100vw; height: 100dvh; max-width: none; border-radius: 0; }
+            .range-data-dialog { width: 100vw; height: 100vh; height: 100dvh; max-width: none; border-radius: 0; }
             .range-data-header { padding: 11px 12px; align-items: flex-start; }
-            .range-data-heading h2 { font-size: 15px; }
-            .range-data-heading p { font-size: 10px; }
-            .range-data-actions .btn-download { font-size: 10px; padding: 7px 9px; }
+            .range-data-heading h2 { font-size: 17px; }
+            .range-data-heading p { font-size: 11px; }
+            .range-data-actions .btn-download { font-size: 11px; padding: 8px 10px; }
             .range-data-footer-hint { display: none; }
-            #historicalTableScroll { height: 55vh; min-height: 320px; }
+            #allRangeTable { min-width: 1280px; font-size: 13px; }
         }
+
+
+        /* FINAL: modal rentang menggunakan seluruh layar; konten yang panjang di-scroll di dalamnya. */
+        #allRangeModal { padding: 0 !important; align-items: stretch !important; justify-content: stretch !important; }
+        #allRangeModal .range-data-dialog {
+            width: 100vw !important;
+            max-width: none !important;
+            height: 100vh !important;
+            height: 100dvh !important;
+            border: 0 !important;
+            border-radius: 0 !important;
+        }
+        #allRangeScroll { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+        #allRangeTable { width: 100%; min-width: 1280px; font-size: 14px; }
+        #allRangeTable td { font-size: 14px; padding: 10px 14px; }
+        #allRangeTable thead th { padding: 12px 14px; font-size: 12px; }
 
     </style>
 </head>
@@ -2229,78 +2248,138 @@
             return '<tr>' + cells.map(value => `<td>${value}</td>`).join('') + `<td>${status}</td></tr>`;
         }
 
-        function renderTable() {
-            const filteredData = getFilteredData();
-            renderHistoricalStatistics();
-            // Dalam mode live, record terbaru berada di bagian atas tabel.
-            const data = historyLiveMode ? filteredData.slice().reverse() : filteredData;
-            const batchSize = Number.isFinite(state.rowsPerPage) ? Math.max(1, state.rowsPerPage) : 10;
-            const totalBatches = Math.max(1, Math.ceil(data.length / batchSize));
-            state.currentPage = Math.min(Math.max(1, state.currentPage), totalBatches);
-            const visibleCount = Math.min(data.length, state.currentPage * batchSize);
-            const visibleData = data.slice(0, visibleCount);
-            const tbody = $('tableBody');
-            if (!tbody) return;
+        // Tabel utama: muat 10 baris pertama, lalu tambahkan batch berikutnya
+        // saat sentinel mendekati viewport bagian bawah. Baris yang sudah tampil
+        // tidak digambar ulang sehingga posisi scroll tidak meloncat.
+        let historicalTableViewData = [];
+        let historicalTableVisibleCount = 0;
+        let historicalTableObserver = null;
+        let tableAutoLoadScheduled = false;
 
-            if (!visibleData.length) {
-                tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--text-secondary);">Belum ada data pada rentang yang diterapkan</td></tr>';
-            } else {
-                tbody.innerHTML = visibleData.map(renderHistoricalRowHtml).join('');
-            }
+        function getHistoricalTableBatchSize() {
+            return Math.max(1, Number.parseInt(state.rowsPerPage, 10) || 10);
+        }
 
+        function updateHistoricalTableProgress() {
+            const total = historicalTableViewData.length;
+            const shown = Math.min(historicalTableVisibleCount, total);
             const info = $('pageInfo');
             if (info) {
-                info.textContent = data.length
-                    ? `Menampilkan ${visibleCount.toLocaleString('id-ID')} dari ${data.length.toLocaleString('id-ID')} data • Gulir ke bawah untuk memuat berikutnya otomatis`
+                info.textContent = total
+                    ? `Menampilkan ${shown.toLocaleString('id-ID')} dari ${total.toLocaleString('id-ID')} data • Gulir ke bawah untuk memuat berikutnya otomatis`
                     : 'Tidak ada data pada rentang yang diterapkan.';
             }
             if ($('prevPage')) $('prevPage').disabled = true;
-            if ($('nextPage')) $('nextPage').disabled = visibleCount >= data.length;
+            if ($('nextPage')) $('nextPage').disabled = shown >= total;
         }
 
-        // Tabel utama memuat batch berikutnya otomatis saat pengguna menggulir mendekati bagian bawah.
-        let tableAutoLoadScheduled = false;
+        function removeHistoricalTableSentinel() {
+            historicalTableObserver?.disconnect();
+            historicalTableObserver = null;
+            $('historicalTableLoadSentinel')?.remove();
+        }
+
+        function attachHistoricalTableSentinel() {
+            removeHistoricalTableSentinel();
+            const tbody = $('tableBody');
+            const scrollBox = $('historicalTableScroll');
+            if (!tbody || !scrollBox || historicalTableVisibleCount >= historicalTableViewData.length) {
+                updateHistoricalTableProgress();
+                return;
+            }
+
+            const sentinelRow = document.createElement('tr');
+            sentinelRow.id = 'historicalTableLoadSentinel';
+            sentinelRow.innerHTML = '<td colspan="10" style="text-align:center;padding:12px;color:#64748b;font-size:12px;"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Gulir untuk memuat data berikutnya…</td>';
+            tbody.appendChild(sentinelRow);
+
+            if ('IntersectionObserver' in window) {
+                historicalTableObserver = new IntersectionObserver(entries => {
+                    if (entries.some(entry => entry.isIntersecting)) loadNextHistoricalTableBatch();
+                }, { root: scrollBox, rootMargin: '0px 0px 220px 0px', threshold: 0 });
+                historicalTableObserver.observe(sentinelRow);
+            } else {
+                maybeAutoLoadHistoricalTable();
+            }
+            updateHistoricalTableProgress();
+        }
+
+        function renderTable() {
+            renderHistoricalStatistics();
+            // Dalam mode live, record terbaru berada di bagian atas tabel.
+            const filteredData = getFilteredData();
+            historicalTableViewData = historyLiveMode ? filteredData.slice().reverse() : filteredData.slice();
+
+            const tbody = $('tableBody');
+            if (!tbody) return;
+            removeHistoricalTableSentinel();
+
+            const batchSize = getHistoricalTableBatchSize();
+            // state.currentPage merekam jumlah batch yang telah diminta agar refresh
+            // data live tidak mengembalikan pengguna ke 10 baris pertama.
+            const desiredCount = state.currentPage > 1
+                ? state.currentPage * batchSize
+                : batchSize;
+            historicalTableVisibleCount = Math.min(historicalTableViewData.length, desiredCount);
+            state.currentPage = Math.max(1, Math.ceil(historicalTableVisibleCount / batchSize));
+
+            if (!historicalTableViewData.length) {
+                tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--text-secondary);">Belum ada data pada rentang yang diterapkan</td></tr>';
+                updateHistoricalTableProgress();
+                return;
+            }
+
+            tbody.innerHTML = historicalTableViewData
+                .slice(0, historicalTableVisibleCount)
+                .map(renderHistoricalRowHtml).join('');
+            attachHistoricalTableSentinel();
+
+            // Jika isi batch pertama belum memenuhi tinggi area scroll, observer akan
+            // menambahkan batch berikutnya sampai area memiliki cukup isi untuk digulir.
+        }
+
         function loadNextHistoricalTableBatch() {
-            const dataCount = getFilteredData().length;
-            const batchSize = Number.isFinite(state.rowsPerPage) ? Math.max(1, state.rowsPerPage) : 10;
-            if (state.currentPage * batchSize >= dataCount) return false;
-            state.currentPage += 1;
-            renderTable();
+            if (tableAutoLoadScheduled || historicalTableVisibleCount >= historicalTableViewData.length) return false;
+            tableAutoLoadScheduled = true;
+            historicalTableObserver?.disconnect();
+            historicalTableObserver = null;
+
+            requestAnimationFrame(() => {
+                const tbody = $('tableBody');
+                const batchSize = getHistoricalTableBatchSize();
+                const nextEnd = Math.min(historicalTableViewData.length, historicalTableVisibleCount + batchSize);
+                const nextRows = historicalTableViewData.slice(historicalTableVisibleCount, nextEnd);
+                $('historicalTableLoadSentinel')?.remove();
+                if (tbody && nextRows.length) {
+                    tbody.insertAdjacentHTML('beforeend', nextRows.map(renderHistoricalRowHtml).join(''));
+                    historicalTableVisibleCount = nextEnd;
+                    state.currentPage = Math.max(1, Math.ceil(historicalTableVisibleCount / batchSize));
+                }
+                attachHistoricalTableSentinel();
+                tableAutoLoadScheduled = false;
+            });
             return true;
         }
 
+        // Fallback untuk browser yang tidak mendukung IntersectionObserver.
         function maybeAutoLoadHistoricalTable() {
             if (tableAutoLoadScheduled || !$('page-historical')?.classList.contains('active')) return;
             const scrollBox = $('historicalTableScroll');
-            if (!scrollBox) return;
-            const dataCount = getFilteredData().length;
-            const batchSize = Number.isFinite(state.rowsPerPage) ? Math.max(1, state.rowsPerPage) : 10;
-            if (state.currentPage * batchSize >= dataCount) return;
-
-            const boxRect = scrollBox.getBoundingClientRect();
-            const pageNearTableEnd = boxRect.bottom <= window.innerHeight + 140 && boxRect.bottom > -boxRect.height;
-            const insideScrollNearEnd = scrollBox.scrollHeight > scrollBox.clientHeight + 8 &&
-                scrollBox.scrollHeight - scrollBox.scrollTop - scrollBox.clientHeight < 120;
-
-            if (pageNearTableEnd || insideScrollNearEnd) {
-                tableAutoLoadScheduled = true;
-                requestAnimationFrame(() => {
-                    loadNextHistoricalTableBatch();
-                    tableAutoLoadScheduled = false;
-                });
-            }
+            if (!scrollBox || historicalTableVisibleCount >= historicalTableViewData.length) return;
+            const nearBottom = scrollBox.scrollHeight - scrollBox.scrollTop - scrollBox.clientHeight < 240;
+            if (nearBottom) loadNextHistoricalTableBatch();
         }
 
         const historicalTableScroll = $('historicalTableScroll');
         historicalTableScroll?.addEventListener('scroll', maybeAutoLoadHistoricalTable, { passive: true });
-        window.addEventListener('scroll', maybeAutoLoadHistoricalTable, { passive: true });
 
-        // Tampilan khusus semua sampel dalam rentang aktif. Baris dimuat bertahap
-        // agar ribuan record tidak dibuat sekaligus menjadi elemen DOM.
+        // Tampilan khusus seluruh sampel dalam rentang aktif. Baris ditambahkan
+        // bertahap dengan IntersectionObserver sehingga tidak perlu tombol Next.
         const ALL_RANGE_BATCH_SIZE = 250;
         let allRangeModalData = [];
         let allRangeRenderedCount = 0;
         let allRangeLoadScheduled = false;
+        let allRangeObserver = null;
 
         function updateAllRangeModalProgress() {
             const total = allRangeModalData.length;
@@ -2314,30 +2393,65 @@
             }
         }
 
-        function appendAllRangeBatch() {
-            if (allRangeRenderedCount >= allRangeModalData.length) return;
-            const nextRows = allRangeModalData.slice(allRangeRenderedCount, allRangeRenderedCount + ALL_RANGE_BATCH_SIZE);
-            $('allRangeTableBody').insertAdjacentHTML('beforeend', nextRows.map(renderHistoricalRowHtml).join(''));
-            allRangeRenderedCount += nextRows.length;
+        function removeAllRangeSentinel() {
+            allRangeObserver?.disconnect();
+            allRangeObserver = null;
+            $('allRangeLoadSentinel')?.remove();
+        }
+
+        function attachAllRangeSentinel() {
+            removeAllRangeSentinel();
+            const tbody = $('allRangeTableBody');
+            const scroller = $('allRangeScroll');
+            if (!tbody || !scroller || allRangeRenderedCount >= allRangeModalData.length) {
+                updateAllRangeModalProgress();
+                return;
+            }
+            const sentinelRow = document.createElement('tr');
+            sentinelRow.id = 'allRangeLoadSentinel';
+            sentinelRow.innerHTML = '<td colspan="10" style="text-align:center;padding:14px;color:#64748b;font-size:13px;"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Gulir untuk memuat sampel berikutnya…</td>';
+            tbody.appendChild(sentinelRow);
+            if ('IntersectionObserver' in window) {
+                allRangeObserver = new IntersectionObserver(entries => {
+                    if (entries.some(entry => entry.isIntersecting)) appendAllRangeBatch();
+                }, { root: scroller, rootMargin: '0px 0px 260px 0px', threshold: 0 });
+                allRangeObserver.observe(sentinelRow);
+            } else {
+                maybeLoadMoreAllRangeRows();
+            }
             updateAllRangeModalProgress();
+        }
+
+        function appendAllRangeBatch() {
+            if (allRangeLoadScheduled || allRangeRenderedCount >= allRangeModalData.length) return;
+            allRangeLoadScheduled = true;
+            allRangeObserver?.disconnect();
+            allRangeObserver = null;
+            requestAnimationFrame(() => {
+                const tbody = $('allRangeTableBody');
+                const nextRows = allRangeModalData.slice(allRangeRenderedCount, allRangeRenderedCount + ALL_RANGE_BATCH_SIZE);
+                $('allRangeLoadSentinel')?.remove();
+                if (tbody && nextRows.length) {
+                    tbody.insertAdjacentHTML('beforeend', nextRows.map(renderHistoricalRowHtml).join(''));
+                    allRangeRenderedCount += nextRows.length;
+                }
+                attachAllRangeSentinel();
+                allRangeLoadScheduled = false;
+            });
         }
 
         function maybeLoadMoreAllRangeRows() {
             if (allRangeLoadScheduled || !$('allRangeModal')?.classList.contains('show')) return;
             const scroller = $('allRangeScroll');
             if (!scroller || allRangeRenderedCount >= allRangeModalData.length) return;
-            if (scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 180) {
-                allRangeLoadScheduled = true;
-                requestAnimationFrame(() => {
-                    appendAllRangeBatch();
-                    allRangeLoadScheduled = false;
-                });
-            }
+            if (scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < 260) appendAllRangeBatch();
         }
 
         function openAllRangeDataView() {
             allRangeModalData = getFilteredData().slice();
             allRangeRenderedCount = 0;
+            allRangeLoadScheduled = false;
+            removeAllRangeSentinel();
             $('allRangeTableBody').innerHTML = '';
             if (!allRangeModalData.length) {
                 showToast('warning', 'Tidak ada data pada rentang yang diterapkan.');
@@ -2357,6 +2471,8 @@
         }
 
         function closeAllRangeDataView() {
+            allRangeObserver?.disconnect();
+            allRangeObserver = null;
             $('allRangeModal')?.classList.remove('show');
             $('allRangeModal')?.setAttribute('aria-hidden', 'true');
             document.body.style.overflow = '';
