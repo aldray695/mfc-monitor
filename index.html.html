@@ -2795,10 +2795,22 @@
                 ? Date.now() - state.dashboardQuickMinutes * 60000
                 : (state.dashboardPlotFrom ? new Date(state.dashboardPlotFrom).getTime() : null);
             const to = state.dashboardPlotTo ? new Date(state.dashboardPlotTo).getTime() + 59999 : null;
-            const realtimeData = (state.realtimeSamples || []).filter(row => {
-                const t = new Date(row.timestamp).getTime();
-                return Number.isFinite(t) && (from === null || t >= from) && (to === null || t <= to);
-            });
+           
+const realtimeData = (state.realtimeSamples || [])
+    .filter(row => {
+        const t = new Date(row.timestamp).getTime();
+
+        return Number.isFinite(t) &&
+            (from === null || t >= from) &&
+            (to === null || t <= to);
+    })
+    .sort((a, b) =>
+        new Date(a.timestamp).getTime() -
+        new Date(b.timestamp).getTime()
+    );
+
+const labels = realtimeData.map(formatChartTime);
+
             const labels = realtimeData.map(formatChartTime);
 
             for (let index = 0; index < 4; index++) {
@@ -3439,29 +3451,79 @@
 
                         if (newData.length === 4 && newData.every(v => v !== undefined)) {
                             
-                            // Setiap paket ESP32 menjadi satu sampel historis aktual.
-                            // Timestamp dari perangkat dipakai bila tersedia; jika tidak, waktu browser.
-                            // Histori disimpan oleh backend TiDB dan dibaca melalui API.
-                            // MQTT hanya memperbarui tampilan realtime agar tidak menggandakan baris.
 
-                            // Perbarui nilai terbaru di Dashboard.
-                            state.currentData = newData;
-                            // Simpan sampel hanya di buffer realtime halaman Dashboard.
-                            // Timestamp perangkat diprioritaskan; fallback ke waktu penerimaan MQTT.
-                            const packetTime = message.measured_at || message.timestamp || message.time || new Date().toISOString();
-                            const packetDate = new Date(packetTime);
-                            const realtimeTimestamp = Number.isNaN(packetDate.getTime()) ? new Date() : packetDate;
-                            state.realtimeLastTimestamp = realtimeTimestamp.toISOString();
-                            state.realtimeSampleCount += 1;
-                            state.realtimeSamples.push({
-                                timestamp: realtimeTimestamp.toISOString(),
-                                time: formatDateTime24(realtimeTimestamp, true),
-                                channels: newData.map(v => Number.isFinite(Number(v)) ? Number(v) : null),
-                                currents: state.currentFromDevice.map(v => v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v))
-                            });
-                            if (state.realtimeSamples.length > 30000) state.realtimeSamples.splice(0, state.realtimeSamples.length - 30000);
-                            updateLastMeasurementDisplay();
-                            renderStats(); renderChannels(); renderMainCharts();
+// ============================================================
+// REALTIME DATA PROCESSING
+// ============================================================
+
+// Ambil timestamp pengukuran dari ESP32.
+// Jika tidak tersedia, gunakan waktu penerimaan sebagai fallback.
+const packetTime =
+    message.measured_at ||
+    message.timestamp ||
+    message.time ||
+    new Date().toISOString();
+
+const packetDate = new Date(packetTime);
+
+if (Number.isNaN(packetDate.getTime())) {
+    console.warn("Timestamp MQTT tidak valid:", packetTime);
+} else {
+
+    const realtimeTimestamp = packetDate.toISOString();
+
+    // 1. Update nilai pengukuran terbaru
+    state.currentData = newData;
+
+    // 2. Buat satu sampel realtime
+    const realtimeSample = {
+        timestamp: realtimeTimestamp,
+        time: formatDateTime24(packetDate, true),
+
+        channels: newData.map(v =>
+            Number.isFinite(Number(v)) ? Number(v) : null
+        ),
+
+        currents: state.currentFromDevice.map(v =>
+            v === null || v === undefined ||
+            !Number.isFinite(Number(v))
+                ? null
+                : Number(v)
+        )
+    };
+
+    // 3. Masukkan sampel ke buffer realtime
+    state.realtimeSamples.push(realtimeSample);
+
+    // 4. Urutkan berdasarkan waktu pengukuran
+    state.realtimeSamples.sort((a, b) =>
+        new Date(a.timestamp).getTime() -
+        new Date(b.timestamp).getTime()
+    );
+
+    // 5. Batasi kapasitas buffer
+    if (state.realtimeSamples.length > 30000) {
+        state.realtimeSamples.splice(
+            0,
+            state.realtimeSamples.length - 30000
+        );
+    }
+
+    // 6. Perbarui waktu pengukuran terakhir
+    const latestSample =
+        state.realtimeSamples[state.realtimeSamples.length - 1];
+
+    state.realtimeLastTimestamp = latestSample.timestamp;
+
+    // 7. Hitung jumlah paket yang diterima
+    state.realtimeSampleCount++;
+
+    // 8. Perbarui tampilan
+    updateLastMeasurementDisplay();
+    renderStats();
+    renderChannels();
+    renderMainCharts();
+}
 
                             // MQTT hanya memperbarui Dashboard realtime. Halaman Historis
                             // diperbarui oleh sinkronisasi TiDB berkala, bukan setiap paket MQTT.
