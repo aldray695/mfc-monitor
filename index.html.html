@@ -744,6 +744,35 @@
         .plot-range-reset { background:#f1f5f9; color:var(--text-primary); }
         .plot-range-apply { background:var(--unand-green); color:#fff; }
         .plot-range-note { margin-top:10px; font-size:11px; color:var(--text-secondary); }
+
+        .historical-range-content {
+            display:grid;
+            grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr) minmax(130px,.42fr) auto;
+            gap:16px;
+            align-items:end;
+        }
+        .historical-plot-custom-fields { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+        .historical-plot-custom-fields label,
+        .historical-range-channel { min-width:0; font-size:10px; color:var(--text-secondary); }
+        .historical-plot-custom-fields label { display:flex; flex-direction:column; gap:5px; }
+        .historical-plot-custom-fields input,
+        .historical-range-channel select {
+            width:100%; min-width:0; min-height:38px; padding:8px 10px;
+            border:1px solid var(--border-color); border-radius:8px;
+            background:#fff; color:var(--text-primary); font:12px Inter,sans-serif;
+        }
+        .historical-range-channel select { font-size:13px; }
+        .historical-range-content .plot-range-actions { align-self:end; }
+        @media(max-width:1180px) {
+            .historical-range-content { grid-template-columns:minmax(0,1fr) minmax(0,1fr); }
+            .historical-range-content .plot-range-actions { justify-content:flex-end; }
+        }
+        @media(max-width:620px) {
+            .historical-range-content { grid-template-columns:1fr; }
+            .historical-plot-custom-fields { grid-template-columns:1fr; }
+            .historical-range-content .plot-range-actions { justify-content:flex-end; }
+        }
+
         @media(max-width:1050px) { .plot-range-content { grid-template-columns:1fr 1fr; } .plot-range-actions { grid-column:1/-1; justify-content:flex-end; } }
         @media(max-width:620px) { .plot-range-panel { padding:13px; } .plot-range-content { grid-template-columns:1fr; } .plot-range-actions { grid-column:auto; } .plot-custom-fields { grid-template-columns:1fr; } }
 
@@ -1197,6 +1226,52 @@
         ============================================================ -->
         <section class="page-section" id="page-historical">
 
+            <!-- Pengaturan rentang grafik Historis: semua data berasal dari TiDB -->
+            <section class="plot-range-panel" id="historicalPlotRange">
+                <div class="plot-range-heading">
+                    <i class="fas fa-wave-square"></i>
+                    <div>
+                        <h3>Pengaturan Rentang Grafik Historis</h3>
+                        <p>Data ditampilkan dari database TiDB. Rentang cepat diperbarui otomatis; rentang khusus mengikuti tanggal yang diterapkan.</p>
+                    </div>
+                </div>
+                <div class="historical-range-content">
+                    <div>
+                        <span class="plot-range-label">Rentang cepat</span>
+                        <div class="plot-preset-list">
+                            <button type="button" class="plot-preset" data-historical-range="5">5 Menit</button>
+                            <button type="button" class="plot-preset" data-historical-range="15">15 Menit</button>
+                            <button type="button" class="plot-preset" data-historical-range="30">30 Menit</button>
+                            <button type="button" class="plot-preset active" data-historical-range="60">1 Jam</button>
+                            <button type="button" class="plot-preset" data-historical-range="180">3 Jam</button>
+                            <button type="button" class="plot-preset" data-historical-range="360">6 Jam</button>
+                        </div>
+                    </div>
+                    <div>
+                        <span class="plot-range-label">Rentang khusus</span>
+                        <div class="historical-plot-custom-fields">
+                            <label>Dari<input type="datetime-local" id="historicalRangeFrom" aria-label="Waktu mulai historis"></label>
+                            <label>Sampai<input type="datetime-local" id="historicalRangeTo" aria-label="Waktu akhir historis"></label>
+                        </div>
+                    </div>
+                    <div class="historical-range-channel">
+                        <label class="plot-range-label" for="filterChannel">Kanal</label>
+                        <select id="filterChannel">
+                            <option value="all">Semua Kanal</option>
+                            <option value="1">CH1</option>
+                            <option value="2">CH2</option>
+                            <option value="3">CH3</option>
+                            <option value="4">CH4</option>
+                        </select>
+                    </div>
+                    <div class="plot-range-actions">
+                        <button type="button" class="plot-range-reset" id="resetFilter"><i class="fas fa-undo"></i> Reset</button>
+                        <button type="button" class="plot-range-apply" id="applyFilter"><i class="fas fa-check"></i> Terapkan</button>
+                    </div>
+                </div>
+                <div class="plot-range-note" id="historicalRangeNote">Memuat data terbaru TiDB dalam 1 jam terakhir. Pembaruan otomatis aktif.</div>
+            </section>
+
             <!-- Grafik historis per kanal: tegangan di kiri dan arus di kanan -->
             <section class="chart-section historical-channel-section" style="margin-bottom: 20px;">
                 <div class="chart-header">
@@ -1269,45 +1344,7 @@
                     </div>
                 </div>
 
-                <!-- Filter rentang waktu untuk tabel data historis -->
-            <section class="filter-section">
-                <div class="filter-card">
-                    <div class="filter-group">
-                        <label><i class="fas fa-filter"></i> Kanal</label>
-                        <select id="filterChannel">
-                            <option value="all">Semua Kanal</option>
-                            <option value="1">CH1</option>
-                            <option value="2">CH2</option>
-                            <option value="3">CH3</option>
-                            <option value="4">CH4</option>
-                        </select>
-                    </div>
-                    <div class="filter-group">
-                        <label><i class="far fa-calendar-alt"></i> Dari</label>
-                        <div class="date-time-picker">
-                            <input type="date" id="filterFromDate" aria-label="Tanggal mulai" />
-                            <select id="filterFromHour" aria-label="Jam mulai"><option value="00">00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option></select>
-                            <span class="time-separator">:</span>
-                            <select id="filterFromMinute" aria-label="Menit mulai"><option value="00">00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option><option value="31">31</option><option value="32">32</option><option value="33">33</option><option value="34">34</option><option value="35">35</option><option value="36">36</option><option value="37">37</option><option value="38">38</option><option value="39">39</option><option value="40">40</option><option value="41">41</option><option value="42">42</option><option value="43">43</option><option value="44">44</option><option value="45">45</option><option value="46">46</option><option value="47">47</option><option value="48">48</option><option value="49">49</option><option value="50">50</option><option value="51">51</option><option value="52">52</option><option value="53">53</option><option value="54">54</option><option value="55">55</option><option value="56">56</option><option value="57">57</option><option value="58">58</option><option value="59">59</option></select>
-                        </div>
-                        <input type="hidden" id="filterFrom" />
-                    </div>
-                    <div class="filter-group">
-                        <label><i class="far fa-calendar-alt"></i> Sampai</label>
-                        <div class="date-time-picker">
-                            <input type="date" id="filterToDate" aria-label="Tanggal akhir" />
-                            <select id="filterToHour" aria-label="Jam akhir"><option value="00">00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option></select>
-                            <span class="time-separator">:</span>
-                            <select id="filterToMinute" aria-label="Menit akhir"><option value="00">00</option><option value="01">01</option><option value="02">02</option><option value="03">03</option><option value="04">04</option><option value="05">05</option><option value="06">06</option><option value="07">07</option><option value="08">08</option><option value="09">09</option><option value="10">10</option><option value="11">11</option><option value="12">12</option><option value="13">13</option><option value="14">14</option><option value="15">15</option><option value="16">16</option><option value="17">17</option><option value="18">18</option><option value="19">19</option><option value="20">20</option><option value="21">21</option><option value="22">22</option><option value="23">23</option><option value="24">24</option><option value="25">25</option><option value="26">26</option><option value="27">27</option><option value="28">28</option><option value="29">29</option><option value="30">30</option><option value="31">31</option><option value="32">32</option><option value="33">33</option><option value="34">34</option><option value="35">35</option><option value="36">36</option><option value="37">37</option><option value="38">38</option><option value="39">39</option><option value="40">40</option><option value="41">41</option><option value="42">42</option><option value="43">43</option><option value="44">44</option><option value="45">45</option><option value="46">46</option><option value="47">47</option><option value="48">48</option><option value="49">49</option><option value="50">50</option><option value="51">51</option><option value="52">52</option><option value="53">53</option><option value="54">54</option><option value="55">55</option><option value="56">56</option><option value="57">57</option><option value="58">58</option><option value="59">59</option></select>
-                        </div>
-                        <input type="hidden" id="filterTo" />
-                    </div>
-                    <div class="filter-actions">
-                        <button class="btn-primary" id="applyFilter"><i class="fas fa-check"></i> Terapkan</button>
-                        <button class="btn-secondary" id="resetFilter"><i class="fas fa-undo"></i> Reset</button>
-                    </div>
-                </div>
-            </section>
+                <!-- Filter rentang historis dipusatkan di panel di atas grafik. -->
 
             <!-- Statistik historis: sampling dan statistik mengikuti rentang waktu/filter tabel -->
             <section class="statistics-section" id="historicalStatistics">
@@ -1912,6 +1949,11 @@
         }
 
         let historyRangeRequestId = 0;
+        let historyLiveMode = false;
+        let historyQuickMinutes = 60;
+        let historyLivePollInProgress = false;
+        let historyPageInitialized = false;
+
 
         async function syncHistoryFromAPI(showNotice = false, forceFull = false) {
             // Histori tidak lagi mengunduh seluruh tabel. Hanya ambil baris dalam filter aktif.
@@ -1992,6 +2034,9 @@
                 historyLoadedOnce = true;
                 historyLastSyncAt = new Date();
                 state.currentPage = 1;
+                updateHistoricalRangeNote(historyLiveMode
+                    ? `LIVE • TiDB • ${formatHistoricalRangeLabel()} • ${state.historicalData.length.toLocaleString('id-ID')} sampel • update ${formatTime24(historyLastSyncAt, true)}.`
+                    : `Rentang diterapkan • TiDB • ${formatHistoricalRangeLabel()} • ${state.historicalData.length.toLocaleString('id-ID')} sampel.`);
 
                 renderHistoricalCharts();
                 renderTable();
@@ -2022,6 +2067,99 @@
                         applyButton.innerHTML = originalButtonHtml || '<i class="fas fa-check"></i> Terapkan';
                     }
                 }
+            }
+        }
+
+        // Mulai rentang cepat Historis dari database. Ini bukan buffer MQTT:
+        // sampel awal dibaca dari TiDB, lalu record baru disusulkan dengan afterId.
+        async function activateHistoricalQuickRange(minutes = 60, showNotice = false) {
+            const allowed = [5, 15, 30, 60, 180, 360];
+            if (!allowed.includes(Number(minutes))) minutes = 60;
+            historyLiveMode = true;
+            historyQuickMinutes = Number(minutes);
+            state.filterChannel = $('filterChannel')?.value || 'all';
+            const from = new Date(Date.now() - historyQuickMinutes * 60000);
+            state.filterFrom = localDateTimeValue(from);
+            state.filterTo = null;
+            state.currentPage = 1;
+            if ($('historicalRangeFrom')) $('historicalRangeFrom').value = state.filterFrom;
+            if ($('historicalRangeTo')) $('historicalRangeTo').value = '';
+            setActivePreset('[data-historical-range]', String(historyQuickMinutes), 'data-historical-range');
+            updateHistoricalRangeNote(`Live dari TiDB • ${historyQuickMinutes < 60 ? historyQuickMinutes + ' menit' : (historyQuickMinutes / 60) + ' jam'} terakhir • diperbarui otomatis setiap 5 detik.`);
+            await syncHistoryFromAPI(showNotice, true);
+        }
+
+        function updateHistoricalRangeNote(message) {
+            const note = $('historicalRangeNote');
+            if (note) note.textContent = message;
+        }
+
+        function formatHistoricalRangeLabel() {
+            const fromLabel = state.filterFrom || 'awal data';
+            const toLabel = state.filterTo || 'data terbaru';
+            return `${state.filterChannel === 'all' ? 'Semua kanal' : `CH${state.filterChannel}`} • ${fromLabel.replace('T', ' ')} sampai ${toLabel.replace('T', ' ')}`;
+        }
+
+        // Mode live hanya meminta history_id yang lebih baru, bukan mengunduh ulang rentang.
+        // Dengan demikian data historis mengikuti data yang baru masuk ke TiDB tanpa mengambil
+        // seluruh isi tabel berulang kali.
+        async function pollHistoricalLiveData() {
+            if (!historyLiveMode || historyLivePollInProgress || historySyncInProgress ||
+                !$('page-historical')?.classList.contains('active')) return;
+            if (!historyLastId) {
+                await syncHistoryFromAPI(false, true);
+                return;
+            }
+
+            historyLivePollInProgress = true;
+            const pollRequestId = historyRangeRequestId;
+            try {
+                let cursorId = historyLastId;
+                const rawRows = [];
+                while (true) {
+                    const page = await fetchHistoryPage({ afterId: String(cursorId), offset: '0' });
+                    if (!page.data.length) break;
+                    rawRows.push(...page.data);
+                    const nextCursor = page.data.reduce((max, row) => Math.max(max, Number(row.history_id) || 0), cursorId);
+                    if (nextCursor <= cursorId) break;
+                    cursorId = nextCursor;
+                    if (page.data.length < HISTORY_PAGE_SIZE) break;
+                }
+
+                // Buang hasil polling bila pengguna baru saja menerapkan rentang lain,
+                // berpindah ke mode rentang tetap, atau meninggalkan halaman Historis.
+                if (pollRequestId !== historyRangeRequestId || !historyLiveMode ||
+                    !$('page-historical')?.classList.contains('active')) return;
+
+                if (rawRows.length) {
+                    historyLastId = cursorId;
+                    const additions = rawRows.map(apiRowToDashboardRow)
+                        .filter(row => Number.isFinite(getRowTimestamp(row)));
+                    const byId = new Map(state.historicalData
+                        .filter(row => row.history_id !== undefined && row.history_id !== null)
+                        .map(row => [String(row.history_id), row]));
+                    additions.forEach(row => byId.set(String(row.history_id), row));
+                    let merged = Array.from(byId.values());
+
+                    if (historyQuickMinutes !== null) {
+                        const rollingFrom = new Date(Date.now() - historyQuickMinutes * 60000);
+                        state.filterFrom = localDateTimeValue(rollingFrom);
+                        if ($('historicalRangeFrom')) $('historicalRangeFrom').value = state.filterFrom;
+                    }
+                    const cutoff = state.filterFrom ? new Date(state.filterFrom).getTime() : -Infinity;
+                    merged = merged.filter(row => getRowTimestamp(row) >= cutoff);
+                    state.historicalData = merged.sort((a, b) => getRowTimestamp(a) - getRowTimestamp(b));
+                    historyLastSyncAt = new Date();
+                    renderHistoricalCharts();
+                    renderTable();
+                    maybeAutoLoadHistoricalTable();
+                    updateHistoricalRangeNote(`LIVE • TiDB • ${formatHistoricalRangeLabel()} • ${state.historicalData.length.toLocaleString('id-ID')} sampel • update ${formatTime24(historyLastSyncAt, true)}.`);
+                }
+            } catch (error) {
+                console.warn('MFC HISTORICAL LIVE POLL:', error);
+                updateHistoricalRangeNote(`Koneksi pembaruan TiDB tertunda. Data terakhir tetap ditampilkan. (${error.message || error})`);
+            } finally {
+                historyLivePollInProgress = false;
             }
         }
 
@@ -2092,8 +2230,10 @@
         }
 
         function renderTable() {
-            const data = getFilteredData();
+            const filteredData = getFilteredData();
             renderHistoricalStatistics();
+            // Dalam mode live, record terbaru berada di bagian atas tabel.
+            const data = historyLiveMode ? filteredData.slice().reverse() : filteredData;
             const batchSize = Number.isFinite(state.rowsPerPage) ? Math.max(1, state.rowsPerPage) : 10;
             const totalBatches = Math.max(1, Math.ceil(data.length / batchSize));
             state.currentPage = Math.min(Math.max(1, state.currentPage), totalBatches);
@@ -2431,7 +2571,7 @@
                 const channelLabel = state.filterChannel === 'all' ? 'Semua kanal' : `CH${state.filterChannel}`;
                 const fromLabel = state.filterFrom || 'awal data';
                 const toLabel = state.filterTo || 'data terbaru';
-                note.textContent = `${channelLabel} • ${fromLabel} sampai ${toLabel} • ${rows.length.toLocaleString('id-ID')} sampel dari TiDB.`;
+                note.textContent = `${historyLiveMode ? 'LIVE dari TiDB • ' : ''}${channelLabel} • ${fromLabel} sampai ${toLabel} • ${rows.length.toLocaleString('id-ID')} sampel dari TiDB.`;
             }
         }
 
@@ -2643,52 +2783,51 @@
         // ============================================================
 
         $('applyFilter').addEventListener('click', async function() {
-            ['filterFrom', 'filterTo'].forEach(prefix => {
-                const date = $(prefix + 'Date').value;
-                $(prefix).value = date ? `${date}T${$(prefix + 'Hour').value}:${$(prefix + 'Minute').value}` : '';
-            });
-            const channel = $('filterChannel').value;
-            const fromValue = $('filterFrom').value;
-            const toValue = $('filterTo').value;
+            const fromValue = $('historicalRangeFrom')?.value || '';
+            const toValue = $('historicalRangeTo')?.value || '';
+            const channel = $('filterChannel')?.value || 'all';
 
-            if (!fromValue && !toValue) {
-                showToast('warning', 'Pilih tanggal/jam Dari atau Sampai agar data yang diambil tidak seluruh isi database.');
+            if (!fromValue) {
+                showToast('warning', 'Pilih waktu mulai pada bagian Rentang Khusus. Untuk melihat data terbaru otomatis, gunakan tombol rentang cepat.');
                 return;
             }
-            if (fromValue && toValue && new Date(fromValue).getTime() > new Date(toValue).getTime()) {
-                showToast('warning', 'Tanggal Dari tidak boleh melewati tanggal Sampai.');
+            if (toValue && new Date(fromValue).getTime() > new Date(toValue).getTime()) {
+                showToast('warning', 'Waktu Dari tidak boleh melewati waktu Sampai.');
                 return;
             }
 
-            state.filterChannel = channel || 'all';
-            state.filterFrom = fromValue || null;
+            historyLiveMode = !toValue; // tanpa waktu Sampai berarti terus mengikuti data terbaru TiDB
+            historyQuickMinutes = null;
+            state.filterChannel = channel;
+            state.filterFrom = fromValue;
             state.filterTo = toValue || null;
             state.currentPage = 1;
+            setActivePreset('[data-historical-range]', '', 'data-historical-range');
+            updateHistoricalRangeNote(historyLiveMode
+                ? 'LIVE dari TiDB • sejak waktu mulai yang dipilih • record baru akan ditambahkan otomatis.'
+                : 'Sedang mengambil rentang khusus dari TiDB; grafik, statistik, tabel, dan CSV akan mengikuti rentang ini.');
             await syncHistoryFromAPI(true, true);
         });
 
-        $('resetFilter').addEventListener('click', function() {
-            historyRangeRequestId += 1;
-            historySyncInProgress = false;
-            const applyButton = $('applyFilter');
-            if (applyButton) { applyButton.disabled = false; applyButton.innerHTML = '<i class="fas fa-check"></i> Terapkan'; }
+        $('resetFilter').addEventListener('click', async function() {
             $('filterChannel').value = 'all';
-            ['filterFrom', 'filterTo'].forEach(prefix => {
-                $(prefix).value = '';
-                $(prefix + 'Date').value = '';
-                $(prefix + 'Hour').value = '00';
-                $(prefix + 'Minute').value = '00';
-            });
-            state.filterChannel = 'all';
-            state.filterFrom = null;
-            state.filterTo = null;
-            state.historicalData = [];
-            state.currentPage = 1;
-            renderHistoricalCharts();
-            renderTable();
-            const note = $('historicalStatisticsNote');
-            if (note) note.textContent = 'Pilih rentang tanggal dan jam, lalu tekan Terapkan untuk mengambil data dari TiDB.';
-            showToast('info', 'Filter direset. Pilih rentang waktu untuk memuat histori.');
+            await activateHistoricalQuickRange(60, false);
+            showToast('info', 'Rentang direset ke data terbaru TiDB dalam 1 jam terakhir.');
+        });
+
+        document.querySelectorAll('[data-historical-range]').forEach(button => {
+            button.addEventListener('click', () => activateHistoricalQuickRange(Number(button.dataset.historicalRange), false));
+        });
+        $('filterChannel')?.addEventListener('change', async function() {
+            if (historyLiveMode && historyQuickMinutes !== null) {
+                state.filterChannel = this.value || 'all';
+                state.currentPage = 1;
+                renderHistoricalCharts();
+                renderTable();
+                updateHistoricalRangeNote(`Live dari TiDB • kanal ${state.filterChannel === 'all' ? 'Semua' : 'CH' + state.filterChannel} • rentang cepat tetap aktif.`);
+                // Ambil ulang rentang yang sama dengan filter kanal yang baru dipilih.
+                await syncHistoryFromAPI(false, true);
+            }
         });
 
         // ============================================================
@@ -2782,16 +2921,18 @@
             closeSidebar();
 
             if (page === 'historical') {
-                // Jangan mengunduh seluruh database saat menu dibuka.
-                // Ambil hanya rentang aktif; bila belum ada filter, tunggu pengguna menekan Terapkan.
-                if (state.filterFrom || state.filterTo) {
-                    syncHistoryFromAPI(false, false);
+                // Pertama kali masuk: tampilkan 1 jam terakhir dari TiDB secara otomatis.
+                // Bila sebelumnya memakai preset live, segarkan lagi window-nya; rentang
+                // khusus yang sudah diterapkan tetap dipertahankan tanpa mengubah isinya.
+                if (!historyPageInitialized) {
+                    historyPageInitialized = true;
+                    activateHistoricalQuickRange(60, false);
+                } else if (historyLiveMode) {
+                    if (historyQuickMinutes !== null) activateHistoricalQuickRange(historyQuickMinutes, false);
+                    else syncHistoryFromAPI(false, true);
                 } else {
-                    state.historicalData = [];
                     renderHistoricalCharts();
                     renderTable();
-                    const note = $('historicalStatisticsNote');
-                    if (note) note.textContent = 'Pilih rentang tanggal dan jam, lalu tekan Terapkan untuk mengambil data dari TiDB.';
                 }
             }
         }
@@ -2851,6 +2992,13 @@
         }
         setInterval(updateClock, 1000);
         updateClock();
+        // Live Historis membaca record baru dari TiDB setiap 5 detik.
+        // Rentang khusus dengan waktu akhir tetap tidak dipolling.
+        setInterval(() => {
+            if (document.visibilityState === 'visible' && $('page-historical')?.classList.contains('active')) {
+                pollHistoricalLiveData();
+            }
+        }, 5000);
         setInterval(() => {
             const esp32Aktif = lastDeviceTime > 0 && (Date.now() - lastDeviceTime) <= ESP32_TIMEOUT_MS;
             if (!esp32Aktif && !isDeviceOffline && lastDeviceTime > 0) {
@@ -3396,31 +3544,8 @@
         setupSettingsControls();
 
         renderAll();
-        const now = new Date();
-        const oneWeekAgo = new Date(now.getTime() - 7 * 24 * 3600000);
-        // Pemilih tanggal native + dropdown jam/menit 24 jam (tanpa input manual).
-        function setupDateTimePicker(prefix, initialDate) {
-            const dateEl = $(prefix + 'Date');
-            const hourEl = $(prefix + 'Hour');
-            const minuteEl = $(prefix + 'Minute');
-            function syncValue() {
-                $('' + prefix).value = dateEl.value
-                    ? `${dateEl.value}T${hourEl.value}:${minuteEl.value}`
-                    : '';
-            }
-            dateEl.addEventListener('change', syncValue);
-            hourEl.addEventListener('change', syncValue);
-            minuteEl.addEventListener('change', syncValue);
-
-            const d = new Date(initialDate);
-            const localDate = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
-            dateEl.value = localDate.toISOString().slice(0, 10);
-            hourEl.selectedIndex = d.getHours();
-            minuteEl.selectedIndex = d.getMinutes();
-            syncValue();
-        }
-        setupDateTimePicker('filterFrom', oneWeekAgo);
-        setupDateTimePicker('filterTo', now);
+        // Filter historis kini memakai input datetime-local tunggal pada panel grafik.
+        // Rentang live default 1 jam diaktifkan saat pengguna membuka menu Historis.
 
         // ============================================================
         // HEADER ACCOUNT & ACTION BAR
