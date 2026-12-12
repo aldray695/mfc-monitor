@@ -2815,11 +2815,20 @@
         function renderMainCharts() {
             // Grafik pada halaman Dashboard hanya memakai buffer realtime MQTT.
             // Data histori TiDB hanya ditampilkan pada halaman Historis.
+            // Gunakan waktu sampel paling baru sebagai acuan jendela grafik.
+            // Saat ESP32 mengirim backlog SD Card setelah Wi-Fi pulih, data lama
+            // tidak terbuang hanya karena timestamp-nya lebih kecil dari waktu browser.
+            const orderedRealtime = (state.realtimeSamples || []).slice().sort(
+                (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+            );
+            const latestSampleTime = orderedRealtime.length
+                ? new Date(orderedRealtime[orderedRealtime.length - 1].timestamp).getTime()
+                : Date.now();
             const from = Number.isFinite(state.dashboardQuickMinutes)
-                ? Date.now() - state.dashboardQuickMinutes * 60000
+                ? latestSampleTime - state.dashboardQuickMinutes * 60000
                 : (state.dashboardPlotFrom ? new Date(state.dashboardPlotFrom).getTime() : null);
             const to = state.dashboardPlotTo ? new Date(state.dashboardPlotTo).getTime() + 59999 : null;
-            const realtimeData = (state.realtimeSamples || []).filter(row => {
+            const realtimeData = orderedRealtime.filter(row => {
                 const t = new Date(row.timestamp).getTime();
                 return Number.isFinite(t) && (from === null || t >= from) && (to === null || t <= to);
             });
@@ -3468,22 +3477,41 @@
                             // Histori disimpan oleh backend TiDB dan dibaca melalui API.
                             // MQTT hanya memperbarui tampilan realtime agar tidak menggandakan baris.
 
-                            // Perbarui nilai terbaru di Dashboard.
-                            state.currentData = newData;
-                            // Simpan sampel hanya di buffer realtime halaman Dashboard.
-                            // Timestamp perangkat diprioritaskan; fallback ke waktu penerimaan MQTT.
+                            // Timestamp pengukuran dari ESP32 wajib diprioritaskan.
+                            // Fallback waktu browser hanya untuk paket lama yang tidak membawa timestamp.
                             const packetTime = message.measured_at || message.timestamp || message.time || new Date().toISOString();
                             const packetDate = new Date(packetTime);
                             const realtimeTimestamp = Number.isNaN(packetDate.getTime()) ? new Date() : packetDate;
-                            state.realtimeLastTimestamp = realtimeTimestamp.toISOString();
-                            state.realtimeSampleCount += 1;
-                            state.realtimeSamples.push({
-                                timestamp: realtimeTimestamp.toISOString(),
-                                time: formatDateTime24(realtimeTimestamp, true),
-                                channels: newData.map(v => Number.isFinite(Number(v)) ? Number(v) : null),
-                                currents: state.currentFromDevice.map(v => v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v))
-                            });
-                            if (state.realtimeSamples.length > 30000) state.realtimeSamples.splice(0, state.realtimeSamples.length - 30000);
+                            const timestampISO = realtimeTimestamp.toISOString();
+                            const sampleMessageId = message.message_id ?? message.messageId ?? message.seq ?? message.sequence ?? null;
+                            const sampleKey = sampleMessageId !== null
+                                ? `id:${sampleMessageId}`
+                                : `time:${timestampISO}|${newData.map(v => Number.isFinite(Number(v)) ? Number(v) : 'null').join(',')}`;
+
+                            // Dedup dan urutkan buffer berdasarkan waktu pengukuran, bukan
+                            // waktu paket tiba di browser. Ini mempertahankan urutan replay SD.
+                            const alreadyExists = state.realtimeSamples.some(row => row._sampleKey === sampleKey);
+                            if (!alreadyExists) {
+                                state.realtimeSamples.push({
+                                    _sampleKey: sampleKey,
+                                    messageId: sampleMessageId,
+                                    timestamp: timestampISO,
+                                    time: formatDateTime24(realtimeTimestamp, true),
+                                    channels: newData.map(v => Number.isFinite(Number(v)) ? Number(v) : null),
+                                    currents: state.currentFromDevice.map(v => v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v))
+                                });
+                                state.realtimeSamples.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+                                if (state.realtimeSamples.length > 30000) state.realtimeSamples.splice(0, state.realtimeSamples.length - 30000);
+                                state.realtimeSampleCount = state.realtimeSamples.length;
+                            }
+
+                            // Nilai angka besar pada kartu Dashboard tidak mundur jika
+                            // paket backlog datang terlambat/out-of-order.
+                            const latestBuffered = state.realtimeSamples[state.realtimeSamples.length - 1];
+                            if (latestBuffered) {
+                                state.realtimeLastTimestamp = latestBuffered.timestamp;
+                                state.currentData = latestBuffered.channels.slice();
+                            }
                             updateLastMeasurementDisplay();
                             renderStats(); renderChannels(); renderMainCharts();
 
