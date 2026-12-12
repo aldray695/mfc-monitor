@@ -2293,7 +2293,7 @@
             const info = $('pageInfo');
             if (info) {
                 info.textContent = total
-                    ? `Menampilkan ${shown.toLocaleString('id-ID')} dari ${total.toLocaleString('id-ID')} data • Tabel bergerak otomatis dan kembali ke atas setelah selesai`
+                    ? `Menampilkan ${shown.toLocaleString('id-ID')} dari ${total.toLocaleString('id-ID')} data • Bergerak otomatis dari data terlama ke terbaru; berhenti di bawah sampai ada data baru`
                     : 'Tidak ada data pada rentang yang diterapkan.';
             }
             if ($('prevPage')) $('prevPage').disabled = true;
@@ -2528,16 +2528,13 @@
             if (event.key === 'Escape' && $('allRangeModal')?.classList.contains('show')) closeAllRangeDataView();
         });
 
-        // AUTO SCROLL: tabel utama dan modal bergerak sendiri dari atas ke bawah.
-        // Saat menyentuh ujung bawah, posisi kembali ke atas lalu siklus dimulai lagi.
-        // Wheel/touch/pointer dari pengguna menahan gerakan sesaat agar data mudah dibaca.
+        // AUTO SCROLL: bergerak dari data terlama ke terbaru. Saat mencapai bawah,
+        // tabel berhenti di posisi terakhir. Jika data baru ditambahkan, tinggi konten
+        // bertambah dan gerakan otomatis berlanjut tanpa kembali ke atas.
+        // Interaksi pengguna menjeda gerakan sesaat agar tabel tetap mudah dibaca.
         function installLoopingTableAutoScroll(element, isActive, speedPxPerSecond = 26) {
             if (!element) return;
             let lastFrame = 0;
-            let bottomSince = 0;
-            let returning = false;
-            let returnStart = 0;
-            let returnFrom = 0;
             let pauseUntil = 0;
             const pauseBriefly = () => { pauseUntil = performance.now() + 4500; };
             ['wheel', 'touchstart', 'pointerdown'].forEach(name =>
@@ -2548,32 +2545,11 @@
                 const deltaMs = lastFrame ? Math.min(50, now - lastFrame) : 0;
                 lastFrame = now;
                 if (!document.hidden && isActive() && now >= pauseUntil) {
-                    if (returning) {
-                        const progress = Math.min(1, (now - returnStart) / 750);
-                        const eased = 1 - Math.pow(1 - progress, 3);
-                        element.scrollTop = returnFrom * (1 - eased);
-                        if (progress >= 1) {
-                            element.scrollTop = 0;
-                            returning = false;
-                            bottomSince = 0;
-                        }
-                    } else {
-                        const maxScroll = Math.max(0, element.scrollHeight - element.clientHeight);
-                        if (maxScroll > 3) {
-                            if (element.scrollTop >= maxScroll - 2) {
-                                if (!bottomSince) bottomSince = now;
-                                if (now - bottomSince >= 900) {
-                                    returning = true;
-                                    returnStart = now;
-                                    returnFrom = element.scrollTop;
-                                }
-                            } else {
-                                bottomSince = 0;
-                                element.scrollTop = Math.min(maxScroll, element.scrollTop + (deltaMs / 1000) * speedPxPerSecond);
-                            }
-                        } else {
-                            bottomSince = 0;
-                        }
+                    const maxScroll = Math.max(0, element.scrollHeight - element.clientHeight);
+                    // Tidak mengubah scrollTop saat sudah di ujung bawah. Dengan begitu
+                    // tabel diam sampai ada baris baru yang memperpanjang konten.
+                    if (maxScroll > 3 && element.scrollTop < maxScroll - 2) {
+                        element.scrollTop = Math.min(maxScroll, element.scrollTop + (deltaMs / 1000) * speedPxPerSecond);
                     }
                 }
                 requestAnimationFrame(step);
