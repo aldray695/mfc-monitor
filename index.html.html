@@ -977,25 +977,6 @@
         #allRangeTable td { font-size: 14px; padding: 10px 14px; }
         #allRangeTable thead th { padding: 12px 14px; font-size: 12px; }
 
-
-        /* ============================================================
-           PEMANTAUAN PENYIMPANAN DATABASE TiDB
-           ============================================================ */
-        .db-storage-card { border: 1px solid var(--border-color); }
-        .db-storage-header { display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; }
-        .db-storage-header h3 { margin:0; }
-        .db-storage-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:16px; }
-        .db-storage-metric { min-width:0; padding:13px 15px; background:var(--bg-primary); border:1px solid var(--border-color); border-radius:10px; display:flex; flex-direction:column; gap:5px; }
-        .db-storage-metric-label { color:var(--text-secondary); font-size:11px; font-weight:650; text-transform:uppercase; letter-spacing:.45px; }
-        .db-storage-metric-value { color:var(--text-primary); font-size:19px; line-height:1.25; font-weight:800; overflow-wrap:anywhere; font-variant-numeric:tabular-nums; }
-        .db-storage-progress { height:13px; overflow:hidden; background:var(--border-color); border-radius:999px; }
-        .db-storage-progress > div { height:100%; width:0; background:var(--unand-green); border-radius:999px; transition:width .35s ease, background .2s ease; }
-        .db-storage-meta { display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:8px; margin-top:9px; color:var(--text-secondary); font-size:11px; }
-        .db-storage-refresh { border:1px solid var(--border-color); background:var(--bg-primary); color:var(--text-primary); border-radius:8px; padding:7px 11px; cursor:pointer; font:600 12px Inter,sans-serif; }
-        .db-storage-refresh:hover { border-color:var(--unand-green); color:var(--unand-green); }
-        @media(max-width:760px) { .db-storage-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-        @media(max-width:480px) { .db-storage-grid { grid-template-columns:1fr; } }
-
     </style>
 </head>
 <body>
@@ -1518,35 +1499,7 @@
         <section class="page-section" id="page-settings">
 
             <div class="settings-section">
-                                <!-- Pemantauan kapasitas Database TiDB -->
-                <div class="settings-card db-storage-card" id="dbStorageSettingsCard">
-                    <div class="db-storage-header">
-                        <h3><i class="fas fa-database" style="color:var(--unand-green);"></i> Penyimpanan Database TiDB</h3>
-                        <div style="display:flex;align-items:center;gap:9px;flex-wrap:wrap;">
-                            <span id="dbStorageStatus" class="status-badge warning"><i class="fas fa-clock"></i> Menunggu pemeriksaan</span>
-                            <button type="button" class="db-storage-refresh" id="dbStorageRefreshBtn"><i class="fas fa-rotate"></i> Perbarui</button>
-                        </div>
-                    </div>
-                    <p style="font-size:12px;color:var(--text-secondary);margin:9px 0 0;">Pemantauan estimasi ukuran data dan indeks database TiDB, termasuk jumlah record histori. Pemeriksaan dilakukan otomatis setiap 60 detik.</p>
-                    <div class="db-storage-grid">
-                        <div class="db-storage-metric"><span class="db-storage-metric-label">Estimasi terpakai</span><span class="db-storage-metric-value" id="dbStorageUsed">--</span></div>
-                        <div class="db-storage-metric"><span class="db-storage-metric-label">Batas pemantauan</span><span class="db-storage-metric-value" id="dbStorageLimit">--</span></div>
-                        <div class="db-storage-metric"><span class="db-storage-metric-label">Estimasi tersisa</span><span class="db-storage-metric-value" id="dbStorageRemaining">--</span></div>
-                        <div class="db-storage-metric"><span class="db-storage-metric-label">Record histori</span><span class="db-storage-metric-value" id="dbStorageHistoryRows">--</span></div>
-                        <div class="db-storage-metric"><span class="db-storage-metric-label">Jumlah tabel</span><span class="db-storage-metric-value" id="dbStorageTableCount">--</span></div>
-                        <div class="db-storage-metric"><span class="db-storage-metric-label">Penggunaan kapasitas</span><span class="db-storage-metric-value" id="dbStoragePercent">--</span></div>
-                    </div>
-                    <div style="margin-top:17px;">
-                        <div class="db-storage-progress" aria-label="Persentase penggunaan kapasitas database"><div id="dbStorageProgressBar"></div></div>
-                        <div class="db-storage-meta">
-                            <span id="dbStorageDetail">Menunggu data dari API database.</span>
-                            <span id="dbStorageUpdated">Pembaruan terakhir: --</span>
-                        </div>
-                        <p id="dbStorageMetricNote" style="font-size:11px;color:var(--text-muted);margin-top:9px;">Angka merupakan estimasi INFORMATION_SCHEMA (DATA_LENGTH + INDEX_LENGTH), bukan pembacaan langsung pemakaian fisik seluruh cluster TiDB Cloud.</p>
-                    </div>
-                </div>
-
-                <!-- SD Card Information -->
+                                <!-- SD Card Information -->
                 <div class="settings-card" id="sdCardSettingsCard">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
                         <h3 style="margin-bottom:0;"><i class="fas fa-sd-card" style="color:var(--unand-green);"></i> Informasi SD Card</h3>
@@ -2382,9 +2335,13 @@
             const scrollBox = $('historicalTableScroll');
             const previousScrollTop = preserveScroll && scrollBox ? scrollBox.scrollTop : 0;
             renderHistoricalStatistics();
-            // Dalam mode live, record terbaru berada di bagian atas tabel.
+            // Urutkan tampilan dari sampel terlama ke terbaru pada semua mode.
+            // Auto-scroll bergerak dari atas ke bawah sehingga pembaca mengikuti
+            // urutan waktu secara alami hingga mencapai sampel paling baru.
             const filteredData = getFilteredData();
-            historicalTableViewData = historyLiveMode ? filteredData.slice().reverse() : filteredData.slice();
+            historicalTableViewData = filteredData.slice().sort(
+                (a, b) => getRowTimestamp(a) - getRowTimestamp(b)
+            );
 
             const tbody = $('tableBody');
             if (!tbody) return;
@@ -3182,8 +3139,6 @@
             }
             closeSidebar();
 
-            if (page === 'dashboard' || page === 'settings') refreshDatabaseStatus();
-
             if (page === 'historical') {
                 // Pertama kali masuk: tampilkan 1 jam terakhir dari TiDB secara otomatis.
                 // Bila sebelumnya memakai preset live, segarkan lagi window-nya; rentang
@@ -3406,138 +3361,6 @@
                 statusEl.innerHTML = '<i class="fas fa-check-circle"></i> Normal';
             }
         }
-
-        // ============================================================
-        // STATUS PENYIMPANAN DATABASE TiDB
-        // Mengambil status dari /api/mfc/database-status.
-        // Peringatan memakai estimasi logis tabel+indeks; bukan kuota fisik provider.
-        // ============================================================
-        const DATABASE_STATUS_API_URL = '/api/mfc/database-status';
-        let databaseStatusRequestInProgress = false;
-        let previousDatabaseStatus = null;
-
-        function formatDatabaseBytes(bytes) {
-            const value = Number(bytes);
-            if (!Number.isFinite(value) || value < 0) return '--';
-            if (value === 0) return '0 B';
-            const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
-            const index = Math.min(Math.floor(Math.log(value) / Math.log(1024)), units.length - 1);
-            return `${(value / Math.pow(1024, index)).toFixed(index === 0 ? 0 : 2)} ${units[index]}`;
-        }
-
-        function formatDatabaseStatusTime(value) {
-            if (!value) return '--';
-            const date = new Date(value);
-            return Number.isNaN(date.getTime()) ? '--' : date.toLocaleString('id-ID', { hour12: false });
-        }
-
-        function renderDatabaseUnavailable(message = 'Status database tidak dapat diperiksa. Periksa koneksi TiDB dan log Vercel.') {
-            const badge = $('dbStorageStatus');
-            if (badge) {
-                badge.className = 'status-badge error';
-                badge.innerHTML = '<i class="fas fa-triangle-exclamation"></i> Tidak dapat diperiksa';
-            }
-            if ($('dbStorageDetail')) $('dbStorageDetail').textContent = message;
-            if ($('dbStorageUpdated')) $('dbStorageUpdated').textContent = 'Pembaruan terakhir: ' + new Date().toLocaleTimeString('id-ID', { hour12: false });
-            if ($('dbStorageMetricNote')) $('dbStorageMetricNote').textContent = 'Kegagalan pemeriksaan bukan berarti database penuh. Periksa koneksi database-status API dan log Vercel.';
-
-            // Peringatan database hanya dicatat pada Log Aktivitas, tanpa banner di Dashboard.
-            if (previousDatabaseStatus !== 'unavailable') {
-                addActivityLog(`Pemeriksaan penyimpanan database gagal: ${message}`, 'Peringatan');
-            }
-            previousDatabaseStatus = 'unavailable';
-        }
-
-        function renderDatabaseStatus(data) {
-            if (!data || data.success !== true) {
-                renderDatabaseUnavailable(data?.message || 'API status database mengembalikan respons yang tidak valid.');
-                return;
-            }
-
-            const estimatedBytes = Number(data.estimatedBytes);
-            const limitBytes = Number(data.limitBytes);
-            const hasEstimated = Number.isFinite(estimatedBytes) && estimatedBytes >= 0;
-            const hasLimit = Number.isFinite(limitBytes) && limitBytes > 0;
-            const percent = data.usagePercent === null || data.usagePercent === undefined
-                ? (hasEstimated && hasLimit ? (estimatedBytes / limitBytes) * 100 : null)
-                : Number(data.usagePercent);
-            const remaining = hasEstimated && hasLimit ? Math.max(0, limitBytes - estimatedBytes) : null;
-            const status = String(data.status || 'unconfigured').toLowerCase();
-            const statusConfig = {
-                normal: { label: 'Normal', badge: 'ok', icon: 'fa-circle-check' },
-                warning: { label: 'Peringatan 80%', badge: 'warning', icon: 'fa-triangle-exclamation' },
-                critical: { label: 'Kritis 95%', badge: 'error', icon: 'fa-triangle-exclamation' },
-                full: { label: 'Batas tercapai', badge: 'error', icon: 'fa-circle-exclamation' },
-                unconfigured: { label: 'Limit belum diatur', badge: 'warning', icon: 'fa-circle-info' }
-            };
-            const config = statusConfig[status] || statusConfig.unconfigured;
-
-            if ($('dbStorageStatus')) {
-                $('dbStorageStatus').className = `status-badge ${config.badge}`;
-                $('dbStorageStatus').innerHTML = `<i class="fas ${config.icon}"></i> ${config.label}`;
-            }
-            if ($('dbStorageUsed')) $('dbStorageUsed').textContent = hasEstimated ? formatDatabaseBytes(estimatedBytes) : '--';
-            if ($('dbStorageLimit')) $('dbStorageLimit').textContent = hasLimit ? `${Number(data.limitGiB || (limitBytes / (1024 ** 3))).toLocaleString('id-ID')} GiB` : 'Belum diatur';
-            if ($('dbStorageRemaining')) $('dbStorageRemaining').textContent = remaining === null ? '--' : formatDatabaseBytes(remaining);
-            if ($('dbStorageHistoryRows')) $('dbStorageHistoryRows').textContent = Number(data.historyRows || 0).toLocaleString('id-ID');
-            if ($('dbStorageTableCount')) $('dbStorageTableCount').textContent = Number(data.tableCount || 0).toLocaleString('id-ID');
-            if ($('dbStoragePercent')) $('dbStoragePercent').textContent = percent === null || !Number.isFinite(percent) ? '--' : `${percent.toFixed(2)}%`;
-
-            const bar = $('dbStorageProgressBar');
-            if (bar) {
-                bar.style.width = percent === null || !Number.isFinite(percent) ? '0%' : `${Math.max(0, Math.min(100, percent))}%`;
-                bar.style.background = status === 'full' || status === 'critical' ? '#dc2626' : status === 'warning' ? '#d97706' : 'var(--unand-green)';
-            }
-            if ($('dbStorageDetail')) {
-                $('dbStorageDetail').textContent = hasLimit
-                    ? `${formatDatabaseBytes(estimatedBytes)} estimasi ukuran data dan indeks dari batas pemantauan ${formatDatabaseBytes(limitBytes)}.`
-                    : 'Limit kapasitas belum dikonfigurasi. Estimasi ukuran tetap tersedia.';
-            }
-            if ($('dbStorageUpdated')) $('dbStorageUpdated').textContent = `Pembaruan terakhir: ${formatDatabaseStatusTime(data.measuredAt)}`;
-            if ($('dbStorageMetricNote')) $('dbStorageMetricNote').textContent = data.storageMetricIsEstimate
-                ? 'Estimasi INFORMATION_SCHEMA (DATA_LENGTH + INDEX_LENGTH). Angka ini bukan meter pemakaian fisik TiDB Cloud; cocokkan dengan Usage/Metrics pada console TiDB.'
-                : 'Metrik penyimpanan diterima dari API database.';
-
-            // Semua perubahan status/ambang kapasitas masuk ke Log Aktivitas saja.
-            // Catat hanya saat status berubah agar polling berkala tidak memenuhi log.
-            if (previousDatabaseStatus !== status) {
-                if (['warning', 'critical', 'full'].includes(status)) {
-                    const detail = Number.isFinite(percent)
-                        ? `Estimasi terpakai ${formatDatabaseBytes(estimatedBytes)} (${percent.toFixed(2)}%) dari ${formatDatabaseBytes(limitBytes)}.`
-                        : 'Persentase penggunaan belum tersedia.';
-                    addActivityLog(`${config.label} penyimpanan database. ${detail} Periksa Usage/Metrics TiDB Cloud.`, 'Peringatan');
-                } else if (status === 'normal' && previousDatabaseStatus && previousDatabaseStatus !== 'normal') {
-                    addActivityLog('Pemeriksaan penyimpanan database kembali normal.', 'Database');
-                } else if (status === 'unconfigured') {
-                    addActivityLog('Limit pemantauan penyimpanan database belum dikonfigurasi.', 'Database');
-                }
-            }
-            previousDatabaseStatus = status;
-        }
-
-        async function refreshDatabaseStatus(showError = false) {
-            if (databaseStatusRequestInProgress) return;
-            databaseStatusRequestInProgress = true;
-            try {
-                const response = await fetch(DATABASE_STATUS_API_URL, {
-                    method: 'GET',
-                    cache: 'no-store',
-                    headers: { 'Accept': 'application/json' }
-                });
-                const result = await response.json().catch(() => null);
-                if (!response.ok || !result?.success) {
-                    throw new Error(result?.message || `HTTP ${response.status}`);
-                }
-                renderDatabaseStatus(result);
-            } catch (error) {
-                console.error('MFC DATABASE STATUS ERROR:', error);
-                renderDatabaseUnavailable(showError ? error.message : 'Data status database belum dapat dimuat. Periksa koneksi TiDB/API.');
-            } finally {
-                databaseStatusRequestInProgress = false;
-            }
-        }
-
-        $('dbStorageRefreshBtn')?.addEventListener('click', () => refreshDatabaseStatus(true));
 
         // ============================================================
         // IDENTITAS PERANGKAT ESP32 (MQTT: mfc/device)
@@ -3985,11 +3808,6 @@
         }
         if ($('sdUsageDetail')) $('sdUsageDetail').textContent = 'Menunggu informasi SD Card dari ESP32 melalui MQTT.';
         connectMQTT();
-        refreshDatabaseStatus();
-        // Pemantauan database terpisah dari MQTT dan diperbarui setiap 60 detik.
-        setInterval(() => {
-            if (document.visibilityState === 'visible') refreshDatabaseStatus();
-        }, 60000);
         // Histori dimuat saat pengguna menerapkan filter rentang waktu.
         // Tidak ada polling histori penuh tiap 10 detik; Dashboard realtime tetap diperbarui MQTT.
     </script>
