@@ -2293,7 +2293,7 @@
             const info = $('pageInfo');
             if (info) {
                 info.textContent = total
-                    ? `Menampilkan ${shown.toLocaleString('id-ID')} dari ${total.toLocaleString('id-ID')} data • Bergerak otomatis dari data terlama ke terbaru; berhenti di bawah sampai ada data baru`
+                    ? `Menampilkan ${shown.toLocaleString('id-ID')} dari ${total.toLocaleString('id-ID')} data • Tabel bergerak otomatis dan kembali ke atas setelah selesai`
                     : 'Tidak ada data pada rentang yang diterapkan.';
             }
             if ($('prevPage')) $('prevPage').disabled = true;
@@ -2528,13 +2528,16 @@
             if (event.key === 'Escape' && $('allRangeModal')?.classList.contains('show')) closeAllRangeDataView();
         });
 
-        // AUTO SCROLL: bergerak dari data terlama ke terbaru. Saat mencapai bawah,
-        // tabel berhenti di posisi terakhir. Jika data baru ditambahkan, tinggi konten
-        // bertambah dan gerakan otomatis berlanjut tanpa kembali ke atas.
-        // Interaksi pengguna menjeda gerakan sesaat agar tabel tetap mudah dibaca.
+        // AUTO SCROLL: tabel utama dan modal bergerak sendiri dari atas ke bawah.
+        // Saat menyentuh ujung bawah, posisi kembali ke atas lalu siklus dimulai lagi.
+        // Wheel/touch/pointer dari pengguna menahan gerakan sesaat agar data mudah dibaca.
         function installLoopingTableAutoScroll(element, isActive, speedPxPerSecond = 26) {
             if (!element) return;
             let lastFrame = 0;
+            let bottomSince = 0;
+            let returning = false;
+            let returnStart = 0;
+            let returnFrom = 0;
             let pauseUntil = 0;
             const pauseBriefly = () => { pauseUntil = performance.now() + 4500; };
             ['wheel', 'touchstart', 'pointerdown'].forEach(name =>
@@ -2545,11 +2548,32 @@
                 const deltaMs = lastFrame ? Math.min(50, now - lastFrame) : 0;
                 lastFrame = now;
                 if (!document.hidden && isActive() && now >= pauseUntil) {
-                    const maxScroll = Math.max(0, element.scrollHeight - element.clientHeight);
-                    // Tidak mengubah scrollTop saat sudah di ujung bawah. Dengan begitu
-                    // tabel diam sampai ada baris baru yang memperpanjang konten.
-                    if (maxScroll > 3 && element.scrollTop < maxScroll - 2) {
-                        element.scrollTop = Math.min(maxScroll, element.scrollTop + (deltaMs / 1000) * speedPxPerSecond);
+                    if (returning) {
+                        const progress = Math.min(1, (now - returnStart) / 750);
+                        const eased = 1 - Math.pow(1 - progress, 3);
+                        element.scrollTop = returnFrom * (1 - eased);
+                        if (progress >= 1) {
+                            element.scrollTop = 0;
+                            returning = false;
+                            bottomSince = 0;
+                        }
+                    } else {
+                        const maxScroll = Math.max(0, element.scrollHeight - element.clientHeight);
+                        if (maxScroll > 3) {
+                            if (element.scrollTop >= maxScroll - 2) {
+                                if (!bottomSince) bottomSince = now;
+                                if (now - bottomSince >= 900) {
+                                    returning = true;
+                                    returnStart = now;
+                                    returnFrom = element.scrollTop;
+                                }
+                            } else {
+                                bottomSince = 0;
+                                element.scrollTop = Math.min(maxScroll, element.scrollTop + (deltaMs / 1000) * speedPxPerSecond);
+                            }
+                        } else {
+                            bottomSince = 0;
+                        }
                     }
                 }
                 requestAnimationFrame(step);
@@ -2795,22 +2819,10 @@
                 ? Date.now() - state.dashboardQuickMinutes * 60000
                 : (state.dashboardPlotFrom ? new Date(state.dashboardPlotFrom).getTime() : null);
             const to = state.dashboardPlotTo ? new Date(state.dashboardPlotTo).getTime() + 59999 : null;
-           
-const realtimeData = (state.realtimeSamples || [])
-    .filter(row => {
-        const t = new Date(row.timestamp).getTime();
-
-        return Number.isFinite(t) &&
-            (from === null || t >= from) &&
-            (to === null || t <= to);
-    })
-    .sort((a, b) =>
-        new Date(a.timestamp).getTime() -
-        new Date(b.timestamp).getTime()
-    );
-
-const labels = realtimeData.map(formatChartTime);
-
+            const realtimeData = (state.realtimeSamples || []).filter(row => {
+                const t = new Date(row.timestamp).getTime();
+                return Number.isFinite(t) && (from === null || t >= from) && (to === null || t <= to);
+            });
             const labels = realtimeData.map(formatChartTime);
 
             for (let index = 0; index < 4; index++) {
@@ -3451,79 +3463,29 @@ const labels = realtimeData.map(formatChartTime);
 
                         if (newData.length === 4 && newData.every(v => v !== undefined)) {
                             
+                            // Setiap paket ESP32 menjadi satu sampel historis aktual.
+                            // Timestamp dari perangkat dipakai bila tersedia; jika tidak, waktu browser.
+                            // Histori disimpan oleh backend TiDB dan dibaca melalui API.
+                            // MQTT hanya memperbarui tampilan realtime agar tidak menggandakan baris.
 
-// ============================================================
-// REALTIME DATA PROCESSING
-// ============================================================
-
-// Ambil timestamp pengukuran dari ESP32.
-// Jika tidak tersedia, gunakan waktu penerimaan sebagai fallback.
-const packetTime =
-    message.measured_at ||
-    message.timestamp ||
-    message.time ||
-    new Date().toISOString();
-
-const packetDate = new Date(packetTime);
-
-if (Number.isNaN(packetDate.getTime())) {
-    console.warn("Timestamp MQTT tidak valid:", packetTime);
-} else {
-
-    const realtimeTimestamp = packetDate.toISOString();
-
-    // 1. Update nilai pengukuran terbaru
-    state.currentData = newData;
-
-    // 2. Buat satu sampel realtime
-    const realtimeSample = {
-        timestamp: realtimeTimestamp,
-        time: formatDateTime24(packetDate, true),
-
-        channels: newData.map(v =>
-            Number.isFinite(Number(v)) ? Number(v) : null
-        ),
-
-        currents: state.currentFromDevice.map(v =>
-            v === null || v === undefined ||
-            !Number.isFinite(Number(v))
-                ? null
-                : Number(v)
-        )
-    };
-
-    // 3. Masukkan sampel ke buffer realtime
-    state.realtimeSamples.push(realtimeSample);
-
-    // 4. Urutkan berdasarkan waktu pengukuran
-    state.realtimeSamples.sort((a, b) =>
-        new Date(a.timestamp).getTime() -
-        new Date(b.timestamp).getTime()
-    );
-
-    // 5. Batasi kapasitas buffer
-    if (state.realtimeSamples.length > 30000) {
-        state.realtimeSamples.splice(
-            0,
-            state.realtimeSamples.length - 30000
-        );
-    }
-
-    // 6. Perbarui waktu pengukuran terakhir
-    const latestSample =
-        state.realtimeSamples[state.realtimeSamples.length - 1];
-
-    state.realtimeLastTimestamp = latestSample.timestamp;
-
-    // 7. Hitung jumlah paket yang diterima
-    state.realtimeSampleCount++;
-
-    // 8. Perbarui tampilan
-    updateLastMeasurementDisplay();
-    renderStats();
-    renderChannels();
-    renderMainCharts();
-}
+                            // Perbarui nilai terbaru di Dashboard.
+                            state.currentData = newData;
+                            // Simpan sampel hanya di buffer realtime halaman Dashboard.
+                            // Timestamp perangkat diprioritaskan; fallback ke waktu penerimaan MQTT.
+                            const packetTime = message.measured_at || message.timestamp || message.time || new Date().toISOString();
+                            const packetDate = new Date(packetTime);
+                            const realtimeTimestamp = Number.isNaN(packetDate.getTime()) ? new Date() : packetDate;
+                            state.realtimeLastTimestamp = realtimeTimestamp.toISOString();
+                            state.realtimeSampleCount += 1;
+                            state.realtimeSamples.push({
+                                timestamp: realtimeTimestamp.toISOString(),
+                                time: formatDateTime24(realtimeTimestamp, true),
+                                channels: newData.map(v => Number.isFinite(Number(v)) ? Number(v) : null),
+                                currents: state.currentFromDevice.map(v => v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v))
+                            });
+                            if (state.realtimeSamples.length > 30000) state.realtimeSamples.splice(0, state.realtimeSamples.length - 30000);
+                            updateLastMeasurementDisplay();
+                            renderStats(); renderChannels(); renderMainCharts();
 
                             // MQTT hanya memperbarui Dashboard realtime. Halaman Historis
                             // diperbarui oleh sinkronisasi TiDB berkala, bukan setiap paket MQTT.
