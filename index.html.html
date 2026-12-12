@@ -723,6 +723,30 @@
             .main-content { padding: 10px; }
             .channel-chart-item .chart-container { height: 165px; }
         }
+
+        /* Pengaturan rentang waktu grafik Dashboard dan Historis */
+        .plot-range-panel { background: linear-gradient(120deg, #f0fdf4, #ffffff 72%); border: 1px solid #dcefe3; border-radius: var(--radius); padding: 16px 18px; margin-bottom: 20px; box-shadow: var(--shadow); }
+        .plot-range-heading { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
+        .plot-range-heading i { color:var(--unand-green); font-size:19px; }
+        .plot-range-heading h3 { font-size:15px; font-weight:700; color:var(--text-primary); }
+        .plot-range-heading p { color:var(--text-secondary); font-size:11px; margin-top:2px; }
+        .plot-range-content { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(280px,1fr) auto; gap:16px; align-items:end; }
+        .plot-range-label { display:block; font-size:12px; font-weight:700; color:var(--text-primary); margin-bottom:8px; }
+        .plot-preset-list { display:flex; flex-wrap:wrap; gap:6px; }
+        .plot-preset { border:1px solid var(--border-color); background:#fff; color:var(--text-secondary); border-radius:8px; padding:8px 11px; font:600 11px Inter,sans-serif; cursor:pointer; transition:var(--transition); }
+        .plot-preset:hover { border-color:var(--unand-green); color:var(--unand-green); }
+        .plot-preset.active { background:var(--unand-green); color:#fff; border-color:var(--unand-green); }
+        .plot-custom-fields { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+        .plot-custom-fields label { font-size:10px; color:var(--text-secondary); display:flex; flex-direction:column; gap:5px; }
+        .plot-custom-fields input { width:100%; min-width:0; padding:9px 10px; border:1px solid var(--border-color); border-radius:8px; background:#fff; color:var(--text-primary); font:12px Inter,sans-serif; }
+        .plot-range-actions { display:flex; gap:7px; }
+        .plot-range-actions button { border:0; border-radius:8px; padding:10px 13px; font:600 11px Inter,sans-serif; cursor:pointer; white-space:nowrap; }
+        .plot-range-reset { background:#f1f5f9; color:var(--text-primary); }
+        .plot-range-apply { background:var(--unand-green); color:#fff; }
+        .plot-range-note { margin-top:10px; font-size:11px; color:var(--text-secondary); }
+        @media(max-width:1050px) { .plot-range-content { grid-template-columns:1fr 1fr; } .plot-range-actions { grid-column:1/-1; justify-content:flex-end; } }
+        @media(max-width:620px) { .plot-range-panel { padding:13px; } .plot-range-content { grid-template-columns:1fr; } .plot-range-actions { grid-column:auto; } .plot-custom-fields { grid-template-columns:1fr; } }
+
     </style>
 </head>
 <body>
@@ -925,6 +949,27 @@
                 <div class="statistics-range-note" id="dashboardStatisticsNote">Statistik berdasarkan data historis yang tersedia.</div>
             </section>
 
+            <!-- Pengaturan rentang waktu grafik realtime Dashboard -->
+            <section class="plot-range-panel" id="dashboardPlotRange">
+                <div class="plot-range-heading"><i class="fas fa-wave-square"></i><div><h3>Pengaturan Rentang Grafik Dashboard</h3><p>Tampilkan data realtime berdasarkan durasi yang dipilih.</p></div></div>
+                <div class="plot-range-content">
+                    <div><span class="plot-range-label">Rentang cepat</span><div class="plot-preset-list">
+                        <button type="button" class="plot-preset" data-dashboard-range="5m">5 Menit</button>
+                        <button type="button" class="plot-preset" data-dashboard-range="15m">15 Menit</button>
+                        <button type="button" class="plot-preset" data-dashboard-range="30m">30 Menit</button>
+                        <button type="button" class="plot-preset active" data-dashboard-range="1h">1 Jam</button>
+                        <button type="button" class="plot-preset" data-dashboard-range="3h">3 Jam</button>
+                        <button type="button" class="plot-preset" data-dashboard-range="6h">6 Jam</button>
+                    </div></div>
+                    <div><span class="plot-range-label">Rentang khusus</span><div class="plot-custom-fields">
+                        <label>Dari<input type="datetime-local" id="dashboardPlotFrom"></label>
+                        <label>Sampai<input type="datetime-local" id="dashboardPlotTo"></label>
+                    </div></div>
+                    <div class="plot-range-actions"><button type="button" class="plot-range-reset" id="dashboardPlotReset"><i class="fas fa-undo"></i> Reset</button><button type="button" class="plot-range-apply" id="dashboardPlotApply"><i class="fas fa-check"></i> Terapkan</button></div>
+                </div>
+                <div class="plot-range-note" id="dashboardPlotNote">Menampilkan data realtime 1 jam terakhir. Data yang diterima ESP32 tetap berjalan.</div>
+            </section>
+
             <!-- Grafik Dashboard: setiap kanal memiliki Tegangan (kiri) dan Arus (kanan) -->
             <div class="charts-grid-container">
                 <section class="chart-section">
@@ -989,6 +1034,27 @@
         PAGE: HISTORICAL
         ============================================================ -->
         <section class="page-section" id="page-historical">
+
+            <!-- Pengaturan rentang waktu grafik Historis, terpisah dari filter tabel -->
+            <section class="plot-range-panel" id="historicalPlotRange">
+                <div class="plot-range-heading"><i class="fas fa-database"></i><div><h3>Pengaturan Rentang Grafik Historis</h3><p>Pilih periode data TiDB yang ingin dianalisis.</p></div></div>
+                <div class="plot-range-content">
+                    <div><span class="plot-range-label">Pilihan periode</span><div class="plot-preset-list">
+                        <button type="button" class="plot-preset" data-history-range="today">Hari Ini</button>
+                        <button type="button" class="plot-preset" data-history-range="yesterday">Kemarin</button>
+                        <button type="button" class="plot-preset" data-history-range="7d">7 Hari</button>
+                        <button type="button" class="plot-preset" data-history-range="30d">30 Hari</button>
+                        <button type="button" class="plot-preset" data-history-range="month">Bulan Ini</button>
+                        <button type="button" class="plot-preset active" data-history-range="all">Semua Data</button>
+                    </div></div>
+                    <div><span class="plot-range-label">Rentang khusus</span><div class="plot-custom-fields">
+                        <label>Dari<input type="datetime-local" id="historicalPlotFrom"></label>
+                        <label>Sampai<input type="datetime-local" id="historicalPlotTo"></label>
+                    </div></div>
+                    <div class="plot-range-actions"><button type="button" class="plot-range-reset" id="historicalPlotReset"><i class="fas fa-undo"></i> Reset</button><button type="button" class="plot-range-apply" id="historicalPlotApply"><i class="fas fa-check"></i> Terapkan</button></div>
+                </div>
+                <div class="plot-range-note" id="historicalPlotNote">Menampilkan seluruh data historis yang tersedia di TiDB.</div>
+            </section>
 
             <!-- Grafik historis per kanal: tegangan di kiri dan arus di kanan -->
             <section class="chart-section historical-channel-section" style="margin-bottom: 20px;">
@@ -1509,6 +1575,11 @@
             powerFromDevice: [null, null, null, null],
             logs: generateLogs(),
             chartRange: '1h',
+            dashboardPlotFrom: null,
+            dashboardPlotTo: null,
+            dashboardQuickMinutes: 60,
+            historicalPlotFrom: null,
+            historicalPlotTo: null,
             filterChannel: 'all',
             filterFrom: null,
             filterTo: null,
@@ -1968,7 +2039,7 @@
         function renderHistoricalStatistics() {
             // Gunakan sumber data dan filter yang sama persis dengan tabel serta grafik.
             // Abaikan null/undefined/teks kosong agar kanal tanpa data tidak dihitung sebagai nol.
-            const rows = getFilteredData();
+            const rows = getHistoricalPlotData();
             const voltageValues = [];
             const currentValues = [];
             const isRealMeasurement = value => value !== null && value !== undefined && value !== '' && Number.isFinite(Number(value));
@@ -1986,10 +2057,9 @@
 
             const note = $('historicalStatisticsNote');
             if (note) {
-                const from = state.filterFrom ? formatDateTime24(new Date(state.filterFrom), true) : 'awal data';
-                const to = state.filterTo ? formatDateTime24(new Date(state.filterTo), true) : 'data terbaru';
-                const channel = state.filterChannel === 'all' ? 'Semua Kanal' : `CH${state.filterChannel}`;
-                note.textContent = `${channel} • ${from} sampai ${to} • ${rows.length.toLocaleString('id-ID')} sampel tabel.`;
+                const from = state.historicalPlotFrom ? formatDateTime24(new Date(state.historicalPlotFrom), true) : 'awal data';
+                const to = state.historicalPlotTo ? formatDateTime24(new Date(state.historicalPlotTo), true) : 'data terbaru';
+                note.textContent = `Semua kanal • ${from} sampai ${to} • ${rows.length.toLocaleString('id-ID')} sampel grafik.`;
             }
         }
 
@@ -2014,7 +2084,14 @@
         function renderMainCharts() {
             // Grafik pada halaman Dashboard hanya memakai buffer realtime MQTT.
             // Data histori TiDB hanya ditampilkan pada halaman Historis.
-            const realtimeData = (state.realtimeSamples || []).slice(-60);
+            const from = Number.isFinite(state.dashboardQuickMinutes)
+                ? Date.now() - state.dashboardQuickMinutes * 60000
+                : (state.dashboardPlotFrom ? new Date(state.dashboardPlotFrom).getTime() : null);
+            const to = state.dashboardPlotTo ? new Date(state.dashboardPlotTo).getTime() + 59999 : null;
+            const realtimeData = (state.realtimeSamples || []).filter(row => {
+                const t = new Date(row.timestamp).getTime();
+                return Number.isFinite(t) && (from === null || t >= from) && (to === null || t <= to);
+            });
             const labels = realtimeData.map(formatChartTime);
 
             for (let index = 0; index < 4; index++) {
@@ -2066,12 +2143,29 @@
         }
 
 
+        function getHistoricalPlotData() {
+            let data = getAllHistoricalData();
+            if (state.historicalPlotFrom) {
+                const from = new Date(state.historicalPlotFrom).getTime();
+                data = data.filter(row => getRowTimestamp(row) >= from);
+            }
+            if (state.historicalPlotTo) {
+                const to = new Date(state.historicalPlotTo).getTime() + 59999;
+                data = data.filter(row => getRowTimestamp(row) <= to);
+            }
+            return data;
+        }
+
         function renderHistoricalCharts() {
-            // Grafik memakai seluruh baris data historis hasil filter, bukan data halaman tabel.
-            // Karena itu grafik tetap mencakup semua sampel meskipun tabel dipaginasi.
-            const data = getFilteredData();
+            // Grafik historis mengikuti pengaturan rentang grafik, terpisah dari filter tabel.
+            const data = getHistoricalPlotData();
             // Sumbu X hanya menampilkan jam dan menit, tanpa tanggal/tahun.
-            const labels = data.map(formatChartTime);
+            const labels = data.map(row => {
+                const t = getRowTimestamp(row);
+                if (!Number.isFinite(t)) return '';
+                const d = new Date(t);
+                return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+            });
             for (let index = 0; index < 4; index++) {
                 const channel = index + 1;
                 const color = CHANNEL_COLORS[index];
@@ -2192,6 +2286,88 @@
             renderTable();
             showToast('info', 'Filter berhasil direset.');
         });
+
+        // ============================================================
+        // PENGATURAN RENTANG WAKTU GRAFIK
+        // ============================================================
+        function toLocalDateTimeInput(date) {
+            const d = new Date(date);
+            const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+            return local.toISOString().slice(0, 16);
+        }
+
+        function setActivePreset(selector, value, attribute) {
+            document.querySelectorAll(selector).forEach(button => button.classList.toggle('active', button.getAttribute(attribute) === value));
+        }
+
+        function applyDashboardQuickRange(range) {
+            const minutes = { '5m':5, '15m':15, '30m':30, '1h':60, '3h':180, '6h':360 }[range];
+            if (!minutes) return;
+            const now = new Date();
+            state.dashboardQuickMinutes = minutes;
+            state.dashboardPlotFrom = toLocalDateTimeInput(new Date(now.getTime() - minutes * 60000));
+            state.dashboardPlotTo = null; // terus bergerak mengikuti waktu terbaru
+            $('dashboardPlotFrom').value = state.dashboardPlotFrom;
+            $('dashboardPlotTo').value = '';
+            setActivePreset('[data-dashboard-range]', range, 'data-dashboard-range');
+            renderMainCharts();
+            $('dashboardPlotNote').textContent = `Menampilkan data ${minutes < 60 ? minutes + ' menit' : (minutes / 60) + ' jam'} terakhir dan terus diperbarui saat data ESP32 diterima.`;
+        }
+
+        document.querySelectorAll('[data-dashboard-range]').forEach(button => button.addEventListener('click', () => applyDashboardQuickRange(button.dataset.dashboardRange)));
+        $('dashboardPlotApply')?.addEventListener('click', () => {
+            const from = $('dashboardPlotFrom').value;
+            const to = $('dashboardPlotTo').value;
+            if (from && to && new Date(from).getTime() > new Date(to).getTime()) { showToast('warning', 'Waktu mulai tidak boleh melewati waktu akhir.'); return; }
+            state.dashboardQuickMinutes = null;
+            state.dashboardPlotFrom = from || null;
+            state.dashboardPlotTo = to || null;
+            setActivePreset('[data-dashboard-range]', '', 'data-dashboard-range');
+            renderMainCharts();
+            $('dashboardPlotNote').textContent = from || to ? `Rentang khusus: ${from || 'awal sampel'} sampai ${to || 'data terbaru'}.` : 'Menampilkan seluruh sampel realtime yang masih tersedia di buffer.';
+        });
+        $('dashboardPlotReset')?.addEventListener('click', () => {
+            state.dashboardQuickMinutes = null;
+            state.dashboardPlotFrom = null; state.dashboardPlotTo = null;
+            $('dashboardPlotFrom').value = ''; $('dashboardPlotTo').value = '';
+            setActivePreset('[data-dashboard-range]', '', 'data-dashboard-range');
+            renderMainCharts();
+            $('dashboardPlotNote').textContent = 'Menampilkan seluruh sampel realtime yang masih tersedia di buffer.';
+        });
+
+        function applyHistoricalPreset(range) {
+            const now = new Date();
+            let from = null, to = null;
+            const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            if (range === 'today') from = startToday;
+            else if (range === 'yesterday') { from = new Date(startToday.getTime() - 86400000); to = new Date(startToday.getTime() - 1); }
+            else if (range === '7d') from = new Date(now.getTime() - 7 * 86400000);
+            else if (range === '30d') from = new Date(now.getTime() - 30 * 86400000);
+            else if (range === 'month') from = new Date(now.getFullYear(), now.getMonth(), 1);
+            state.historicalPlotFrom = from ? toLocalDateTimeInput(from) : null;
+            state.historicalPlotTo = to ? toLocalDateTimeInput(to) : null;
+            $('historicalPlotFrom').value = state.historicalPlotFrom || '';
+            $('historicalPlotTo').value = state.historicalPlotTo || '';
+            setActivePreset('[data-history-range]', range, 'data-history-range');
+            renderHistoricalCharts(); renderHistoricalStatistics();
+            const labels = { today:'hari ini', yesterday:'kemarin', '7d':'7 hari terakhir', '30d':'30 hari terakhir', month:'bulan ini', all:'seluruh data' };
+            $('historicalPlotNote').textContent = `Menampilkan ${labels[range]} dari data yang tersedia di TiDB.`;
+        }
+        document.querySelectorAll('[data-history-range]').forEach(button => button.addEventListener('click', () => applyHistoricalPreset(button.dataset.historyRange)));
+        $('historicalPlotApply')?.addEventListener('click', () => {
+            const from = $('historicalPlotFrom').value;
+            const to = $('historicalPlotTo').value;
+            if (from && to && new Date(from).getTime() > new Date(to).getTime()) { showToast('warning', 'Waktu mulai tidak boleh melewati waktu akhir.'); return; }
+            state.historicalPlotFrom = from || null; state.historicalPlotTo = to || null;
+            setActivePreset('[data-history-range]', '', 'data-history-range');
+            renderHistoricalCharts(); renderHistoricalStatistics();
+            $('historicalPlotNote').textContent = `Rentang khusus: ${from || 'awal data'} sampai ${to || 'data terbaru'}.`;
+        });
+        $('historicalPlotReset')?.addEventListener('click', () => applyHistoricalPreset('all'));
+
+        // Rentang awal Dashboard 1 jam terakhir; Historis menampilkan semua data.
+        applyDashboardQuickRange('1h');
+        applyHistoricalPreset('all');
 
         // ============================================================
         // PAGINATION
@@ -2557,7 +2733,7 @@
                                 channels: newData.map(v => Number.isFinite(Number(v)) ? Number(v) : null),
                                 currents: state.currentFromDevice.map(v => v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v))
                             });
-                            if (state.realtimeSamples.length > 300) state.realtimeSamples.splice(0, state.realtimeSamples.length - 300);
+                            if (state.realtimeSamples.length > 30000) state.realtimeSamples.splice(0, state.realtimeSamples.length - 30000);
                             updateLastMeasurementDisplay();
                             renderStats(); renderChannels(); renderMainCharts();
 
