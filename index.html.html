@@ -754,6 +754,99 @@
             .main-content { padding: 10px; }
             .channel-chart-item .chart-container { height: 165px; }
         }
+
+        /* ============================================================
+           MODAL SEMUA DATA RENTANG - RESPONSIF TERHADAP ZOOM BROWSER
+           Memakai lebar viewport penuh agar modal tidak menyempit saat browser
+           berada pada zoom-out. Ukuran teks/padding memakai vw agar ukuran
+           fisiknya tetap nyaman dibaca pada zoom browser yang berbeda.
+           ============================================================ */
+        .range-view-overlay {
+            padding: .75vh .75vw !important;
+        }
+        .range-view-dialog {
+            width: 98.5vw !important;
+            max-width: none !important;
+            height: 98vh !important;
+            max-height: 98vh !important;
+            border-radius: 12px !important;
+        }
+        .range-view-header {
+            padding: .75vw 1vw !important;
+            gap: 1vw !important;
+        }
+        .range-view-heading h2 {
+            font-size: 1.05vw !important;
+            line-height: 1.25 !important;
+        }
+        .range-view-meta,
+        .range-view-progress {
+            font-size: .78vw !important;
+            line-height: 1.35 !important;
+        }
+        .range-view-progress {
+            padding: .45vw 1vw !important;
+        }
+        .range-view-actions .btn-download {
+            font-size: .78vw !important;
+            padding: .42vw .72vw !important;
+        }
+        .range-view-close {
+            width: 2.35vw !important;
+            height: 2.35vw !important;
+            min-width: 30px;
+            min-height: 30px;
+            font-size: 1.25vw !important;
+        }
+        #allRangeTable {
+            width: 100% !important;
+            min-width: 1120px;
+            table-layout: auto;
+            font-size: .9vw !important;
+        }
+        #allRangeTable th {
+            font-size: .76vw !important;
+            line-height: 1.2 !important;
+            padding: 0 .58vw !important;
+            white-space: nowrap;
+        }
+        #allRangeTable td {
+            font-size: .9vw !important;
+            line-height: 1.25 !important;
+            padding: .48vw .58vw !important;
+            white-space: nowrap;
+        }
+        #allRangeTable thead tr:first-child th {
+            height: 2.1vw;
+            top: 0;
+        }
+        #allRangeTable thead tr:nth-child(2) th {
+            height: 2.1vw;
+            top: 2.1vw;
+        }
+        @media (max-width: 700px) {
+            .range-view-overlay { padding: 0 !important; }
+            .range-view-dialog {
+                width: 100vw !important;
+                height: 100dvh !important;
+                max-height: 100dvh !important;
+                border-radius: 0 !important;
+            }
+            .range-view-header { padding: 12px !important; }
+            .range-view-heading h2 { font-size: 16px !important; }
+            .range-view-meta,
+            .range-view-progress { font-size: 12px !important; }
+            .range-view-progress { padding: 8px 12px !important; }
+            .range-view-actions .btn-download { font-size: 12px !important; padding: 7px 10px !important; }
+            .range-view-close { width: 34px !important; height: 34px !important; font-size: 18px !important; }
+            #allRangeTable { font-size: 13px !important; }
+            #allRangeTable th { font-size: 11px !important; padding: 8px 10px !important; }
+            #allRangeTable td { font-size: 13px !important; padding: 8px 10px !important; }
+            #allRangeTable thead tr:first-child th,
+            #allRangeTable thead tr:nth-child(2) th { height: auto; }
+            #allRangeTable thead tr:nth-child(2) th { top: 34px; }
+        }
+
     </style>
 </head>
 <body>
