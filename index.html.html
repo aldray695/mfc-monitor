@@ -943,16 +943,36 @@
 
 
         /* FINAL: modal rentang menggunakan seluruh layar; konten yang panjang di-scroll di dalamnya. */
-        #allRangeModal { padding: 0 !important; align-items: stretch !important; justify-content: stretch !important; }
-        #allRangeModal .range-data-dialog {
+        #allRangeModal {
+            position: fixed !important;
+            inset: 0 !important;
             width: 100vw !important;
-            max-width: none !important;
             height: 100vh !important;
             height: 100dvh !important;
+            z-index: 2147483000 !important;
+            padding: 0 !important;
+            margin: 0 !important;
+            align-items: stretch !important;
+            justify-content: stretch !important;
+        }
+        #allRangeModal .range-data-dialog {
+            width: 100% !important;
+            max-width: none !important;
+            min-width: 0 !important;
+            height: 100% !important;
+            max-height: none !important;
+            margin: 0 !important;
             border: 0 !important;
             border-radius: 0 !important;
         }
-        #allRangeScroll { flex: 1 1 auto; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+        #allRangeScroll {
+            flex: 1 1 auto;
+            min-width: 0;
+            min-height: 0;
+            width: 100%;
+            overflow: auto;
+            overscroll-behavior: contain;
+        }
         #allRangeTable { width: 100%; min-width: 1280px; font-size: 14px; }
         #allRangeTable td { font-size: 14px; padding: 10px 14px; }
         #allRangeTable thead th { padding: 12px 14px; font-size: 12px; }
@@ -1835,6 +1855,13 @@
         const $ = (id) => document.getElementById(id);
         const $$ = (sel) => document.querySelectorAll(sel);
 
+        // Modal dipindahkan langsung ke BODY agar tidak tertutup sidebar/main-content
+        // yang memiliki stacking context sendiri. Ini menghilangkan efek seolah layar di-zoom out.
+        const allRangeModalRoot = $('allRangeModal');
+        if (allRangeModalRoot && allRangeModalRoot.parentElement !== document.body) {
+            document.body.appendChild(allRangeModalRoot);
+        }
+
         // ============================================================
         // UTILITY FUNCTIONS
         // ============================================================
@@ -2170,7 +2197,7 @@
                     state.historicalData = merged.sort((a, b) => getRowTimestamp(a) - getRowTimestamp(b));
                     historyLastSyncAt = new Date();
                     renderHistoricalCharts();
-                    renderTable();
+                    renderTable(true);
                     maybeAutoLoadHistoricalTable();
                     updateHistoricalRangeNote(`LIVE • TiDB • ${formatHistoricalRangeLabel()} • ${state.historicalData.length.toLocaleString('id-ID')} sampel • update ${formatTime24(historyLastSyncAt, true)}.`);
                 }
@@ -2266,7 +2293,7 @@
             const info = $('pageInfo');
             if (info) {
                 info.textContent = total
-                    ? `Menampilkan ${shown.toLocaleString('id-ID')} dari ${total.toLocaleString('id-ID')} data • Gulir ke bawah untuk memuat berikutnya otomatis`
+                    ? `Menampilkan ${shown.toLocaleString('id-ID')} dari ${total.toLocaleString('id-ID')} data • Tabel bergerak otomatis dan kembali ke atas setelah selesai`
                     : 'Tidak ada data pada rentang yang diterapkan.';
             }
             if ($('prevPage')) $('prevPage').disabled = true;
@@ -2304,7 +2331,9 @@
             updateHistoricalTableProgress();
         }
 
-        function renderTable() {
+        function renderTable(preserveScroll = false) {
+            const scrollBox = $('historicalTableScroll');
+            const previousScrollTop = preserveScroll && scrollBox ? scrollBox.scrollTop : 0;
             renderHistoricalStatistics();
             // Dalam mode live, record terbaru berada di bagian atas tabel.
             const filteredData = getFilteredData();
@@ -2332,6 +2361,12 @@
             tbody.innerHTML = historicalTableViewData
                 .slice(0, historicalTableVisibleCount)
                 .map(renderHistoricalRowHtml).join('');
+            if (scrollBox) {
+                if (!preserveScroll) scrollBox.scrollTop = 0;
+                else requestAnimationFrame(() => {
+                    scrollBox.scrollTop = Math.min(previousScrollTop, Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight));
+                });
+            }
             attachHistoricalTableSentinel();
 
             // Jika isi batch pertama belum memenuhi tinggi area scroll, observer akan
@@ -2388,8 +2423,8 @@
             if ($('allRangeMeta')) $('allRangeMeta').textContent = message;
             if ($('allRangeFooterInfo')) {
                 $('allRangeFooterInfo').textContent = shown < total
-                    ? `${message} Gulir ke bawah untuk memuat data berikutnya secara otomatis.`
-                    : `Selesai — seluruh ${total.toLocaleString('id-ID')} sampel pada rentang ini sudah ditampilkan.`;
+                    ? `${message} Tabel bergerak otomatis; data berikutnya dimuat saat mendekati akhir.`
+                    : `Selesai — seluruh ${total.toLocaleString('id-ID')} sampel siap ditampilkan. Tabel akan kembali ke atas otomatis.`;
             }
         }
 
@@ -2488,6 +2523,70 @@
         document.addEventListener('keydown', event => {
             if (event.key === 'Escape' && $('allRangeModal')?.classList.contains('show')) closeAllRangeDataView();
         });
+
+        // AUTO SCROLL: tabel utama dan modal bergerak sendiri dari atas ke bawah.
+        // Saat menyentuh ujung bawah, posisi kembali ke atas lalu siklus dimulai lagi.
+        // Wheel/touch/pointer dari pengguna menahan gerakan sesaat agar data mudah dibaca.
+        function installLoopingTableAutoScroll(element, isActive, speedPxPerSecond = 26) {
+            if (!element) return;
+            let lastFrame = 0;
+            let bottomSince = 0;
+            let returning = false;
+            let returnStart = 0;
+            let returnFrom = 0;
+            let pauseUntil = 0;
+            const pauseBriefly = () => { pauseUntil = performance.now() + 4500; };
+            ['wheel', 'touchstart', 'pointerdown'].forEach(name =>
+                element.addEventListener(name, pauseBriefly, { passive: true })
+            );
+
+            const step = (now) => {
+                const deltaMs = lastFrame ? Math.min(50, now - lastFrame) : 0;
+                lastFrame = now;
+                if (!document.hidden && isActive() && now >= pauseUntil) {
+                    if (returning) {
+                        const progress = Math.min(1, (now - returnStart) / 750);
+                        const eased = 1 - Math.pow(1 - progress, 3);
+                        element.scrollTop = returnFrom * (1 - eased);
+                        if (progress >= 1) {
+                            element.scrollTop = 0;
+                            returning = false;
+                            bottomSince = 0;
+                        }
+                    } else {
+                        const maxScroll = Math.max(0, element.scrollHeight - element.clientHeight);
+                        if (maxScroll > 3) {
+                            if (element.scrollTop >= maxScroll - 2) {
+                                if (!bottomSince) bottomSince = now;
+                                if (now - bottomSince >= 900) {
+                                    returning = true;
+                                    returnStart = now;
+                                    returnFrom = element.scrollTop;
+                                }
+                            } else {
+                                bottomSince = 0;
+                                element.scrollTop = Math.min(maxScroll, element.scrollTop + (deltaMs / 1000) * speedPxPerSecond);
+                            }
+                        } else {
+                            bottomSince = 0;
+                        }
+                    }
+                }
+                requestAnimationFrame(step);
+            };
+            requestAnimationFrame(step);
+        }
+
+        installLoopingTableAutoScroll(
+            $('historicalTableScroll'),
+            () => $('page-historical')?.classList.contains('active') && !$('allRangeModal')?.classList.contains('show'),
+            24
+        );
+        installLoopingTableAutoScroll(
+            $('allRangeScroll'),
+            () => $('allRangeModal')?.classList.contains('show'),
+            30
+        );
 
         // ============================================================
         // TOAST NOTIFICATION
