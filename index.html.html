@@ -1179,27 +1179,6 @@
                 <div class="statistics-range-note" id="dashboardStatisticsNote">Statistik berdasarkan data historis yang tersedia.</div>
             </section>
 
-            <!-- Pengaturan rentang waktu grafik realtime Dashboard -->
-            <section class="plot-range-panel" id="dashboardPlotRange">
-                <div class="plot-range-heading"><i class="fas fa-wave-square"></i><div><h3>Pengaturan Rentang Grafik Dashboard</h3><p>Tampilkan data realtime berdasarkan durasi yang dipilih.</p></div></div>
-                <div class="plot-range-content">
-                    <div><span class="plot-range-label">Rentang cepat</span><div class="plot-preset-list">
-                        <button type="button" class="plot-preset" data-dashboard-range="5m">5 Menit</button>
-                        <button type="button" class="plot-preset" data-dashboard-range="15m">15 Menit</button>
-                        <button type="button" class="plot-preset" data-dashboard-range="30m">30 Menit</button>
-                        <button type="button" class="plot-preset active" data-dashboard-range="1h">1 Jam</button>
-                        <button type="button" class="plot-preset" data-dashboard-range="3h">3 Jam</button>
-                        <button type="button" class="plot-preset" data-dashboard-range="6h">6 Jam</button>
-                    </div></div>
-                    <div><span class="plot-range-label">Rentang khusus</span><div class="plot-custom-fields">
-                        <label>Dari<input type="datetime-local" id="dashboardPlotFrom"></label>
-                        <label>Sampai<input type="datetime-local" id="dashboardPlotTo"></label>
-                    </div></div>
-                    <div class="plot-range-actions"><button type="button" class="plot-range-reset" id="dashboardPlotReset"><i class="fas fa-undo"></i> Reset</button><button type="button" class="plot-range-apply" id="dashboardPlotApply"><i class="fas fa-check"></i> Terapkan</button></div>
-                </div>
-                <div class="plot-range-note" id="dashboardPlotNote">Menampilkan data realtime 1 jam terakhir. Data yang diterima ESP32 tetap berjalan.</div>
-            </section>
-
             <!-- Grafik Dashboard: setiap kanal memiliki Tegangan (kiri) dan Arus (kanan) -->
             <div class="charts-grid-container">
                 <section class="chart-section">
@@ -1499,7 +1478,38 @@
         <section class="page-section" id="page-settings">
 
             <div class="settings-section">
-                                <!-- SD Card Information -->
+                <!-- TiDB Database Storage -->
+                <div class="settings-card" id="tidbStorageSettingsCard">
+                    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+                        <h3 style="margin-bottom:0;"><i class="fas fa-database" style="color:var(--unand-green);"></i> Penyimpanan Database TiDB</h3>
+                        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                            <span id="tidbStorageStatus" class="status-badge warning"><i class="fas fa-clock"></i> Memuat data</span>
+                            <button type="button" class="btn-secondary" id="refreshTidbStorageBtn" style="padding:8px 12px;"><i class="fas fa-sync-alt"></i> Perbarui</button>
+                        </div>
+                    </div>
+                    <p style="font-size:12px;color:var(--text-secondary);margin:10px 0 14px;">Estimasi penggunaan tabel mfc_history dan indeksnya pada TiDB. Data diambil dari API status database.</p>
+                    <div class="device-info-grid" style="margin-top:12px;">
+                        <div class="device-info-item"><span class="info-label"><i class="fas fa-database"></i> Kapasitas Batas</span><span class="info-value" id="tidbStorageLimit">--</span></div>
+                        <div class="device-info-item"><span class="info-label"><i class="fas fa-hard-drive"></i> Kapasitas Terpakai</span><span class="info-value" id="tidbStorageUsed">--</span></div>
+                        <div class="device-info-item"><span class="info-label"><i class="fas fa-folder-open"></i> Kapasitas Tersisa</span><span class="info-value" id="tidbStorageFree">--</span></div>
+                        <div class="device-info-item"><span class="info-label"><i class="fas fa-table"></i> Jumlah Record</span><span class="info-value" id="tidbStorageRows">--</span></div>
+                    </div>
+                    <div style="margin-top:18px;">
+                        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px;">
+                            <span style="font-size:13px;font-weight:600;color:var(--text-primary);">Penggunaan Penyimpanan TiDB</span>
+                            <span id="tidbStoragePercent" style="font-size:13px;color:var(--text-secondary);">--</span>
+                        </div>
+                        <div style="height:12px;background:var(--border-color, #e5e7eb);border-radius:999px;overflow:hidden;">
+                            <div id="tidbStorageBar" style="height:100%;width:0%;background:var(--unand-green);border-radius:999px;transition:width .3s ease;"></div>
+                        </div>
+                        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:9px;">
+                            <span id="tidbStorageDetail" style="font-size:12px;color:var(--text-secondary);">Menunggu informasi dari API database.</span>
+                            <span id="tidbStorageUpdated" style="font-size:12px;color:var(--text-secondary);">Pembaruan terakhir: --</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SD Card Information -->
                 <div class="settings-card" id="sdCardSettingsCard">
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
                         <h3 style="margin-bottom:0;"><i class="fas fa-sd-card" style="color:var(--unand-green);"></i> Informasi SD Card</h3>
@@ -3071,42 +3081,16 @@
             document.querySelectorAll(selector).forEach(button => button.classList.toggle('active', button.getAttribute(attribute) === value));
         }
 
+        // Rentang Dashboard ditetapkan otomatis 1 jam terakhir.
+        // Kontrol rentang grafik di Dashboard sengaja dihilangkan dari antarmuka.
         function applyDashboardQuickRange(range) {
-            const minutes = { '5m':5, '15m':15, '30m':30, '1h':60, '3h':180, '6h':360 }[range];
-            if (!minutes) return;
-            const now = new Date();
+            const minutes = { '5m':5, '15m':15, '30m':30, '1h':60, '3h':180, '6h':360 }[range] || 60;
             state.dashboardQuickMinutes = minutes;
-            state.dashboardPlotFrom = toLocalDateTimeInput(new Date(now.getTime() - minutes * 60000));
-            state.dashboardPlotTo = null; // terus bergerak mengikuti waktu terbaru
-            $('dashboardPlotFrom').value = state.dashboardPlotFrom;
-            $('dashboardPlotTo').value = '';
-            setActivePreset('[data-dashboard-range]', range, 'data-dashboard-range');
+            state.dashboardPlotFrom = toLocalDateTimeInput(new Date(Date.now() - minutes * 60000));
+            state.dashboardPlotTo = null;
             renderMainCharts();
-            $('dashboardPlotNote').textContent = `Menampilkan data ${minutes < 60 ? minutes + ' menit' : (minutes / 60) + ' jam'} terakhir dan terus diperbarui saat data ESP32 diterima.`;
         }
 
-        document.querySelectorAll('[data-dashboard-range]').forEach(button => button.addEventListener('click', () => applyDashboardQuickRange(button.dataset.dashboardRange)));
-        $('dashboardPlotApply')?.addEventListener('click', () => {
-            const from = $('dashboardPlotFrom').value;
-            const to = $('dashboardPlotTo').value;
-            if (from && to && new Date(from).getTime() > new Date(to).getTime()) { showToast('warning', 'Waktu mulai tidak boleh melewati waktu akhir.'); return; }
-            state.dashboardQuickMinutes = null;
-            state.dashboardPlotFrom = from || null;
-            state.dashboardPlotTo = to || null;
-            setActivePreset('[data-dashboard-range]', '', 'data-dashboard-range');
-            renderMainCharts();
-            $('dashboardPlotNote').textContent = from || to ? `Rentang khusus: ${from || 'awal sampel'} sampai ${to || 'data terbaru'}.` : 'Menampilkan seluruh sampel realtime yang masih tersedia di buffer.';
-        });
-        $('dashboardPlotReset')?.addEventListener('click', () => {
-            state.dashboardQuickMinutes = null;
-            state.dashboardPlotFrom = null; state.dashboardPlotTo = null;
-            $('dashboardPlotFrom').value = ''; $('dashboardPlotTo').value = '';
-            setActivePreset('[data-dashboard-range]', '', 'data-dashboard-range');
-            renderMainCharts();
-            $('dashboardPlotNote').textContent = 'Menampilkan seluruh sampel realtime yang masih tersedia di buffer.';
-        });
-
-        // Rentang awal Dashboard 1 jam terakhir; Historis mengambil data setelah filter diterapkan.
         applyDashboardQuickRange('1h');
 
         // ============================================================
@@ -3147,6 +3131,15 @@
                 if (resetButton) { resetButton.title = 'Reset halaman Dashboard'; resetButton.querySelector('span').textContent = 'Reset'; }
             }
             closeSidebar();
+
+            if (tidbStorageRefreshTimer) {
+                clearInterval(tidbStorageRefreshTimer);
+                tidbStorageRefreshTimer = null;
+            }
+            if (page === 'settings') {
+                loadTiDBStorageStatus();
+                tidbStorageRefreshTimer = setInterval(loadTiDBStorageStatus, 60000);
+            }
 
             if (page === 'historical') {
                 // Pertama kali masuk: tampilkan 1 jam terakhir dari TiDB secara otomatis.
@@ -3370,6 +3363,80 @@
                 statusEl.innerHTML = '<i class="fas fa-check-circle"></i> Normal';
             }
         }
+
+        // ============================================================
+        // INFORMASI PENYIMPANAN DATABASE TiDB
+        // Endpoint mengembalikan estimasi ukuran tabel mfc_history + indeks.
+        // ============================================================
+        function formatTiDBBytes(value) {
+            const n = Number(value);
+            if (!Number.isFinite(n) || n < 0) return '--';
+            if (n === 0) return '0 B';
+            const units = ['B', 'KB', 'MB', 'GB', 'TB'];
+            const i = Math.min(Math.floor(Math.log(n) / Math.log(1024)), units.length - 1);
+            return `${(n / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 2)} ${units[i]}`;
+        }
+
+        async function loadTiDBStorageStatus() {
+            const statusEl = $('tidbStorageStatus');
+            if (!statusEl) return;
+            statusEl.className = 'status-badge warning';
+            statusEl.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memuat data';
+            try {
+                const response = await fetch('/api/mfc/database-status', {
+                    method: 'GET',
+                    headers: { 'Accept': 'application/json' },
+                    cache: 'no-store'
+                });
+                const result = await response.json();
+                if (!response.ok || result.success === false) {
+                    throw new Error(result.message || `HTTP ${response.status}`);
+                }
+
+                const d = result.storage || result.database || result.data || result;
+                const used = Number(d.usedBytes ?? d.used_bytes ?? d.dataLengthBytes ?? d.data_length_bytes ?? d.used ?? d.used_bytes_total);
+                const limit = Number(d.limitBytes ?? d.limit_bytes ?? d.capacityBytes ?? d.capacity_bytes ?? d.limit ?? d.limit_bytes_total);
+                const rows = Number(d.rowCount ?? d.row_count ?? d.totalRows ?? d.total_rows ?? d.records ?? result.rowCount ?? result.totalRows);
+                const percentRaw = Number(d.usagePercent ?? d.usage_percent ?? d.percent ?? d.percentage);
+                const percent = Number.isFinite(percentRaw) ? Math.max(0, Math.min(100, percentRaw))
+                    : (Number.isFinite(used) && Number.isFinite(limit) && limit > 0 ? Math.max(0, Math.min(100, used / limit * 100)) : NaN);
+                if (!Number.isFinite(used) || !Number.isFinite(limit) || limit <= 0) {
+                    throw new Error('Format respons API belum memuat usedBytes dan limitBytes yang valid.');
+                }
+
+                const free = Math.max(0, limit - used);
+                $('tidbStorageLimit').textContent = formatTiDBBytes(limit);
+                $('tidbStorageUsed').textContent = formatTiDBBytes(used);
+                $('tidbStorageFree').textContent = formatTiDBBytes(free);
+                $('tidbStorageRows').textContent = Number.isFinite(rows) ? rows.toLocaleString('id-ID') : '--';
+                $('tidbStoragePercent').textContent = Number.isFinite(percent) ? `${percent.toFixed(2)}% digunakan` : '--';
+                $('tidbStorageBar').style.width = `${Number.isFinite(percent) ? percent : 0}%`;
+                $('tidbStorageBar').style.background = percent >= 95 ? '#dc2626' : percent >= 80 ? '#d97706' : 'var(--unand-green)';
+                $('tidbStorageDetail').textContent = `${formatTiDBBytes(free)} tersedia dari batas ${formatTiDBBytes(limit)}.`;
+                $('tidbStorageUpdated').textContent = 'Pembaruan terakhir: ' + new Date().toLocaleTimeString('id-ID', {hour12:false});
+
+                const stateText = String(d.status || result.status || '').toLowerCase();
+                if (percent >= 95 || ['critical','full','penuh'].includes(stateText)) {
+                    statusEl.className = 'status-badge error';
+                    statusEl.innerHTML = '<i class="fas fa-exclamation-triangle"></i> Kritis';
+                } else if (percent >= 80 || ['warning','caution','peringatan'].includes(stateText)) {
+                    statusEl.className = 'status-badge warning';
+                    statusEl.innerHTML = '<i class="fas fa-exclamation-circle"></i> Peringatan';
+                } else {
+                    statusEl.className = 'status-badge ok';
+                    statusEl.innerHTML = '<i class="fas fa-check-circle"></i> Normal';
+                }
+            } catch (error) {
+                console.error('MFC TiDB STORAGE STATUS:', error);
+                statusEl.className = 'status-badge error';
+                statusEl.innerHTML = '<i class="fas fa-times-circle"></i> Gagal memuat';
+                $('tidbStorageDetail').textContent = error.message || 'Tidak dapat mengambil status penyimpanan TiDB.';
+                $('tidbStorageUpdated').textContent = 'Pembaruan terakhir: ' + new Date().toLocaleTimeString('id-ID', {hour12:false});
+            }
+        }
+
+        $('refreshTidbStorageBtn')?.addEventListener('click', loadTiDBStorageStatus);
+        let tidbStorageRefreshTimer = null;
 
         // ============================================================
         // IDENTITAS PERANGKAT ESP32 (MQTT: mfc/device)
