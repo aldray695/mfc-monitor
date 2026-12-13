@@ -1179,7 +1179,26 @@
                 <div class="statistics-range-note" id="dashboardStatisticsNote">Statistik berdasarkan data historis yang tersedia.</div>
             </section>
 
-
+            <!-- Pengaturan rentang waktu grafik realtime Dashboard -->
+            <section class="plot-range-panel" id="dashboardPlotRange">
+                <div class="plot-range-heading"><i class="fas fa-wave-square"></i><div><h3>Pengaturan Rentang Grafik Dashboard</h3><p>Tampilkan data realtime berdasarkan durasi yang dipilih.</p></div></div>
+                <div class="plot-range-content">
+                    <div><span class="plot-range-label">Rentang cepat</span><div class="plot-preset-list">
+                        <button type="button" class="plot-preset" data-dashboard-range="5m">5 Menit</button>
+                        <button type="button" class="plot-preset" data-dashboard-range="15m">15 Menit</button>
+                        <button type="button" class="plot-preset" data-dashboard-range="30m">30 Menit</button>
+                        <button type="button" class="plot-preset active" data-dashboard-range="1h">1 Jam</button>
+                        <button type="button" class="plot-preset" data-dashboard-range="3h">3 Jam</button>
+                        <button type="button" class="plot-preset" data-dashboard-range="6h">6 Jam</button>
+                    </div></div>
+                    <div><span class="plot-range-label">Rentang khusus</span><div class="plot-custom-fields">
+                        <label>Dari<input type="datetime-local" id="dashboardPlotFrom"></label>
+                        <label>Sampai<input type="datetime-local" id="dashboardPlotTo"></label>
+                    </div></div>
+                    <div class="plot-range-actions"><button type="button" class="plot-range-reset" id="dashboardPlotReset"><i class="fas fa-undo"></i> Reset</button><button type="button" class="plot-range-apply" id="dashboardPlotApply"><i class="fas fa-check"></i> Terapkan</button></div>
+                </div>
+                <div class="plot-range-note" id="dashboardPlotNote">Menampilkan data realtime 1 jam terakhir. Data yang diterima ESP32 tetap berjalan.</div>
+            </section>
 
             <!-- Grafik Dashboard: setiap kanal memiliki Tegangan (kiri) dan Arus (kanan) -->
             <div class="charts-grid-container">
@@ -1513,37 +1532,6 @@
                             <span id="sdUsageDetail" style="font-size:12px;color:var(--text-secondary);">Belum ada informasi penyimpanan yang diterima.</span>
                             <span id="sdLastUpdate" style="font-size:12px;color:var(--text-secondary);">Pembaruan terakhir: --</span>
                         </div>
-                    </div>
-                </div>
-
-                <!-- TiDB Database Capacity -->
-                <div class="settings-card" id="tidbCapacityCard">
-                    <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
-                        <h3 style="margin-bottom:0;"><i class="fas fa-database" style="color:var(--unand-green);"></i> Kapasitas Database TiDB</h3>
-                        <span id="tidbCapacityStatus" class="status-badge warning"><i class="fas fa-clock"></i> Memuat data</span>
-                    </div>
-                    <p style="font-size:12px;color:var(--text-secondary);margin:10px 0 14px;">Estimasi penggunaan tabel histori MFC di TiDB berdasarkan ukuran data dan indeks. Angka ini merupakan estimasi tabel, bukan pemakaian fisik seluruh cluster TiDB.</p>
-                    <div class="device-info-grid" style="margin-top:12px;">
-                        <div class="device-info-item"><span class="info-label"><i class="fas fa-database"></i> Kapasitas Batas</span><span class="info-value" id="tidbCapacityLimit">--</span></div>
-                        <div class="device-info-item"><span class="info-label"><i class="fas fa-hard-drive"></i> Terpakai (estimasi)</span><span class="info-value" id="tidbCapacityUsed">--</span></div>
-                        <div class="device-info-item"><span class="info-label"><i class="fas fa-folder-open"></i> Sisa Kapasitas</span><span class="info-value" id="tidbCapacityFree">--</span></div>
-                        <div class="device-info-item"><span class="info-label"><i class="fas fa-table"></i> Jumlah Data Histori</span><span class="info-value" id="tidbHistoryRows">--</span></div>
-                    </div>
-                    <div style="margin-top:18px;">
-                        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:8px;">
-                            <span style="font-size:13px;font-weight:600;color:var(--text-primary);">Penggunaan Kapasitas TiDB</span>
-                            <span id="tidbCapacityPercent" style="font-size:13px;color:var(--text-secondary);">--</span>
-                        </div>
-                        <div style="height:12px;background:var(--border-color, #e5e7eb);border-radius:999px;overflow:hidden;">
-                            <div id="tidbCapacityBar" style="height:100%;width:0%;background:var(--unand-green);border-radius:999px;transition:width .3s ease;"></div>
-                        </div>
-                        <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:9px;">
-                            <span id="tidbCapacityDetail" style="font-size:12px;color:var(--text-secondary);">Menunggu informasi dari API database.</span>
-                            <span id="tidbCapacityUpdated" style="font-size:12px;color:var(--text-secondary);">Pembaruan terakhir: --</span>
-                        </div>
-                    </div>
-                    <div style="display:flex;justify-content:flex-end;margin-top:12px;">
-                        <button type="button" class="btn-secondary" id="refreshTidbCapacity"><i class="fas fa-sync-alt"></i> Perbarui Kapasitas</button>
                     </div>
                 </div>
 
@@ -2347,9 +2335,13 @@
             const scrollBox = $('historicalTableScroll');
             const previousScrollTop = preserveScroll && scrollBox ? scrollBox.scrollTop : 0;
             renderHistoricalStatistics();
-            // Dalam mode live, record terbaru berada di bagian atas tabel.
+            // Urutkan tampilan dari sampel terlama ke terbaru pada semua mode.
+            // Auto-scroll bergerak dari atas ke bawah sehingga pembaca mengikuti
+            // urutan waktu secara alami hingga mencapai sampel paling baru.
             const filteredData = getFilteredData();
-            historicalTableViewData = historyLiveMode ? filteredData.slice().reverse() : filteredData.slice();
+            historicalTableViewData = filteredData.slice().sort(
+                (a, b) => getRowTimestamp(a) - getRowTimestamp(b)
+            );
 
             const tbody = $('tableBody');
             if (!tbody) return;
@@ -2823,11 +2815,20 @@
         function renderMainCharts() {
             // Grafik pada halaman Dashboard hanya memakai buffer realtime MQTT.
             // Data histori TiDB hanya ditampilkan pada halaman Historis.
+            // Gunakan waktu sampel paling baru sebagai acuan jendela grafik.
+            // Saat ESP32 mengirim backlog SD Card setelah Wi-Fi pulih, data lama
+            // tidak terbuang hanya karena timestamp-nya lebih kecil dari waktu browser.
+            const orderedRealtime = (state.realtimeSamples || []).slice().sort(
+                (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+            );
+            const latestSampleTime = orderedRealtime.length
+                ? new Date(orderedRealtime[orderedRealtime.length - 1].timestamp).getTime()
+                : Date.now();
             const from = Number.isFinite(state.dashboardQuickMinutes)
-                ? Date.now() - state.dashboardQuickMinutes * 60000
+                ? latestSampleTime - state.dashboardQuickMinutes * 60000
                 : (state.dashboardPlotFrom ? new Date(state.dashboardPlotFrom).getTime() : null);
             const to = state.dashboardPlotTo ? new Date(state.dashboardPlotTo).getTime() + 59999 : null;
-            const realtimeData = (state.realtimeSamples || []).filter(row => {
+            const realtimeData = orderedRealtime.filter(row => {
                 const t = new Date(row.timestamp).getTime();
                 return Number.isFinite(t) && (from === null || t >= from) && (to === null || t <= to);
             });
@@ -3057,11 +3058,56 @@
             }
         });
 
-        // Rentang realtime Dashboard ditetapkan otomatis 1 jam terakhir.
-        // Kontrol pengaturannya disembunyikan dari Dashboard; grafik tetap memakai filter internal ini.
-        state.dashboardQuickMinutes = 60;
-        state.dashboardPlotFrom = new Date(Date.now() - 60 * 60000).toISOString();
-        state.dashboardPlotTo = null;
+        // ============================================================
+        // PENGATURAN RENTANG WAKTU GRAFIK
+        // ============================================================
+        function toLocalDateTimeInput(date) {
+            const d = new Date(date);
+            const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
+            return local.toISOString().slice(0, 16);
+        }
+
+        function setActivePreset(selector, value, attribute) {
+            document.querySelectorAll(selector).forEach(button => button.classList.toggle('active', button.getAttribute(attribute) === value));
+        }
+
+        function applyDashboardQuickRange(range) {
+            const minutes = { '5m':5, '15m':15, '30m':30, '1h':60, '3h':180, '6h':360 }[range];
+            if (!minutes) return;
+            const now = new Date();
+            state.dashboardQuickMinutes = minutes;
+            state.dashboardPlotFrom = toLocalDateTimeInput(new Date(now.getTime() - minutes * 60000));
+            state.dashboardPlotTo = null; // terus bergerak mengikuti waktu terbaru
+            $('dashboardPlotFrom').value = state.dashboardPlotFrom;
+            $('dashboardPlotTo').value = '';
+            setActivePreset('[data-dashboard-range]', range, 'data-dashboard-range');
+            renderMainCharts();
+            $('dashboardPlotNote').textContent = `Menampilkan data ${minutes < 60 ? minutes + ' menit' : (minutes / 60) + ' jam'} terakhir dan terus diperbarui saat data ESP32 diterima.`;
+        }
+
+        document.querySelectorAll('[data-dashboard-range]').forEach(button => button.addEventListener('click', () => applyDashboardQuickRange(button.dataset.dashboardRange)));
+        $('dashboardPlotApply')?.addEventListener('click', () => {
+            const from = $('dashboardPlotFrom').value;
+            const to = $('dashboardPlotTo').value;
+            if (from && to && new Date(from).getTime() > new Date(to).getTime()) { showToast('warning', 'Waktu mulai tidak boleh melewati waktu akhir.'); return; }
+            state.dashboardQuickMinutes = null;
+            state.dashboardPlotFrom = from || null;
+            state.dashboardPlotTo = to || null;
+            setActivePreset('[data-dashboard-range]', '', 'data-dashboard-range');
+            renderMainCharts();
+            $('dashboardPlotNote').textContent = from || to ? `Rentang khusus: ${from || 'awal sampel'} sampai ${to || 'data terbaru'}.` : 'Menampilkan seluruh sampel realtime yang masih tersedia di buffer.';
+        });
+        $('dashboardPlotReset')?.addEventListener('click', () => {
+            state.dashboardQuickMinutes = null;
+            state.dashboardPlotFrom = null; state.dashboardPlotTo = null;
+            $('dashboardPlotFrom').value = ''; $('dashboardPlotTo').value = '';
+            setActivePreset('[data-dashboard-range]', '', 'data-dashboard-range');
+            renderMainCharts();
+            $('dashboardPlotNote').textContent = 'Menampilkan seluruh sampel realtime yang masih tersedia di buffer.';
+        });
+
+        // Rentang awal Dashboard 1 jam terakhir; Historis mengambil data setelah filter diterapkan.
+        applyDashboardQuickRange('1h');
 
         // ============================================================
         // PAGINATION
@@ -3101,8 +3147,6 @@
                 if (resetButton) { resetButton.title = 'Reset halaman Dashboard'; resetButton.querySelector('span').textContent = 'Reset'; }
             }
             closeSidebar();
-
-            if (page === 'settings') refreshTidbCapacity();
 
             if (page === 'historical') {
                 // Pertama kali masuk: tampilkan 1 jam terakhir dari TiDB secara otomatis.
@@ -3328,54 +3372,6 @@
         }
 
         // ============================================================
-        // KAPASITAS DATABASE TiDB (API: /api/mfc/database-status)
-        // ============================================================
-        function formatTidbBytes(bytes) {
-            const n = Number(bytes);
-            if (!Number.isFinite(n) || n < 0) return '--';
-            if (n === 0) return '0 B';
-            const units = ['B', 'KB', 'MB', 'GB', 'TB'];
-            const i = Math.min(Math.floor(Math.log(n) / Math.log(1024)), units.length - 1);
-            return `${(n / Math.pow(1024, i)).toFixed(i === 0 ? 0 : 2)} ${units[i]}`;
-        }
-
-        async function refreshTidbCapacity() {
-            const statusEl = $('tidbCapacityStatus');
-            if (!statusEl) return;
-            try {
-                const response = await fetch('/api/mfc/database-status', { method: 'GET', cache: 'no-store' });
-                const data = await response.json();
-                if (!response.ok || !data?.success) throw new Error(data?.message || `HTTP ${response.status}`);
-
-                const used = Number(data.estimatedBytes || 0);
-                const limit = data.limitBytes == null ? null : Number(data.limitBytes);
-                const free = limit == null ? null : Math.max(0, limit - used);
-                const percent = data.usagePercent == null ? null : Math.max(0, Math.min(100, Number(data.usagePercent)));
-                $('tidbCapacityLimit').textContent = limit == null ? 'Belum diatur' : formatTidbBytes(limit);
-                $('tidbCapacityUsed').textContent = formatTidbBytes(used);
-                $('tidbCapacityFree').textContent = free == null ? '--' : formatTidbBytes(free);
-                $('tidbHistoryRows').textContent = Number(data.historyRows || 0).toLocaleString('id-ID');
-                $('tidbCapacityPercent').textContent = percent == null ? 'Batas belum dikonfigurasi' : `${percent.toFixed(2)}% digunakan`;
-                $('tidbCapacityBar').style.width = `${percent == null ? 0 : percent}%`;
-                $('tidbCapacityBar').style.background = data.status === 'full' || data.status === 'critical' ? '#dc2626' : data.status === 'warning' ? '#d97706' : 'var(--unand-green)';
-                $('tidbCapacityDetail').textContent = data.storageMetricIsEstimate
-                    ? 'Estimasi ukuran tabel mfc_history termasuk indeks; bukan metrik storage fisik cluster.'
-                    : 'Penggunaan database berhasil diperbarui.';
-                const labels = { normal: ['ok', 'Normal'], warning: ['warning', 'Mendekati batas'], critical: ['error', 'Kritis'], full: ['error', 'Penuh'], unconfigured: ['warning', 'Batas belum diatur'] };
-                const [klass, label] = labels[data.status] || ['warning', 'Status tidak diketahui'];
-                statusEl.className = `status-badge ${klass}`;
-                statusEl.innerHTML = `<i class="fas ${klass === 'ok' ? 'fa-check-circle' : klass === 'error' ? 'fa-exclamation-triangle' : 'fa-exclamation-circle'}"></i> ${label}`;
-                $('tidbCapacityUpdated').textContent = 'Pembaruan terakhir: ' + new Date(data.measuredAt || Date.now()).toLocaleString('id-ID');
-            } catch (error) {
-                statusEl.className = 'status-badge error';
-                statusEl.innerHTML = '<i class="fas fa-exclamation-circle"></i> Tidak tersedia';
-                $('tidbCapacityDetail').textContent = `Gagal membaca kapasitas TiDB: ${error.message}`;
-                $('tidbCapacityUpdated').textContent = 'Pembaruan terakhir: gagal';
-            }
-        }
-        $('refreshTidbCapacity')?.addEventListener('click', refreshTidbCapacity);
-
-        // ============================================================
         // IDENTITAS PERANGKAT ESP32 (MQTT: mfc/device)
         // Semua nilai ditampilkan dari payload firmware; tidak memakai angka contoh.
         // ============================================================
@@ -3481,22 +3477,41 @@
                             // Histori disimpan oleh backend TiDB dan dibaca melalui API.
                             // MQTT hanya memperbarui tampilan realtime agar tidak menggandakan baris.
 
-                            // Perbarui nilai terbaru di Dashboard.
-                            state.currentData = newData;
-                            // Simpan sampel hanya di buffer realtime halaman Dashboard.
-                            // Timestamp perangkat diprioritaskan; fallback ke waktu penerimaan MQTT.
+                            // Timestamp pengukuran dari ESP32 wajib diprioritaskan.
+                            // Fallback waktu browser hanya untuk paket lama yang tidak membawa timestamp.
                             const packetTime = message.measured_at || message.timestamp || message.time || new Date().toISOString();
                             const packetDate = new Date(packetTime);
                             const realtimeTimestamp = Number.isNaN(packetDate.getTime()) ? new Date() : packetDate;
-                            state.realtimeLastTimestamp = realtimeTimestamp.toISOString();
-                            state.realtimeSampleCount += 1;
-                            state.realtimeSamples.push({
-                                timestamp: realtimeTimestamp.toISOString(),
-                                time: formatDateTime24(realtimeTimestamp, true),
-                                channels: newData.map(v => Number.isFinite(Number(v)) ? Number(v) : null),
-                                currents: state.currentFromDevice.map(v => v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v))
-                            });
-                            if (state.realtimeSamples.length > 30000) state.realtimeSamples.splice(0, state.realtimeSamples.length - 30000);
+                            const timestampISO = realtimeTimestamp.toISOString();
+                            const sampleMessageId = message.message_id ?? message.messageId ?? message.seq ?? message.sequence ?? null;
+                            const sampleKey = sampleMessageId !== null
+                                ? `id:${sampleMessageId}`
+                                : `time:${timestampISO}|${newData.map(v => Number.isFinite(Number(v)) ? Number(v) : 'null').join(',')}`;
+
+                            // Dedup dan urutkan buffer berdasarkan waktu pengukuran, bukan
+                            // waktu paket tiba di browser. Ini mempertahankan urutan replay SD.
+                            const alreadyExists = state.realtimeSamples.some(row => row._sampleKey === sampleKey);
+                            if (!alreadyExists) {
+                                state.realtimeSamples.push({
+                                    _sampleKey: sampleKey,
+                                    messageId: sampleMessageId,
+                                    timestamp: timestampISO,
+                                    time: formatDateTime24(realtimeTimestamp, true),
+                                    channels: newData.map(v => Number.isFinite(Number(v)) ? Number(v) : null),
+                                    currents: state.currentFromDevice.map(v => v === null || v === undefined || !Number.isFinite(Number(v)) ? null : Number(v))
+                                });
+                                state.realtimeSamples.sort((a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime());
+                                if (state.realtimeSamples.length > 30000) state.realtimeSamples.splice(0, state.realtimeSamples.length - 30000);
+                                state.realtimeSampleCount = state.realtimeSamples.length;
+                            }
+
+                            // Nilai angka besar pada kartu Dashboard tidak mundur jika
+                            // paket backlog datang terlambat/out-of-order.
+                            const latestBuffered = state.realtimeSamples[state.realtimeSamples.length - 1];
+                            if (latestBuffered) {
+                                state.realtimeLastTimestamp = latestBuffered.timestamp;
+                                state.currentData = latestBuffered.channels.slice();
+                            }
                             updateLastMeasurementDisplay();
                             renderStats(); renderChannels(); renderMainCharts();
 
@@ -3821,9 +3836,6 @@
         }
         if ($('sdUsageDetail')) $('sdUsageDetail').textContent = 'Menunggu informasi SD Card dari ESP32 melalui MQTT.';
         connectMQTT();
-        // Kapasitas TiDB diperbarui saat halaman Pengaturan dibuka dan berkala.
-        refreshTidbCapacity();
-        setInterval(() => { if ($('page-settings')?.classList.contains('active')) refreshTidbCapacity(); }, 60000);
         // Histori dimuat saat pengguna menerapkan filter rentang waktu.
         // Tidak ada polling histori penuh tiap 10 detik; Dashboard realtime tetap diperbarui MQTT.
     </script>
