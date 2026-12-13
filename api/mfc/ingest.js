@@ -79,11 +79,73 @@ function getFirstValue(item, fields) {
 
   return null;
 }
+// =====================================================
+// 3. VALIDASI ID DAN 4 CHANNEL
+// =====================================================
+function resolveMessageId(data, measuredAt, channels, deviceId) {
+  const recordId = String(data.record_id || "").trim();
 
+  if (!recordId || recordId.length > 64 || !/^[A-Za-z0-9_-]+$/.test(recordId)) {
+    return { error: "Invalid or missing record_id" };
+  }
+
+  return {
+    messageId: recordId,
+    idSource: "device"
+  };
+}
+
+function normalizeChannels(channels) {
+  if (!Array.isArray(channels) || channels.length !== 4) {
+    return { error: "Payload must contain exactly 4 channels" };
+  }
+
+  const result = new Map();
+
+  for (const item of channels) {
+    if (!item || typeof item !== "object") {
+      return { error: "Invalid channel object" };
+    }
+
+    const channel = Number(item.channel);
+
+    if (!Number.isInteger(channel) || channel < 1 || channel > 4) {
+      return { error: "Invalid channel number" };
+    }
+
+    if (result.has(channel)) {
+      return { error: "Duplicate channel" };
+    }
+
+    const voltage = Number(item.voltage_mV ?? item.voltage_mv ?? item.voltage);
+    const rawCurrent = item.current_mA ?? item.current_ma ?? item.current;
+    const current = rawCurrent == null ? null : Number(rawCurrent);
+
+    if (!Number.isFinite(voltage)) {
+      return { error: "Invalid voltage" };
+    }
+
+    if (current !== null && !Number.isFinite(current)) {
+      return { error: "Invalid current" };
+    }
+
+    result.set(channel, { voltage, current });
+  }
+
+  for (let channel = 1; channel <= 4; channel++) {
+    if (!result.has(channel)) {
+      return { error: `Missing channel ${channel}` };
+    }
+  }
+
+  return {
+    channels: [1, 2, 3, 4].map(channel => result.get(channel))
+  };
+}
 // =====================================================
 // 3. API HANDLER
 // =====================================================
-export default async function handler(req, res) {
+module.exports = async function handler(req, res) {
 
   // Hanya menerima POST.
   if (req.method !== "POST") {
@@ -300,26 +362,53 @@ export default async function handler(req, res) {
     const ch3 = channelMap.get(3);
     const ch4 = channelMap.get(4);
 
-    // =================================================
-    // 10. TIMESTAMP DAN MESSAGE ID
-    // =================================================
-    const measuredAt = toWIBDateTime(data.timestamp);
+  // =================================================
+// 10. VALIDASI TIMESTAMP
+// =================================================
+if (
+  data.timestamp === undefined ||
+  data.timestamp === null ||
+  data.timestamp === ""
+) {
+  return res.status(400).json({
+    success: false,
+    message: "Timestamp is required",
+    error_code: "MISSING_TIMESTAMP",
+  });
+}
 
-    const uniqueData = JSON.stringify({
-      timestamp: data.timestamp ?? measuredAt,
-      channels: [
-        ch1,
-        ch2,
-        ch3,
-        ch4,
-      ],
-    });
+let measuredAt;
 
-    const messageId = crypto
-      .createHash("sha256")
-      .update(uniqueData)
-      .digest("hex")
-      .slice(0, 32);
+try {
+  measuredAt = toWIBDateTime(data.timestamp);
+} catch (error) {
+  return res.status(400).json({
+    success: false,
+    message: "Invalid timestamp",
+    error: error.message,
+    error_code: "INVALID_TIMESTAMP",
+  });
+}
+// =================================================
+// 10B. VALIDASI RECORD ID DARI ESP32
+// =================================================
+const recordId = String(data.record_id || "").trim();
+
+if (
+  !recordId ||
+  recordId.length > 64 ||
+  !/^[A-Za-z0-9_-]+$/.test(recordId)
+) {
+  return res.status(400).json({
+    success: false,
+    message: "Invalid or missing record_id",
+    error_code: "INVALID_RECORD_ID",
+    received_record_id: data.record_id || null,
+  });
+}
+
+// Gunakan ID asli dari perangkat.
+const messageId = recordId;
 
     // =================================================
     // 11. KONEKSI TIDB
@@ -341,73 +430,165 @@ export default async function handler(req, res) {
 
     console.log("TIDB CONNECTION SUCCESS");
 
-    // =================================================
-    // 12. INSERT KE MFC_HISTORY
-    // =================================================
-    const [result] = await connection.execute(
-      `INSERT IGNORE INTO mfc_history (
-        message_id,
-        measured_at,
-        ch1_voltage_mv,
-        ch1_current_ma,
-        ch2_voltage_mv,
-        ch2_current_ma,
-        ch3_voltage_mv,
-        ch3_current_ma,
-        ch4_voltage_mv,
-        ch4_current_ma,
-        status
-      ) VALUES (
-        ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'valid'
-      )`,
-      [
-        messageId,
-        measuredAt,
+// =================================================
+// 12. INSERT KE MFC_HISTORY
+// =================================================
 
-        ch1.voltage,
-        ch1.current,
+const values = [
+  messageId,
+  measuredAt,
 
-        ch2.voltage,
-        ch2.current,
+  ch1.voltage,
+  ch1.current,
 
-        ch3.voltage,
-        ch3.current,
+  ch2.voltage,
+  ch2.current,
 
-        ch4.voltage,
-        ch4.current,
-      ]
+  ch3.voltage,
+  ch3.current,
+
+  ch4.voltage,
+  ch4.current,
+];
+
+let saved = false;
+let duplicate = false;
+
+try {
+  const [result] = await connection.execute(
+    `INSERT INTO mfc_history (
+      message_id,
+      measured_at,
+      ch1_voltage_mv,
+      ch1_current_ma,
+      ch2_voltage_mv,
+      ch2_current_ma,
+      ch3_voltage_mv,
+      ch3_current_ma,
+      ch4_voltage_mv,
+      ch4_current_ma,
+      status
+    ) VALUES (
+      ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'valid'
+    )`,
+    values
+  );
+
+  saved = result.affectedRows === 1;
+
+} catch (error) {
+
+  // Hanya tangani error duplicate key.
+  if (
+    error.code !== "ER_DUP_ENTRY" &&
+    error.errno !== 1062
+  ) {
+    throw error;
+  }
+
+  // Ambil data lama dengan ID yang sama.
+  const [rows] = await connection.execute(
+    `SELECT
+      CAST(measured_at AS CHAR) AS measured_at_text,
+      ch1_voltage_mv,
+      ch1_current_ma,
+      ch2_voltage_mv,
+      ch2_current_ma,
+      ch3_voltage_mv,
+      ch3_current_ma,
+      ch4_voltage_mv,
+      ch4_current_ma
+    FROM mfc_history
+    WHERE message_id = ?
+    LIMIT 1`,
+    [messageId]
+  );
+
+  if (rows.length === 0) {
+    throw new Error(
+      "Duplicate ID detected but existing record was not found"
     );
+  }
 
-    // =================================================
-    // 13. HASIL PENYIMPANAN
-    // =================================================
-    const saved = result.affectedRows === 1;
+  const existing = rows[0];
 
-    console.log("MFC HISTORY RESULT:", {
-      messageId,
-      measuredAt,
-      saved,
-      affectedRows: result.affectedRows,
-    });
+  const sameValue = (a, b) => {
+    if (a === null || b === null) {
+      return a === null && b === null;
+    }
 
-    return res.status(200).json({
-      success: true,
-      message: saved
-        ? "4-channel data successfully saved to mfc_history"
-        : "Duplicate data ignored",
+    return Number(a) === Number(b);
+  };
 
-      device: data.device || null,
+  const sameRecord =
+    existing.measured_at_text === measuredAt &&
+    sameValue(existing.ch1_voltage_mv, ch1.voltage) &&
+    sameValue(existing.ch1_current_ma, ch1.current) &&
+    sameValue(existing.ch2_voltage_mv, ch2.voltage) &&
+    sameValue(existing.ch2_current_ma, ch2.current) &&
+    sameValue(existing.ch3_voltage_mv, ch3.voltage) &&
+    sameValue(existing.ch3_current_ma, ch3.current) &&
+    sameValue(existing.ch4_voltage_mv, ch4.voltage) &&
+    sameValue(existing.ch4_current_ma, ch4.current);
+
+  if (!sameRecord) {
+    return res.status(409).json({
+      success: false,
+      ack: false,
+      error_code: "MESSAGE_ID_CONFLICT",
+      message: "Record ID exists with different data",
       message_id: messageId,
-      measured_at: measuredAt,
-      saved,
-
-      channels: {
-        CH1: ch1,
-        CH2: ch2,
-        CH3: ch3,
-        CH4: ch4,
-      },
     });
+  }
+
+  duplicate = true;
+}
+
+// =================================================
+// 13. HASIL PENYIMPANAN DAN ACK
+// =================================================
+
+console.log("MFC HISTORY RESULT:", {
+  messageId,
+  measuredAt,
+  saved,
+  duplicate,
+});
+
+// Jika data sudah pernah tersimpan dan isinya sama.
+if (duplicate) {
+  return res.status(200).json({
+    success: true,
+    ack: true,
+    saved: false,
+    duplicate: true,
+    ack_status: "already_stored",
+    device: data.device || null,
+    message_id: messageId,
+    measured_at: measuredAt,
+    message: "Duplicate data already stored",
+  });
+}
+
+// Jika data baru berhasil disimpan.
+return res.status(200).json({
+  success: true,
+  ack: true,
+  saved: true,
+  duplicate: false,
+  ack_status: "stored",
+  device: data.device || null,
+  message_id: messageId,
+  measured_at: measuredAt,
+
+  channels: {
+    CH1: ch1,
+    CH2: ch2,
+    CH3: ch3,
+    CH4: ch4,
+  },
+});
+
 
   } catch (error) {
 
@@ -444,3 +625,13 @@ export default async function handler(req, res) {
     }
   }
 }
+
+
+// =====================================================
+// EXPORT HELPER UNTUK UNIT TEST
+// =====================================================
+module.exports._helpers = {
+  toWIBDateTime,
+  resolveMessageId,
+  normalizeChannels
+};

@@ -2,6 +2,9 @@
   "name": "mfc-monitor",
   "version": "1.0.0",
   "private": true,
+  "scripts": {
+    "test": "node --test"
+  },
   "dependencies": {
     "mysql2": "^3.14.1"
   }
