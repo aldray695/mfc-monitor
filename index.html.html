@@ -1271,7 +1271,7 @@
                     <i class="fas fa-wave-square"></i>
                     <div>
                         <h3>Pengaturan Rentang Grafik Historis</h3>
-                        <p>Data ditampilkan dari database TiDB. Rentang cepat diperbarui otomatis; rentang khusus mengikuti tanggal yang diterapkan.</p>
+                        <p>Data historis menggabungkan TiDB dan replay SD Card ESP32. Record SD ditandai sebagai belum tersinkron ke TiDB.</p>
                     </div>
                 </div>
                 <div class="historical-range-content">
@@ -1308,7 +1308,7 @@
                         <button type="button" class="plot-range-apply" id="applyFilter"><i class="fas fa-check"></i> Terapkan</button>
                     </div>
                 </div>
-                <div class="plot-range-note" id="historicalRangeNote">Memuat data terbaru TiDB dalam 1 jam terakhir. Pembaruan otomatis aktif.</div>
+                <div class="plot-range-note" id="historicalRangeNote">Histori menampilkan gabungan TiDB dan data SD Card yang diterima ESP32. Pilih rentang waktu untuk memfilter keduanya.</div>
             </section>
 
             <!-- Grafik historis per kanal: tegangan di kiri dan arus di kanan -->
@@ -1826,6 +1826,9 @@
         let state = {
             // Riwayat hanya berisi data aktual yang diterima dari ESP32.
             historicalData: [],
+            // Data replay dari SD Card ESP32 disimpan terpisah dari hasil query TiDB.
+            // Keduanya digabung saat ditampilkan pada halaman Historis.
+            sdCardHistoricalData: [],
             currentData: [null, null, null, null],
             // Buffer grafik realtime hanya berasal dari paket MQTT ESP32 (tidak berasal dari TiDB).
             realtimeSamples: [],
@@ -1918,14 +1921,167 @@
         }
 
         function getAllHistoricalData() {
-            // Durasi pengukuran pada Pengaturan tidak boleh menghapus atau menyembunyikan
-            // riwayat lama. Seluruh data aktual yang tersimpan tetap tersedia di Historis.
-            return state.historicalData.filter(row => Number.isFinite(getRowTimestamp(row)));
+            // Gabungkan dua sumber: TiDB (data permanen server) dan replay SD Card
+            // (data yang sudah diterima browser dari ESP32 tetapi belum tentu masuk TiDB).
+            // Jika message_id sama, data TiDB diprioritaskan agar tidak ada duplikasi.
+            const tidbRows = (state.historicalData || []).filter(row =>
+                Number.isFinite(getRowTimestamp(row))
+            ).map(row => ({ ...row, source: 'TiDB' }));
+
+            const tidbIds = new Set(tidbRows
+                .map(row => row.messageId ?? row.message_id)
+                .filter(value => value !== null && value !== undefined && value !== '')
+                .map(String));
+
+            const sdRows = (state.sdCardHistoricalData || []).filter(row =>
+                Number.isFinite(getRowTimestamp(row))
+            ).filter(row => {
+                const id = row.messageId ?? row.message_id;
+                return id === null || id === undefined || id === '' || !tidbIds.has(String(id));
+            }).map(row => ({
+                ...row,
+                source: 'SD Card',
+                status: row.status || 'SD Card • menunggu sinkronisasi TiDB'
+            }));
+
+            return tidbRows.concat(sdRows).sort((a, b) => getRowTimestamp(a) - getRowTimestamp(b));
         }
 
         // Histori utama bersumber dari TiDB melalui API. Tidak disalin ke localStorage
         // agar kapasitas browser tidak menjadi batas penyimpanan histori.
         function persistHistoricalData() { return true; }
+
+        // Cache SD Card hanya sebagai salinan sementara di browser. File asli tetap berada
+        // di SD Card ESP32; website menerima record melalui MQTT saat ESP32 melakukan replay.
+        const SD_HISTORY_CACHE_KEY = 'mfc_sd_history_cache_v1';
+        const SD_HISTORY_CACHE_LIMIT = 50000;
+
+        function loadSdHistoryCache() {
+            try {
+                const saved = JSON.parse(localStorage.getItem(SD_HISTORY_CACHE_KEY) || '[]');
+                state.sdCardHistoricalData = Array.isArray(saved) ? saved : [];
+            } catch (error) {
+                console.warn('Cache SD Card tidak dapat dibaca:', error);
+                state.sdCardHistoricalData = [];
+            }
+        }
+
+        function saveSdHistoryCache() {
+            try {
+                const rows = (state.sdCardHistoricalData || []).slice(-SD_HISTORY_CACHE_LIMIT);
+                localStorage.setItem(SD_HISTORY_CACHE_KEY, JSON.stringify(rows));
+                return true;
+            } catch (error) {
+                console.error('Cache SD Card browser penuh/tidak dapat disimpan:', error);
+                showToast('warning', 'Data SD Card diterima, tetapi cache browser gagal disimpan. Jangan tutup halaman sebelum data masuk TiDB.');
+                return false;
+            }
+        }
+
+        function normalizeSdHistoryRecord(record) {
+            if (!record || typeof record !== 'object') return null;
+            const channelsInput = Array.isArray(record.channels) ? record.channels : null;
+            if (!channelsInput) return null;
+
+            const voltages = [null, null, null, null];
+            const currents = [null, null, null, null];
+            channelsInput.forEach((channel, index) => {
+                const channelNo = Number(channel?.channel ?? (index + 1));
+                const idx = channelNo - 1;
+                if (idx < 0 || idx > 3) return;
+                const voltage = channel?.voltage_mV ?? channel?.voltage_mv ?? channel?.voltage;
+                const current = channel?.current_mA ?? channel?.current_ma ?? channel?.current;
+                voltages[idx] = voltage === null || voltage === undefined || voltage === '' ? null : Number(voltage);
+                currents[idx] = current === null || current === undefined || current === '' ? null : Number(current);
+            });
+
+            // Bentuk alternatif firmware: channels berupa array angka tegangan dan
+            // currents berupa array angka arus.
+            if (channelsInput.every(value => typeof value === 'number' || value === null)) {
+                channelsInput.slice(0, 4).forEach((value, index) => {
+                    voltages[index] = value === null ? null : Number(value);
+                });
+                if (Array.isArray(record.currents)) {
+                    record.currents.slice(0, 4).forEach((value, index) => {
+                        currents[index] = value === null ? null : Number(value);
+                    });
+                }
+            }
+
+            if (!voltages.some(value => Number.isFinite(value))) return null;
+            const rawTime = record.measured_at || record.timestamp || record.time || record.datetime;
+            const date = parseTidbHistoryDateTime(rawTime) || new Date(rawTime || Date.now());
+            if (Number.isNaN(date.getTime())) return null;
+
+            const messageId = record.message_id ?? record.messageId ?? record.seq ?? record.sequence ?? null;
+            const key = messageId !== null && messageId !== undefined && messageId !== ''
+                ? `id:${messageId}`
+                : `time:${date.toISOString()}|${voltages.join(',')}|${currents.join(',')}`;
+
+            return {
+                _sdKey: key,
+                messageId,
+                message_id: messageId,
+                timestamp: date.toISOString(),
+                time: formatDateTime24(date, true),
+                channels: voltages,
+                currents,
+                status: 'SD Card • menunggu sinkronisasi TiDB',
+                source: 'SD Card'
+            };
+        }
+
+        function ingestSdHistoryMessage(message) {
+            if (!message || typeof message !== 'object') return 0;
+            const records = Array.isArray(message.records) ? message.records
+                : Array.isArray(message.data) ? message.data
+                : Array.isArray(message.samples) ? message.samples
+                : [message];
+
+            const byKey = new Map((state.sdCardHistoricalData || []).map(row => {
+                const id = row.messageId ?? row.message_id;
+                const key = id !== null && id !== undefined && id !== ''
+                    ? `id:${id}`
+                    : `time:${row.timestamp}|${(row.channels || []).join(',')}|${(row.currents || []).join(',')}`;
+                return [key, row];
+            }));
+
+            let accepted = 0;
+            records.forEach(record => {
+                const normalized = normalizeSdHistoryRecord(record);
+                if (!normalized || byKey.has(normalized._sdKey)) return;
+                byKey.set(normalized._sdKey, normalized);
+                accepted++;
+            });
+
+            if (accepted) {
+                state.sdCardHistoricalData = Array.from(byKey.values())
+                    .sort((a, b) => getRowTimestamp(a) - getRowTimestamp(b))
+                    .slice(-SD_HISTORY_CACHE_LIMIT);
+                saveSdHistoryCache();
+                addActivityLog(`${accepted.toLocaleString('id-ID')} sampel replay SD Card diterima dan disimpan sementara di browser.`, 'SD Card');
+                if ($('page-historical')?.classList.contains('active')) {
+                    renderHistoricalCharts();
+                    renderTable(true);
+                }
+                updateSdHistorySummary();
+            }
+            return accepted;
+        }
+
+        function updateSdHistorySummary() {
+            const sdCount = (state.sdCardHistoricalData || []).length;
+            const tidbCount = (state.historicalData || []).length;
+            const note = $('historicalRangeNote');
+            if (note) {
+                const base = note.dataset.baseText || note.textContent || '';
+                note.dataset.baseText = base;
+                note.textContent = `${base.split(' | SD Card:')[0]} | SD Card: ${sdCount.toLocaleString('id-ID')} sampel cache • TiDB: ${tidbCount.toLocaleString('id-ID')} sampel.`;
+            }
+        }
+
+        // Baca cache SD Card lokal sebelum halaman Historis dirender.
+        loadSdHistoryCache();
 
         const HISTORY_API_URL = '/api/mfc/history';
         const HISTORY_PAGE_SIZE = 1000;
@@ -2081,8 +2237,8 @@
                 historyLastSyncAt = new Date();
                 state.currentPage = 1;
                 updateHistoricalRangeNote(historyLiveMode
-                    ? `LIVE • TiDB • ${formatHistoricalRangeLabel()} • ${state.historicalData.length.toLocaleString('id-ID')} sampel • update ${formatTime24(historyLastSyncAt, true)}.`
-                    : `Rentang diterapkan • TiDB • ${formatHistoricalRangeLabel()} • ${state.historicalData.length.toLocaleString('id-ID')} sampel.`);
+                    ? `LIVE • TiDB + SD Card • ${formatHistoricalRangeLabel()} • update ${formatTime24(historyLastSyncAt, true)}.`
+                    : `Rentang diterapkan • TiDB + SD Card • ${formatHistoricalRangeLabel()}.`);
 
                 renderHistoricalCharts();
                 renderTable();
@@ -2091,7 +2247,8 @@
                 if (note) {
                     const fromLabel = state.filterFrom || 'awal data';
                     const toLabel = state.filterTo || 'data terbaru';
-                    note.textContent = `${state.filterChannel === 'all' ? 'Semua kanal' : `CH${state.filterChannel}`} • ${fromLabel} sampai ${toLabel} • ${state.historicalData.length.toLocaleString('id-ID')} sampel dari TiDB.`;
+                    note.textContent = `${state.filterChannel === 'all' ? 'Semua kanal' : `CH${state.filterChannel}`} • ${fromLabel} sampai ${toLabel} • histori gabungan TiDB + SD Card.`;
+                updateSdHistorySummary();
                 }
                 if (showNotice) {
                     showToast('success', `${state.historicalData.length.toLocaleString('id-ID')} sampel sesuai rentang berhasil dimuat.`);
@@ -2271,7 +2428,12 @@
                     current === null || current === undefined || !Number.isFinite(Number(current)) ? '--' : Number(current).toFixed(3)
                 );
             }
-            const status = String(row.status || 'Tersimpan').replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
+            const sourceLabel = row.source === 'SD Card' ? 'SD Card • belum di TiDB' : 'TiDB';
+            const rawStatus = row.source === 'SD Card'
+                ? (row.status || sourceLabel)
+                : `${sourceLabel} • ${row.status || 'tersimpan'}`;
+            const status = String(rawStatus)
+                .replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch]));
             return '<tr>' + cells.map(value => `<td>${value}</td>`).join('') + `<td>${status}</td></tr>`;
         }
 
@@ -2622,12 +2784,25 @@
         }
 
         function syncOfflineData() {
-            // Data pada mfc/data harus berasal dari ESP32 agar tidak tercampur
-            // dengan paket buatan browser yang dapat dianggap sebagai pengukuran aktual.
-            const offlineData = JSON.parse(localStorage.getItem('mfc_offline_data') || '[]');
-            if (offlineData.length && mqttConnected) {
-                addActivityLog(`${offlineData.length} data cadangan browser tidak dikirim ke topik sensor agar tidak mencemari data aktual ESP32.`, 'Peringatan');
-            }
+            // Website meminta ESP32 membaca ulang antrean SD Card yang belum selesai.
+            // ESP32 harus membalas record ke topic mfc/sd/data (lihat kontrak firmware).
+            if (!mqttClient || !mqttConnected) return false;
+            const command = {
+                command: 'sync_sd_card',
+                action: 'start',
+                request_id: `web_${Date.now()}`,
+                cached_count: (state.sdCardHistoricalData || []).length,
+                timestamp: new Date().toISOString()
+            };
+            mqttClient.publish(MQTT_CONFIG.topics.command, JSON.stringify(command), { qos: 1 }, error => {
+                if (error) {
+                    addActivityLog('Permintaan replay SD Card gagal dikirim ke ESP32.', 'Peringatan');
+                    return;
+                }
+                addActivityLog('Permintaan sinkronisasi/replay SD Card dikirim ke ESP32.', 'SD Card');
+                updateHistoricalRangeNote('Meminta ESP32 mengirim ulang data offline dari SD Card. Data akan digabung dengan histori TiDB setelah diterima.');
+            });
+            return true;
         }
 
         function setupSettingsControls() {
@@ -3263,7 +3438,7 @@
         username: 'mfcproject',                                         // <-- GANTI USERNAME
         password: 'project1234',                                        // <-- GANTI PASSWORD
         clientId: `mfc_web_${Math.random().toString(16).substring(2, 10)}`,
-        topics: { data: 'mfc/data', status: 'mfc/status', command: 'mfc/command', storage: 'mfc/storage', device: 'mfc/device' }
+        topics: { data: 'mfc/data', status: 'mfc/status', command: 'mfc/command', storage: 'mfc/storage', device: 'mfc/device', sdData: 'mfc/sd/data', sdStatus: 'mfc/sd/status' }
     };
 
         let mqttClient = null;
@@ -3439,6 +3614,8 @@
                 mqttClient.subscribe(MQTT_CONFIG.topics.status);
                 mqttClient.subscribe(MQTT_CONFIG.topics.storage);
                 mqttClient.subscribe(MQTT_CONFIG.topics.device);
+                mqttClient.subscribe(MQTT_CONFIG.topics.sdData);
+                mqttClient.subscribe(MQTT_CONFIG.topics.sdStatus);
                 // Minta status, identitas, informasi SD Card, dan sampel terbaru dari ESP32.
                 mqttClient.publish(MQTT_CONFIG.topics.command, JSON.stringify({ command: 'get_config', timestamp: new Date().toISOString() }), { qos: 1 });
                 document.querySelector('.status-text').textContent = 'MQTT Connected';
@@ -3452,6 +3629,9 @@
                 try {
                     const message = JSON.parse(payload.toString());
                     if (topic === MQTT_CONFIG.topics.data && message.channels) {
+                        if (message.source === 'sd' || message.source === 'sd_card' || message.is_replay === true || message.offline === true) {
+                            ingestSdHistoryMessage(message);
+                        }
                         addActivityLog('Paket data pengukuran diterima dari ESP32 (' + message.channels.length + ' kanal).', 'Data');
                         const newData = [];
                         message.channels.forEach(ch => {
@@ -3528,6 +3708,25 @@
                             }
                             // -----------------------------------
 
+                        }
+                    } else if (topic === MQTT_CONFIG.topics.sdData) {
+                        // Firmware dapat mengirim satu record per pesan atau batch
+                        // { records: [...] } / { data: [...] } ke mfc/sd/data.
+                        const received = ingestSdHistoryMessage(message);
+                        if (message.done === true || message.sync_complete === true || message.status === 'complete') {
+                            const summary = `Replay SD Card selesai. ${Number(message.sent || message.total || received).toLocaleString('id-ID')} record dilaporkan ESP32.`;
+                            addActivityLog(summary, 'SD Card');
+                            showToast('success', summary);
+                        }
+                    } else if (topic === MQTT_CONFIG.topics.sdStatus) {
+                        const replayCount = Number(message.total_records ?? message.pending_records ?? message.records ?? 0);
+                        addActivityLog(`Status SD Card: ${message.status || 'diterima'} • ${replayCount.toLocaleString('id-ID')} record.`, 'SD Card');
+                        if (message.status === 'syncing' || message.status === 'ready') {
+                            updateHistoricalRangeNote(`ESP32 sedang menyiapkan replay SD Card (${replayCount.toLocaleString('id-ID')} record).`);
+                        }
+                        if (message.status === 'complete') {
+                            showToast('success', 'Replay SD Card dari ESP32 selesai.');
+                            updateSdHistorySummary();
                         }
                     } else if (topic === MQTT_CONFIG.topics.device) {
                         lastDeviceTime = Date.now();
@@ -3613,6 +3812,7 @@
         function ensureMQTTConnection() {
             if (!mqttClient) {
                 connectMQTT();
+        updateSdHistorySummary();
                 return;
             }
             if (!mqttConnected) {
@@ -3691,7 +3891,7 @@
         }
 
         async function resetHistoricalView() {
-            if (!confirm('PERINGATAN: Reset ini akan menghapus SELURUH data pada tabel TiDB mfc_history. Tindakan tidak dapat dibatalkan. Lanjutkan?')) return;
+            if (!confirm('PERINGATAN: Reset ini menghapus SELURUH data pada tabel TiDB mfc_history. Cache replay SD Card di browser tidak ikut dihapus. Tindakan tidak dapat dibatalkan. Lanjutkan?')) return;
             const token = prompt('Masukkan token reset MFC untuk menghapus seluruh histori:');
             if (!token) { showToast('info', 'Reset dibatalkan.'); return; }
             try {
