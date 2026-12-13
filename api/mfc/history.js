@@ -2,12 +2,9 @@
 const mysql = require("mysql2/promise");
 
 module.exports = async function handler(req, res) {
-  res.setHeader('Cache-Control', 'no-store, max-age=0');
-  res.setHeader('X-Content-Type-Options', 'nosniff');
   let connection;
 
   if (req.method !== "GET" && req.method !== "DELETE") {
-    res.setHeader("Allow", "GET, DELETE");
     return res.status(405).json({
       success: false,
       message: "Method not allowed"
