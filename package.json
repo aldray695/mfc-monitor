@@ -4,5 +4,11 @@
   "private": true,
   "dependencies": {
     "mysql2": "^3.14.1"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
   }
 }
