@@ -409,7 +409,20 @@ if (
 
 // Gunakan ID asli dari perangkat.
 const messageId = recordId;
-
+console.log("MFC RECORD CHECK:", {
+  record_id: messageId,
+  device: data.device,
+  device_id: data.device_id,
+  timestamp: data.timestamp,
+  measuredAt: measuredAt,
+  measurement_epoch: data.measurement_epoch,
+  channels: {
+    CH1: ch1,
+    CH2: ch2,
+    CH3: ch3,
+    CH4: ch4
+  }
+});
     // =================================================
     // 11. KONEKSI TIDB
     // =================================================
@@ -531,15 +544,45 @@ try {
     sameValue(existing.ch4_voltage_mv, ch4.voltage) &&
     sameValue(existing.ch4_current_ma, ch4.current);
 
-  if (!sameRecord) {
-    return res.status(409).json({
-      success: false,
-      ack: false,
-      error_code: "MESSAGE_ID_CONFLICT",
-      message: "Record ID exists with different data",
-      message_id: messageId,
-    });
-  }
+ if (!sameRecord) {
+  console.error("MFC RECORD ID CONFLICT:", {
+    messageId,
+    incoming: {
+      measuredAt,
+      CH1: ch1,
+      CH2: ch2,
+      CH3: ch3,
+      CH4: ch4
+    },
+    existing: {
+      measuredAt: existing.measured_at_text,
+      CH1: {
+        voltage: existing.ch1_voltage_mv,
+        current: existing.ch1_current_ma
+      },
+      CH2: {
+        voltage: existing.ch2_voltage_mv,
+        current: existing.ch2_current_ma
+      },
+      CH3: {
+        voltage: existing.ch3_voltage_mv,
+        current: existing.ch3_current_ma
+      },
+      CH4: {
+        voltage: existing.ch4_voltage_mv,
+        current: existing.ch4_current_ma
+      }
+    }
+  });
+
+  return res.status(409).json({
+    success: false,
+    ack: false,
+    error_code: "MESSAGE_ID_CONFLICT",
+    message: "Record ID exists with different data",
+    message_id: messageId,
+  });
+}
 
   duplicate = true;
 }
