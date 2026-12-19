@@ -1294,21 +1294,10 @@
                     <i class="fas fa-wave-square"></i>
                     <div>
                         <h3>Pengaturan Rentang Grafik Historis</h3>
-                        <p>Data ditampilkan dari database TiDB. Rentang cepat diperbarui otomatis; rentang khusus mengikuti tanggal yang diterapkan.</p>
+                        <p>Data ditampilkan dari database TiDB. Rentang waktu mengikuti tanggal dan kanal yang diterapkan.</p>
                     </div>
                 </div>
                 <div class="historical-range-content">
-                    <div>
-                        <span class="plot-range-label">Rentang cepat</span>
-                        <div class="plot-preset-list">
-                            <button type="button" class="plot-preset" data-historical-range="5">5 Menit</button>
-                            <button type="button" class="plot-preset" data-historical-range="15">15 Menit</button>
-                            <button type="button" class="plot-preset" data-historical-range="30">30 Menit</button>
-                            <button type="button" class="plot-preset active" data-historical-range="60">1 Jam</button>
-                            <button type="button" class="plot-preset" data-historical-range="180">3 Jam</button>
-                            <button type="button" class="plot-preset" data-historical-range="360">6 Jam</button>
-                        </div>
-                    </div>
                     <div>
                         <span class="plot-range-label">Rentang khusus</span>
                         <div class="historical-plot-custom-fields">
@@ -3212,7 +3201,7 @@
             const channel = $('filterChannel')?.value || 'all';
 
             if (!fromValue) {
-                showToast('warning', 'Pilih waktu mulai pada bagian Rentang Khusus. Untuk melihat data terbaru otomatis, gunakan tombol rentang cepat.');
+                showToast('warning', 'Pilih waktu mulai pada bagian Rentang Khusus untuk menerapkan filter waktu.');
                 return;
             }
             if (toValue && new Date(fromValue).getTime() > new Date(toValue).getTime()) {
