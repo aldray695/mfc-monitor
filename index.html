@@ -833,7 +833,9 @@
         .csv-range-close { border:0; background:#f1f5f9; width:32px; height:32px; border-radius:8px; cursor:pointer; }
         .csv-range-fields { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
         .csv-range-fields label { display:flex; flex-direction:column; gap:6px; color:var(--text-secondary); font-size:12px; font-weight:600; }
-        .csv-range-fields input { width:100%; min-width:0; padding:10px; border:1px solid var(--border-color); border-radius:8px; color:var(--text-primary); font:12px Inter,sans-serif; }
+        .csv-range-fields input, .csv-range-fields select, .csv-export-mode { width:100%; min-width:0; padding:10px; border:1px solid var(--border-color); border-radius:8px; color:var(--text-primary); background:#fff; font:12px Inter,sans-serif; }
+        .csv-mode-label { display:block; margin:0 0 6px; color:var(--text-secondary); font-size:12px; font-weight:600; }
+        .csv-export-mode { margin-bottom:14px; }
         .csv-range-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
         @media(max-width:620px) { .csv-range-fields { grid-template-columns:1fr; } #historicalTableScroll { min-height:380px; height:65vh; } }
 
@@ -1467,10 +1469,25 @@
                         <h3 id="csvRangeTitle"><i class="fas fa-file-csv"></i> Download Data Historis</h3>
                         <button type="button" class="csv-range-close" id="closeCsvRange" aria-label="Tutup"><i class="fas fa-times"></i></button>
                     </div>
-                    <p>Pilih tanggal dan jam awal serta akhir data yang ingin diekspor.</p>
-                    <div class="csv-range-fields">
+                    <p>Pilih salah satu cara untuk menentukan data yang akan diunduh dari TiDB.</p>
+                    <label class="csv-mode-label" for="csvExportMode">Metode download</label>
+                    <select id="csvExportMode" class="csv-export-mode">
+                        <option value="range">Fitur 1 — Rentang tanggal dan jam</option>
+                        <option value="duration">Fitur 2 — Tanggal dan durasi 1–10 jam</option>
+                    </select>
+                    <div id="csvRangeFields" class="csv-range-fields">
                         <label>Dari tanggal &amp; jam<input type="datetime-local" id="csvRangeFrom"></label>
                         <label>Sampai tanggal &amp; jam<input type="datetime-local" id="csvRangeTo"></label>
+                    </div>
+                    <div id="csvDurationFields" class="csv-range-fields" style="display:none;">
+                        <label>Tanggal pengambilan<input type="date" id="csvDurationDate"></label>
+                        <label>Jam mulai<input type="time" id="csvDurationStart" value="00:00"></label>
+                        <label>Durasi pengambilan
+                            <select id="csvDurationHours">
+                                <option value="1">1 jam</option><option value="2">2 jam</option><option value="3">3 jam</option><option value="4">4 jam</option><option value="5">5 jam</option><option value="6">6 jam</option><option value="7">7 jam</option><option value="8">8 jam</option><option value="9">9 jam</option><option value="10">10 jam</option>
+                            </select>
+                        </label>
+                        <label>Jam selesai otomatis<input type="text" id="csvDurationEndPreview" readonly></label>
                     </div>
                     <div class="csv-range-actions">
                         <button type="button" class="btn-secondary" id="cancelCsvRange">Batal</button>
@@ -3077,62 +3094,124 @@
             });
         });
 
-        // Ekspor CSV berdasarkan rentang tanggal dan jam yang dipilih pengguna.
+        // Ekspor CSV TiDB dengan dua mode: rentang bebas atau tanggal + durasi 1-10 jam.
         const csvRangeModal = $('csvRangeModal');
         function closeCsvRangeDialog() {
             csvRangeModal?.classList.remove('show');
             csvRangeModal?.setAttribute('aria-hidden', 'true');
         }
+        function setCsvExportMode() {
+            const durationMode = $('csvExportMode')?.value === 'duration';
+            $('csvRangeFields').style.display = durationMode ? 'none' : 'grid';
+            $('csvDurationFields').style.display = durationMode ? 'grid' : 'none';
+        }
+        function updateCsvDurationEnd() {
+            const date = $('csvDurationDate')?.value;
+            const start = $('csvDurationStart')?.value || '00:00';
+            const hours = Number($('csvDurationHours')?.value || 1);
+            if (!date || !/^\d{2}:\d{2}$/.test(start)) {
+                $('csvDurationEndPreview').value = '';
+                return null;
+            }
+            const [year, month, day] = date.split('-').map(Number);
+            const [hour, minute] = start.split(':').map(Number);
+            const begin = new Date(year, month - 1, day, hour, minute, 0, 0);
+            const finish = new Date(begin.getTime() + hours * 3600000);
+            const pad = value => String(value).padStart(2, '0');
+            const endText = `${finish.getFullYear()}-${pad(finish.getMonth()+1)}-${pad(finish.getDate())} ${pad(finish.getHours())}:${pad(finish.getMinutes())}`;
+            $('csvDurationEndPreview').value = endText;
+            return { from: `${date}T${start}`, to: `${finish.getFullYear()}-${pad(finish.getMonth()+1)}-${pad(finish.getDate())}T${pad(finish.getHours())}:${pad(finish.getMinutes())}` };
+        }
+        $('csvExportMode')?.addEventListener('change', setCsvExportMode);
+        ['csvDurationDate','csvDurationStart','csvDurationHours'].forEach(id => $(id)?.addEventListener('change', updateCsvDurationEnd));
         $('downloadCSV')?.addEventListener('click', () => {
-            // Isi awal mengikuti filter Historis yang sedang diterapkan bila tersedia.
             $('csvRangeFrom').value = state.filterFrom || '';
             $('csvRangeTo').value = state.filterTo || '';
+            const now = new Date();
+            const pad = value => String(value).padStart(2, '0');
+            $('csvDurationDate').value = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+            $('csvDurationStart').value = `${pad(now.getHours())}:00`;
+            $('csvDurationHours').value = '1';
+            updateCsvDurationEnd();
+            $('csvExportMode').value = 'range';
+            setCsvExportMode();
             csvRangeModal?.classList.add('show');
             csvRangeModal?.setAttribute('aria-hidden', 'false');
         });
         $('closeCsvRange')?.addEventListener('click', closeCsvRangeDialog);
         $('cancelCsvRange')?.addEventListener('click', closeCsvRangeDialog);
         csvRangeModal?.addEventListener('click', event => { if (event.target === csvRangeModal) closeCsvRangeDialog(); });
-        $('confirmCsvDownload')?.addEventListener('click', () => {
-            const fromValue = $('csvRangeFrom')?.value || '';
-            const toValue = $('csvRangeTo')?.value || '';
-            if (!fromValue || !toValue) {
-                showToast('warning', 'Pilih tanggal dan jam Dari serta Sampai untuk ekspor CSV.');
-                return;
-            }
-            const fromMs = new Date(fromValue).getTime();
-            const toMs = new Date(toValue).getTime() + 59999; // inklusif sampai menit terakhir
-            if (!Number.isFinite(fromMs) || !Number.isFinite(toMs) || fromMs > toMs) {
-                showToast('warning', 'Rentang tanggal dan jam tidak valid. Periksa waktu Dari dan Sampai.');
-                return;
-            }
-            const data = (state.historicalData || [])
-                .filter(row => {
-                    const timestamp = getRowTimestamp(row);
-                    return Number.isFinite(timestamp) && timestamp >= fromMs && timestamp <= toMs;
-                })
-                .sort((a,b) => getRowTimestamp(a) - getRowTimestamp(b));
-            if (!data.length) {
-                showToast('warning', 'Tidak ada data TiDB pada rentang tanggal dan jam tersebut.');
-                return;
-            }
+
+        function csvEscape(value) { return `"${String(value ?? '').replace(/"/g, '""')}"`; }
+        function downloadHistoryRowsCSV(data, fromValue, toValue) {
             const header = ['Waktu','CH1 Tegangan (mV)','CH1 Arus (mA)','CH2 Tegangan (mV)','CH2 Arus (mA)','CH3 Tegangan (mV)','CH3 Arus (mA)','CH4 Tegangan (mV)','CH4 Arus (mA)','Status'];
-            const escapeCSV = value => `"${String(value ?? '').replace(/"/g, '""')}"`;
-            const csvRows = [header.map(escapeCSV).join(',')];
+            const rows = [header.map(csvEscape).join(',')];
             data.forEach(row => {
                 const values = [row.time || ''];
                 for (let i = 0; i < 4; i++) values.push(row.channels?.[i] ?? '', row.currents?.[i] ?? '');
-                values.push(row.status || 'Tersimpan');
-                csvRows.push(values.map(escapeCSV).join(','));
+                values.push(row.status || 'valid');
+                rows.push(values.map(csvEscape).join(','));
             });
-            const blob = new Blob(['\uFEFF' + csvRows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
             a.download = `mfc_data_historis_${fromValue.replace(/[:T]/g,'-')}_sampai_${toValue.replace(/[:T]/g,'-')}.csv`;
             document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
-            closeCsvRangeDialog();
-            showToast('success', `${data.length.toLocaleString('id-ID')} data berhasil diekspor ke CSV.`);
+        }
+        async function fetchAllHistoryForCsv(fromValue, toValue) {
+            const fromSql = toHistoryApiDateTime(fromValue, false);
+            const toSql = toHistoryApiDateTime(toValue, true);
+            if (!fromSql || !toSql) throw new Error('Format tanggal dan jam tidak valid.');
+            const first = await fetchHistoryPage({ from: fromSql, to: toSql, offset: '0' });
+            const total = Number(first.total || 0);
+            const raw = [...first.data];
+            const offsets = [];
+            for (let offset = first.data.length; offset < total; offset += HISTORY_PAGE_SIZE) offsets.push(offset);
+            for (let i = 0; i < offsets.length; i += 4) {
+                const pages = await Promise.all(offsets.slice(i, i + 4).map(offset =>
+                    fetchHistoryPage({ from: fromSql, to: toSql, offset: String(offset) })
+                ));
+                pages.forEach(page => raw.push(...page.data));
+            }
+            return raw.map(apiRowToDashboardRow).filter(row => Number.isFinite(getRowTimestamp(row)))
+                .sort((a,b) => getRowTimestamp(a) - getRowTimestamp(b));
+        }
+        $('confirmCsvDownload')?.addEventListener('click', async () => {
+            let fromValue = '';
+            let toValue = '';
+            if ($('csvExportMode').value === 'duration') {
+                const duration = updateCsvDurationEnd();
+                if (!duration) { showToast('warning', 'Pilih tanggal dan jam mulai terlebih dahulu.'); return; }
+                fromValue = duration.from;
+                toValue = duration.to;
+            } else {
+                fromValue = $('csvRangeFrom')?.value || '';
+                toValue = $('csvRangeTo')?.value || '';
+            }
+            if (!fromValue || !toValue) { showToast('warning', 'Lengkapi tanggal dan jam awal serta akhir.'); return; }
+            const fromMs = new Date(fromValue).getTime();
+            const toMs = new Date(toValue).getTime();
+            if (!Number.isFinite(fromMs) || !Number.isFinite(toMs) || fromMs >= toMs) {
+                showToast('warning', 'Rentang waktu tidak valid. Waktu akhir harus setelah waktu awal.'); return;
+            }
+            const button = $('confirmCsvDownload');
+            const original = button.innerHTML;
+            button.disabled = true;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mengambil data TiDB...';
+            try {
+                const data = await fetchAllHistoryForCsv(fromValue, toValue);
+                if (!data.length) { showToast('warning', 'Tidak ada data TiDB pada rentang tanggal dan jam tersebut.'); return; }
+                downloadHistoryRowsCSV(data, fromValue, toValue);
+                closeCsvRangeDialog();
+                showToast('success', `${data.length.toLocaleString('id-ID')} record TiDB berhasil diekspor ke CSV.`);
+            } catch (error) {
+                console.error('CSV export error:', error);
+                showToast('error', `Gagal mengambil data dari TiDB: ${error.message || 'Kesalahan jaringan/API'}`);
+            } finally {
+                button.disabled = false;
+                button.innerHTML = original;
+            }
         });
 
         // ============================================================
