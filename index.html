@@ -2061,6 +2061,10 @@
                 applyButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memuat...';
             }
 
+            const previousRows = Array.isArray(state.historicalData) ? [...state.historicalData] : [];
+            const previousHistoryIds = new Set(
+                previousRows.map(row => String(row.history_id ?? row.historyId ?? ''))
+            );
             state.historicalData = [];
             state.currentPage = 1;
             const tbody = $('tableBody');
@@ -2100,9 +2104,6 @@
 
                 if (requestId !== historyRangeRequestId) return;
 
-                const previousHistoryIds = new Set(
-                    (state.historicalData || []).map(row => String(row.history_id ?? row.historyId ?? ''))
-                );
                 state.historicalData = rawRows
                     .map(apiRowToDashboardRow)
                     .filter(row => Number.isFinite(getRowTimestamp(row)))
@@ -2142,8 +2143,13 @@
             } catch (error) {
                 if (requestId === historyRangeRequestId) {
                     console.error('MFC HISTORY RANGE ERROR:', error);
-                    if (tbody) tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--unand-red);">Gagal memuat data: ${String(error.message || error).replace(/[&<>]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]))}</td></tr>`;
-                    if (showNotice) showToast('error', `Gagal mengambil histori: ${error.message}`);
+                    state.historicalData = previousRows;
+                    state.currentPage = 1;
+                    renderHistoricalCharts();
+                    renderTable(false);
+                    if (tbody && !previousRows.length) tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--unand-red);">Gagal memuat data: ${String(error.message || error).replace(/[&<>]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]))}</td></tr>`;
+                    updateHistoricalRangeNote(`Gagal memperbarui data TiDB. Data sebelumnya tetap ditampilkan. ${error.message || error}`);
+                    showToast('error', `Gagal mengambil histori: ${error.message || 'Periksa koneksi/API TiDB.'}`);
                 }
             } finally {
                 if (requestId === historyRangeRequestId) {
@@ -3195,22 +3201,37 @@
         // FITUR 3: FILTER & TOMBOL BANDINGKAN
         // ============================================================
 
-        $('applyFilter').addEventListener('click', async function() {
-            const fromValue = $('historicalRangeFrom')?.value || '';
-            const toValue = $('historicalRangeTo')?.value || '';
-            const channel = $('filterChannel')?.value || 'all';
+        async function applyHistoricalCustomRange() {
+            const fromInput = $('historicalRangeFrom');
+            const toInput = $('historicalRangeTo');
+            const channelInput = $('filterChannel');
+            const fromValue = fromInput?.value || '';
+            const toValue = toInput?.value || '';
+            const channel = channelInput?.value || 'all';
 
             if (!fromValue) {
-                showToast('warning', 'Pilih waktu mulai pada bagian Rentang Khusus untuk menerapkan filter waktu.');
+                showToast('warning', 'Pilih tanggal dan waktu mulai pada bagian Dari.');
+                fromInput?.focus();
                 return;
             }
-            if (toValue && new Date(fromValue).getTime() > new Date(toValue).getTime()) {
+            const fromTime = new Date(fromValue).getTime();
+            const toTime = toValue ? new Date(toValue).getTime() : null;
+            if (!Number.isFinite(fromTime) || (toValue && !Number.isFinite(toTime))) {
+                showToast('warning', 'Tanggal atau waktu tidak valid. Periksa kembali rentang khusus.');
+                return;
+            }
+            if (toValue && fromTime > toTime) {
                 showToast('warning', 'Waktu Dari tidak boleh melewati waktu Sampai.');
+                toInput?.focus();
                 return;
             }
+            if (!['all', '1', '2', '3', '4'].includes(channel)) {
+                showToast('warning', 'Pilihan kanal tidak valid.');
+                return;
+            }
+            if (historySyncInProgress) return;
 
-            // Jika waktu Sampai diisi, rentang menjadi snapshot tetap (tidak live).
-            // Jika kosong, histori mengikuti data baru TiDB sejak waktu Dari.
+            // Waktu Sampai terisi = snapshot tetap. Kosong = live sejak waktu Dari.
             historyLiveMode = !toValue;
             historyQuickMinutes = null;
             state.filterChannel = channel;
@@ -3222,13 +3243,32 @@
                 ? 'LIVE dari TiDB • sejak waktu mulai yang dipilih • record baru akan ditambahkan otomatis.'
                 : 'Sedang mengambil rentang khusus dari TiDB; grafik, statistik, tabel, dan CSV akan mengikuti rentang ini.');
             await syncHistoryFromAPI(true, true);
-        });
+        }
 
-        $('resetFilter').addEventListener('click', async function() {
-            $('filterChannel').value = 'all';
+        async function resetHistoricalFilter() {
+            if (historySyncInProgress) {
+                // Batalkan hasil filter yang sedang berjalan dan pulihkan label tombol
+                // sebelum permintaan reset baru mengambil alih proses pemuatan.
+                historyRangeRequestId++;
+                historySyncInProgress = false;
+                const applyButton = $('applyFilter');
+                if (applyButton) {
+                    applyButton.disabled = false;
+                    applyButton.innerHTML = '<i class="fas fa-check"></i> Terapkan';
+                }
+            }
+            const fromInput = $('historicalRangeFrom');
+            const toInput = $('historicalRangeTo');
+            const channelInput = $('filterChannel');
+            if (channelInput) channelInput.value = 'all';
             await activateHistoricalQuickRange(60, false);
-            showToast('info', 'Rentang direset ke data terbaru TiDB dalam 1 jam terakhir.');
-        });
+            if (fromInput) fromInput.value = state.filterFrom || '';
+            if (toInput) toInput.value = '';
+            showToast('info', 'Filter direset: Semua Kanal dan data terbaru TiDB dalam 1 jam terakhir.');
+        }
+
+        $('applyFilter')?.addEventListener('click', applyHistoricalCustomRange);
+        $('resetFilter')?.addEventListener('click', resetHistoricalFilter);
 
         document.querySelectorAll('[data-historical-range]').forEach(button => {
             button.addEventListener('click', () => activateHistoricalQuickRange(Number(button.dataset.historicalRange), false));
