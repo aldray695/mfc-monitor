@@ -725,7 +725,7 @@
         }
 
         /* Pengaturan rentang waktu grafik Dashboard dan Historis */
-        .plot-range-panel { background: linear-gradient(120deg, #f0fdf4, #ffffff 72%); border: 1px solid #dcefe3; border-radius: var(--radius); padding: 16px 18px; margin-bottom: 20px; box-shadow: var(--shadow); }
+        .plot-range-panel { position:relative; z-index:2; pointer-events:auto; background: linear-gradient(120deg, #f0fdf4, #ffffff 72%); border: 1px solid #dcefe3; border-radius: var(--radius); padding: 16px 18px; margin-bottom: 20px; box-shadow: var(--shadow); }
         .plot-range-heading { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
         .plot-range-heading i { color:var(--unand-green); font-size:19px; }
         .plot-range-heading h3 { font-size:15px; font-weight:700; color:var(--text-primary); }
@@ -733,14 +733,14 @@
         .plot-range-content { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(280px,1fr) auto; gap:16px; align-items:end; }
         .plot-range-label { display:block; font-size:12px; font-weight:700; color:var(--text-primary); margin-bottom:8px; }
         .plot-preset-list { display:flex; flex-wrap:wrap; gap:6px; }
-        .plot-preset { border:1px solid var(--border-color); background:#fff; color:var(--text-secondary); border-radius:8px; padding:8px 11px; font:600 11px Inter,sans-serif; cursor:pointer; transition:var(--transition); }
+        .plot-preset { position:relative; z-index:4; pointer-events:auto; border:1px solid var(--border-color); background:#fff; color:var(--text-secondary); border-radius:8px; padding:8px 11px; font:600 11px Inter,sans-serif; cursor:pointer; transition:var(--transition); }
         .plot-preset:hover { border-color:var(--unand-green); color:var(--unand-green); }
         .plot-preset.active { background:var(--unand-green); color:#fff; border-color:var(--unand-green); }
         .plot-custom-fields { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
         .plot-custom-fields label { font-size:10px; color:var(--text-secondary); display:flex; flex-direction:column; gap:5px; }
         .plot-custom-fields input { width:100%; min-width:0; padding:9px 10px; border:1px solid var(--border-color); border-radius:8px; background:#fff; color:var(--text-primary); font:12px Inter,sans-serif; }
         .plot-range-actions { display:flex; gap:7px; }
-        .plot-range-actions button { border:0; border-radius:8px; padding:10px 13px; font:600 11px Inter,sans-serif; cursor:pointer; white-space:nowrap; }
+        .plot-range-actions button { position:relative; z-index:4; pointer-events:auto; border:0; border-radius:8px; padding:10px 13px; font:600 11px Inter,sans-serif; cursor:pointer; white-space:nowrap; }
         .plot-range-reset { background:#f1f5f9; color:var(--text-primary); }
         .plot-range-apply { background:var(--unand-green); color:#fff; }
         .plot-range-note { margin-top:10px; font-size:11px; color:var(--text-secondary); }
@@ -1901,6 +1901,59 @@
 
         const $ = (id) => document.getElementById(id);
         const $$ = (sel) => document.querySelectorAll(sel);
+
+        // Delegasi event untuk kontrol rentang historis.
+        // Dipasang lebih awal agar tombol tetap aktif meskipun ada komponen lain
+        // yang gagal diinisialisasi setelah bagian ini.
+        document.addEventListener('click', async function(event) {
+            const preset = event.target.closest('[data-historical-range]');
+            const apply = event.target.closest('#applyFilter');
+            const reset = event.target.closest('#resetFilter');
+            if (!preset && !apply && !reset) return;
+
+            event.preventDefault();
+            event.stopImmediatePropagation();
+
+            if (preset) {
+                await activateHistoricalQuickRange(Number(preset.dataset.historicalRange), true);
+                return;
+            }
+
+            if (reset) {
+                const channelEl = $('filterChannel');
+                if (channelEl) channelEl.value = 'all';
+                await activateHistoricalQuickRange(60, false);
+                showToast('info', 'Rentang direset ke data terbaru TiDB dalam 1 jam terakhir.');
+                return;
+            }
+
+            const fromValue = $('historicalRangeFrom')?.value || '';
+            const toValue = $('historicalRangeTo')?.value || '';
+            const channel = $('filterChannel')?.value || 'all';
+
+            if (!fromValue) {
+                showToast('warning', 'Pilih waktu mulai pada bagian Rentang Khusus. Untuk melihat data terbaru otomatis, gunakan tombol rentang cepat.');
+                return;
+            }
+            const fromMs = new Date(fromValue).getTime();
+            const toMs = toValue ? new Date(toValue).getTime() : NaN;
+            if (!Number.isFinite(fromMs) || (toValue && (!Number.isFinite(toMs) || fromMs > toMs))) {
+                showToast('warning', 'Rentang waktu tidak valid. Waktu akhir harus setelah atau sama dengan waktu awal.');
+                return;
+            }
+
+            historyLiveMode = !toValue;
+            historyQuickMinutes = null;
+            state.filterChannel = channel;
+            state.filterFrom = fromValue;
+            state.filterTo = toValue || null;
+            state.currentPage = 1;
+            setActivePreset('[data-historical-range]', '', 'data-historical-range');
+            updateHistoricalRangeNote(historyLiveMode
+                ? 'LIVE dari TiDB • record baru ditambahkan otomatis setelah tersimpan.'
+                : 'Mengambil rentang khusus dari TiDB; grafik, statistik, tabel, dan CSV mengikuti rentang ini.');
+            await syncHistoryFromAPI(true, true);
+        }, true);
 
         // Modal dipindahkan langsung ke BODY agar tidak tertutup sidebar/main-content
         // yang memiliki stacking context sendiri. Ini menghilangkan efek seolah layar di-zoom out.
@@ -3217,44 +3270,6 @@
         // FITUR 3: FILTER & TOMBOL BANDINGKAN
         // ============================================================
 
-        $('applyFilter').addEventListener('click', async function() {
-            const fromValue = $('historicalRangeFrom')?.value || '';
-            const toValue = $('historicalRangeTo')?.value || '';
-            const channel = $('filterChannel')?.value || 'all';
-
-            if (!fromValue) {
-                showToast('warning', 'Pilih waktu mulai pada bagian Rentang Khusus. Untuk melihat data terbaru otomatis, gunakan tombol rentang cepat.');
-                return;
-            }
-            if (toValue && new Date(fromValue).getTime() > new Date(toValue).getTime()) {
-                showToast('warning', 'Waktu Dari tidak boleh melewati waktu Sampai.');
-                return;
-            }
-
-            // Jika waktu Sampai diisi, rentang menjadi snapshot tetap (tidak live).
-            // Jika kosong, histori mengikuti data baru TiDB sejak waktu Dari.
-            historyLiveMode = !toValue;
-            historyQuickMinutes = null;
-            state.filterChannel = channel;
-            state.filterFrom = fromValue;
-            state.filterTo = toValue || null;
-            state.currentPage = 1;
-            setActivePreset('[data-historical-range]', '', 'data-historical-range');
-            updateHistoricalRangeNote(historyLiveMode
-                ? 'LIVE dari TiDB • sinkronisasi setiap 1 detik • record baru ditambahkan otomatis setelah tersimpan.'
-                : 'Sedang mengambil rentang khusus dari TiDB; grafik, statistik, tabel, dan CSV akan mengikuti rentang ini.');
-            await syncHistoryFromAPI(true, true);
-        });
-
-        $('resetFilter').addEventListener('click', async function() {
-            $('filterChannel').value = 'all';
-            await activateHistoricalQuickRange(60, false);
-            showToast('info', 'Rentang direset ke data terbaru TiDB dalam 1 jam terakhir.');
-        });
-
-        document.querySelectorAll('[data-historical-range]').forEach(button => {
-            button.addEventListener('click', () => activateHistoricalQuickRange(Number(button.dataset.historicalRange), false));
-        });
         $('filterChannel')?.addEventListener('change', async function() {
             if (historyLiveMode && historyQuickMinutes !== null) {
                 state.filterChannel = this.value || 'all';
