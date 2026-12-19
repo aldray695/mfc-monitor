@@ -3001,17 +3001,55 @@
             }
         }
 
-        // Download masing-masing grafik historis sebagai PNG.
+        // Download grafik gabungan: tegangan dan arus untuk CH1 serta CH2.
+        // Satu klik pada tombol Download Chart menghasilkan satu PNG berisi 4 grafik.
         document.querySelectorAll('[data-chart-download]').forEach(button => {
             button.addEventListener('click', function() {
-                const chartId = this.dataset.chartDownload;
-                const canvas = document.getElementById(chartId);
-                if (!canvas) return;
+                const chartIds = [
+                    ['historicalVoltageCH1', 'historicalCurrentCH1'],
+                    ['historicalVoltageCH2', 'historicalCurrentCH2']
+                ];
+                const chartsToExport = chartIds.map(pair => pair.map(id => document.getElementById(id)));
+                if (chartsToExport.some(pair => pair.some(canvas => !canvas))) {
+                    showToast('warning', 'Grafik CH1 dan CH2 belum tersedia untuk diunduh.');
+                    return;
+                }
+
+                const panelWidth = Math.max(...chartsToExport.flat().map(canvas => canvas.width));
+                const panelHeight = Math.max(...chartsToExport.flat().map(canvas => canvas.height));
+                const headerHeight = 54;
+                const gap = 28;
+                const output = document.createElement('canvas');
+                output.width = panelWidth * 2 + gap * 3;
+                output.height = (panelHeight + headerHeight) * 2 + gap * 3;
+
+                const ctx = output.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, output.width, output.height);
+                ctx.fillStyle = '#1f2937';
+                ctx.font = 'bold 26px Arial';
+                ctx.fillText('Grafik Historis MFC - CH1 dan CH2', gap, 38);
+
+                const panels = [
+                    { id: 'historicalVoltageCH1', title: 'CH1 - Tegangan (mV)', x: gap, y: gap + headerHeight },
+                    { id: 'historicalCurrentCH1', title: 'CH1 - Arus (mA)', x: panelWidth + gap * 2, y: gap + headerHeight },
+                    { id: 'historicalVoltageCH2', title: 'CH2 - Tegangan (mV)', x: gap, y: panelHeight + headerHeight + gap * 2 },
+                    { id: 'historicalCurrentCH2', title: 'CH2 - Arus (mA)', x: panelWidth + gap * 2, y: panelHeight + headerHeight + gap * 2 }
+                ];
+
+                panels.forEach(panel => {
+                    const source = document.getElementById(panel.id);
+                    ctx.fillStyle = '#374151';
+                    ctx.font = 'bold 18px Arial';
+                    ctx.fillText(panel.title, panel.x, panel.y - 12);
+                    ctx.drawImage(source, panel.x, panel.y, panelWidth, panelHeight);
+                });
+
                 const link = document.createElement('a');
-                link.download = `mfc_${chartId}_${new Date().toISOString().slice(0,10)}.png`;
-                link.href = canvas.toDataURL('image/png');
+                link.download = `mfc_grafik_CH1_CH2_${new Date().toISOString().slice(0,10)}.png`;
+                link.href = output.toDataURL('image/png');
                 link.click();
-                showToast('success', 'Chart berhasil didownload!');
+                showToast('success', 'Grafik tegangan dan arus CH1 serta CH2 berhasil diunduh.');
             });
         });
 
