@@ -726,8 +726,6 @@
 
         /* Pengaturan rentang waktu grafik Dashboard dan Historis */
         .plot-range-panel { background: linear-gradient(120deg, #f0fdf4, #ffffff 72%); border: 1px solid #dcefe3; border-radius: var(--radius); padding: 16px 18px; margin-bottom: 20px; box-shadow: var(--shadow); }
-        #historicalPlotRange { position: relative; z-index: 2; isolation: isolate; }
-        #historicalPlotRange button, #historicalPlotRange input, #historicalPlotRange select { pointer-events: auto; }
         .plot-range-heading { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
         .plot-range-heading i { color:var(--unand-green); font-size:19px; }
         .plot-range-heading h3 { font-size:15px; font-weight:700; color:var(--text-primary); }
@@ -1797,6 +1795,16 @@
             }).format(d);
             return `${datePart} ${formatTime24(d, withSeconds)}`;
         }
+        // Menandai tombol rentang cepat yang aktif.
+        // selector   : kumpulan tombol, mis. '[data-historical-range]'
+        // value      : nilai tombol yang aktif ('' = tidak ada yang aktif)
+        // attrName   : nama atribut data pada tombol
+        function setActivePreset(selector, value, attrName) {
+            document.querySelectorAll(selector).forEach(btn => {
+                btn.classList.toggle('active', String(value) !== '' && btn.getAttribute(attrName) === String(value));
+            });
+        }
+
         function localDateTimeValue(date) {
             const d = date instanceof Date ? date : new Date(date);
             const pad = n => String(n).padStart(2, '0');
@@ -3207,64 +3215,44 @@
         // FITUR 3: FILTER & TOMBOL BANDINGKAN
         // ============================================================
 
-        // Kontrol rentang Historis memakai event delegation. Dengan cara ini klik tetap
-        // tertangkap meskipun isi panel dirender ulang atau tombol dibuat ulang oleh UI.
-        const historicalRangePanel = $('historicalPlotRange');
-        if (historicalRangePanel) {
-            historicalRangePanel.addEventListener('click', async function(event) {
-                const presetButton = event.target.closest('[data-historical-range]');
-                const applyButton = event.target.closest('#applyFilter');
-                const resetButton = event.target.closest('#resetFilter');
+        $('applyFilter').addEventListener('click', async function() {
+            const fromValue = $('historicalRangeFrom')?.value || '';
+            const toValue = $('historicalRangeTo')?.value || '';
+            const channel = $('filterChannel')?.value || 'all';
 
-                if (presetButton && historicalRangePanel.contains(presetButton)) {
-                    event.preventDefault();
-                    if (presetButton.disabled) return;
-                    await activateHistoricalQuickRange(Number(presetButton.dataset.historicalRange), false);
-                    return;
-                }
+            if (!fromValue) {
+                showToast('warning', 'Pilih waktu mulai pada bagian Rentang Khusus. Untuk melihat data terbaru otomatis, gunakan tombol rentang cepat.');
+                return;
+            }
+            if (toValue && new Date(fromValue).getTime() > new Date(toValue).getTime()) {
+                showToast('warning', 'Waktu Dari tidak boleh melewati waktu Sampai.');
+                return;
+            }
 
-                if (resetButton && historicalRangePanel.contains(resetButton)) {
-                    event.preventDefault();
-                    if (resetButton.disabled) return;
-                    const channelSelect = $('filterChannel');
-                    if (channelSelect) channelSelect.value = 'all';
-                    await activateHistoricalQuickRange(60, false);
-                    showToast('info', 'Rentang direset ke data terbaru TiDB dalam 1 jam terakhir.');
-                    return;
-                }
+            // Jika waktu Sampai diisi, rentang menjadi snapshot tetap (tidak live).
+            // Jika kosong, histori mengikuti data baru TiDB sejak waktu Dari.
+            historyLiveMode = !toValue;
+            historyQuickMinutes = null;
+            state.filterChannel = channel;
+            state.filterFrom = fromValue;
+            state.filterTo = toValue || null;
+            state.currentPage = 1;
+            setActivePreset('[data-historical-range]', '', 'data-historical-range');
+            updateHistoricalRangeNote(historyLiveMode
+                ? 'LIVE dari TiDB • sinkronisasi setiap 1 detik • record baru ditambahkan otomatis setelah tersimpan.'
+                : 'Sedang mengambil rentang khusus dari TiDB; grafik, statistik, tabel, dan CSV akan mengikuti rentang ini.');
+            await syncHistoryFromAPI(true, true);
+        });
 
-                if (applyButton && historicalRangePanel.contains(applyButton)) {
-                    event.preventDefault();
-                    if (applyButton.disabled) return;
-                    const fromValue = $('historicalRangeFrom')?.value || '';
-                    const toValue = $('historicalRangeTo')?.value || '';
-                    const channel = $('filterChannel')?.value || 'all';
+        $('resetFilter').addEventListener('click', async function() {
+            $('filterChannel').value = 'all';
+            await activateHistoricalQuickRange(60, false);
+            showToast('info', 'Rentang direset ke data terbaru TiDB dalam 1 jam terakhir.');
+        });
 
-                    if (!fromValue) {
-                        showToast('warning', 'Pilih waktu mulai pada bagian Rentang Khusus. Untuk melihat data terbaru otomatis, gunakan tombol rentang cepat.');
-                        $('historicalRangeFrom')?.focus();
-                        return;
-                    }
-                    if (toValue && new Date(fromValue).getTime() > new Date(toValue).getTime()) {
-                        showToast('warning', 'Waktu Dari tidak boleh melewati waktu Sampai.');
-                        $('historicalRangeTo')?.focus();
-                        return;
-                    }
-
-                    historyLiveMode = !toValue;
-                    historyQuickMinutes = null;
-                    state.filterChannel = channel;
-                    state.filterFrom = fromValue;
-                    state.filterTo = toValue || null;
-                    state.currentPage = 1;
-                    setActivePreset('[data-historical-range]', '', 'data-historical-range');
-                    updateHistoricalRangeNote(historyLiveMode
-                        ? 'LIVE dari TiDB • sinkronisasi setiap 1 detik • record baru ditambahkan otomatis setelah tersimpan.'
-                        : 'Sedang mengambil rentang khusus dari TiDB; grafik, statistik, tabel, dan CSV akan mengikuti rentang ini.');
-                    await syncHistoryFromAPI(true, true);
-                }
-            });
-        }
+        document.querySelectorAll('[data-historical-range]').forEach(button => {
+            button.addEventListener('click', () => activateHistoricalQuickRange(Number(button.dataset.historicalRange), false));
+        });
         $('filterChannel')?.addEventListener('change', async function() {
             if (historyLiveMode && historyQuickMinutes !== null) {
                 state.filterChannel = this.value || 'all';
