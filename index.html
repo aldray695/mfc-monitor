@@ -1996,7 +1996,9 @@
                 state.historicalData = [];
                 state.currentPage = 1;
                 renderHistoricalCharts();
-                renderTable();
+                const historyScrollBox = $('historicalTableScroll');
+                if (historyScrollBox) historyScrollBox.scrollTop = 0;
+                renderTable(false);
                 const note = $('historicalStatisticsNote');
                 if (note) note.textContent = 'Pilih rentang tanggal dan jam, lalu tekan Terapkan untuk mengambil data dari TiDB.';
                 return;
@@ -2053,11 +2055,20 @@
 
                 if (requestId !== historyRangeRequestId) return;
 
+                const previousHistoryIds = new Set(
+                    (state.historicalData || []).map(row => String(row.history_id ?? row.historyId ?? ''))
+                );
                 state.historicalData = rawRows
                     .map(apiRowToDashboardRow)
                     .filter(row => Number.isFinite(getRowTimestamp(row)))
                     .sort((a, b) => getRowTimestamp(a) - getRowTimestamp(b));
-                if (rawRows.length) historicalTableDataRevision++;
+                // Revision hanya berubah jika benar-benar ada history_id baru dari TiDB.
+                // Mengambil ulang baris lama tidak boleh memicu auto-scroll kembali ke atas.
+                const hasActuallyNewHistoryRow = state.historicalData.some(row => {
+                    const id = String(row.history_id ?? row.historyId ?? '');
+                    return id && !previousHistoryIds.has(id);
+                });
+                if (hasActuallyNewHistoryRow) historicalTableDataRevision++;
                 historyLastId = rawRows.reduce((max, row) => Math.max(max, Number(row.history_id) || 0), 0);
                 historyLoadedOnce = true;
                 historyLastSyncAt = new Date();
@@ -2067,7 +2078,9 @@
                     : `Rentang diterapkan • TiDB • ${formatHistoricalRangeLabel()} • ${state.historicalData.length.toLocaleString('id-ID')} sampel.`);
 
                 renderHistoricalCharts();
-                renderTable();
+                const historyScrollBox = $('historicalTableScroll');
+                if (historyScrollBox) historyScrollBox.scrollTop = 0;
+                renderTable(false);
                 maybeAutoLoadHistoricalTable();
 
                 if (note) {
@@ -2314,7 +2327,7 @@
             updateHistoricalTableProgress();
         }
 
-        function renderTable(preserveScroll = false) {
+        function renderTable(preserveScroll = true) {
             const scrollBox = $('historicalTableScroll');
             const previousScrollTop = preserveScroll && scrollBox ? scrollBox.scrollTop : 0;
             renderHistoricalStatistics();
@@ -2535,7 +2548,7 @@
                 lastFrame = now;
                 if (!document.hidden && isActive() && now >= pauseUntil) {
                     if (returning) {
-                        const progress = Math.min(1, (now - returnStart) / 750);
+                        const progress = Math.min(1, (now - returnStart) / 450);
                         const eased = 1 - Math.pow(1 - progress, 3);
                         element.scrollTop = returnFrom * (1 - eased);
                         if (progress >= 1) {
@@ -2580,14 +2593,14 @@
         installLoopingTableAutoScroll(
             $('historicalTableScroll'),
             () => $('page-historical')?.classList.contains('active') && !$('allRangeModal')?.classList.contains('show'),
-            24,
+            180,
             () => historicalTableDataRevision
         );
         // Modal seluruh rentang merupakan snapshot; tidak kembali ke atas otomatis.
         installLoopingTableAutoScroll(
             $('allRangeScroll'),
             () => $('allRangeModal')?.classList.contains('show'),
-            30,
+            150,
             null
         );
 
