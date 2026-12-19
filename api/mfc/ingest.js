@@ -1,4 +1,3 @@
-
 const mysql = require("mysql2/promise");
 const crypto = require("crypto");
 
@@ -525,23 +524,26 @@ try {
 
   const existing = rows[0];
 
-  const sameValue = (a, b) => {
+  // [PATCH] Toleransi kecil: data replay dari SD card dibaca ulang dari CSV
+  // (6 desimal) sehingga bisa berbeda sangat kecil dari data live.
+  // Tegangan (mV) memakai toleransi 0.01, arus (mA) 0.001.
+  const sameValue = (a, b, tolerance = 0.001) => {
     if (a === null || b === null) {
       return a === null && b === null;
     }
 
-    return Number(a) === Number(b);
+    return Math.abs(Number(a) - Number(b)) <= tolerance;
   };
 
   const sameRecord =
     existing.measured_at_text === measuredAt &&
-    sameValue(existing.ch1_voltage_mv, ch1.voltage) &&
+    sameValue(existing.ch1_voltage_mv, ch1.voltage, 0.01) &&
     sameValue(existing.ch1_current_ma, ch1.current) &&
-    sameValue(existing.ch2_voltage_mv, ch2.voltage) &&
+    sameValue(existing.ch2_voltage_mv, ch2.voltage, 0.01) &&
     sameValue(existing.ch2_current_ma, ch2.current) &&
-    sameValue(existing.ch3_voltage_mv, ch3.voltage) &&
+    sameValue(existing.ch3_voltage_mv, ch3.voltage, 0.01) &&
     sameValue(existing.ch3_current_ma, ch3.current) &&
-    sameValue(existing.ch4_voltage_mv, ch4.voltage) &&
+    sameValue(existing.ch4_voltage_mv, ch4.voltage, 0.01) &&
     sameValue(existing.ch4_current_ma, ch4.current);
 
  if (!sameRecord) {
