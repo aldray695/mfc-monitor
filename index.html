@@ -2009,8 +2009,103 @@
             return result;
         }
 
-        // Data historis dibaca dari TiDB melalui GET /api/mfc/history.
-        // File API yang digunakan hanya menyediakan GET dan DELETE; HTML tidak mengirim POST.
+        // PENYIMPANAN HISTORI KE TiDB
+        // Setiap paket MQTT valid dikirim ke backend melalui POST /api/mfc/history.
+        // Kredensial database tetap berada di backend, bukan di browser.
+        let historyWriteQueue = [];
+        let historyWriteInProgress = false;
+        let historyWriteRetryTimer = null;
+        let historyWriteErrorShown = false;
+
+        function toSqlDateTimeFromDate(date) {
+            const pad = value => String(value).padStart(2, '0');
+            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
+                `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+        }
+
+        function buildHistoryApiPayload(message, voltageValues, currentValues, measuredDate) {
+            const payload = {
+                message_id: message.message_id ?? message.messageId ?? message.seq ?? message.sequence ?? null,
+                measured_at: toSqlDateTimeFromDate(measuredDate),
+                received_at: toSqlDateTimeFromDate(new Date()),
+                status: 'valid'
+            };
+
+            for (let ch = 1; ch <= 4; ch++) {
+                const voltage = voltageValues[ch - 1];
+                const current = currentValues?.[ch - 1];
+                payload[`ch${ch}_voltage_mv`] =
+                    voltage === null || voltage === undefined || voltage === '' || !Number.isFinite(Number(voltage))
+                        ? null : Number(voltage);
+                payload[`ch${ch}_current_ma`] =
+                    current === null || current === undefined || current === '' || !Number.isFinite(Number(current))
+                        ? null : Number(current);
+            }
+
+            payload.channels = Array.from({ length: 4 }, (_, index) => ({
+                channel: index + 1,
+                voltage_mV: payload[`ch${index + 1}_voltage_mv`],
+                current_mA: payload[`ch${index + 1}_current_ma`]
+            }));
+
+            if (payload.message_id === null || payload.message_id === undefined || payload.message_id === '') {
+                payload.message_id = `web-${measuredDate.getTime()}-${voltageValues.map(v => Number(v) || 0).join('-')}`;
+            }
+            return payload;
+        }
+
+        function enqueueHistoryWrite(payload) {
+            historyWriteQueue.push(payload);
+            flushHistoryWriteQueue();
+        }
+
+        async function flushHistoryWriteQueue() {
+            if (historyWriteInProgress || !historyWriteQueue.length || !navigator.onLine) return;
+            historyWriteInProgress = true;
+            try {
+                while (historyWriteQueue.length) {
+                    const payload = historyWriteQueue[0];
+                    const response = await fetch(HISTORY_API_URL, {
+                        method: 'POST',
+                        cache: 'no-store',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Accept': 'application/json'
+                        },
+                        body: JSON.stringify(payload)
+                    });
+
+                    let result = {};
+                    try { result = await response.json(); } catch (_) {}
+                    if (!response.ok || result.success !== true) {
+                        throw new Error(result.message || `HTTP ${response.status}`);
+                    }
+
+                    historyWriteQueue.shift();
+                    historyWriteErrorShown = false;
+                    if (result.history_id) {
+                        historyLastId = Math.max(historyLastId, Number(result.history_id) || 0);
+                    }
+                }
+            } catch (error) {
+                console.error('MFC HISTORY TiDB WRITE ERROR:', error);
+                if (!historyWriteErrorShown) {
+                    showToast('error', `Gagal menyimpan data historis ke TiDB. Data menunggu dikirim ulang: ${error.message || error}`);
+                    historyWriteErrorShown = true;
+                }
+                if (historyWriteRetryTimer) clearTimeout(historyWriteRetryTimer);
+                historyWriteRetryTimer = setTimeout(() => {
+                    historyWriteRetryTimer = null;
+                    historyWriteErrorShown = false;
+                    flushHistoryWriteQueue();
+                }, 5000);
+            } finally {
+                historyWriteInProgress = false;
+            }
+        }
+
+        window.addEventListener('online', () => flushHistoryWriteQueue());
+
 
         // Konversi nilai datetime-local menjadi format SQL DATETIME yang diterima API.
         // Tidak memakai new Date() di sini agar jam lokal WIB tidak bergeser zona waktu.
@@ -3664,6 +3759,13 @@
                             const realtimeTimestamp = Number.isNaN(packetDate.getTime()) ? new Date() : packetDate;
                             const timestampISO = realtimeTimestamp.toISOString();
                             const sampleMessageId = message.message_id ?? message.messageId ?? message.seq ?? message.sequence ?? null;
+                            // Simpan sampel MQTT ke TiDB. Jika API/jaringan gagal, antrekan dicoba ulang.
+                            enqueueHistoryWrite(buildHistoryApiPayload(
+                                message,
+                                newData,
+                                state.currentFromDevice,
+                                realtimeTimestamp
+                            ));
                             const sampleKey = sampleMessageId !== null
                                 ? `id:${sampleMessageId}`
                                 : `time:${timestampISO}|${newData.map(v => Number.isFinite(Number(v)) ? Number(v) : 'null').join(',')}`;
