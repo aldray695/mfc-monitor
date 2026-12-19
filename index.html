@@ -3229,7 +3229,7 @@
             state.currentPage = 1;
             setActivePreset('[data-historical-range]', '', 'data-historical-range');
             updateHistoricalRangeNote(historyLiveMode
-                ? 'LIVE dari TiDB • sejak waktu mulai yang dipilih • record baru akan ditambahkan otomatis.'
+                ? 'LIVE dari TiDB • sinkronisasi setiap 1 detik • record baru ditambahkan otomatis setelah tersimpan.'
                 : 'Sedang mengambil rentang khusus dari TiDB; grafik, statistik, tabel, dan CSV akan mengikuti rentang ini.');
             await syncHistoryFromAPI(true, true);
         });
@@ -3367,13 +3367,18 @@
         }
         setInterval(updateClock, 1000);
         updateClock();
-        // Live Historis membaca record baru dari TiDB setiap 5 detik.
+        // LIVE HISTORIS: periksa TiDB setiap 1 detik menggunakan cursor afterId.
+        // Begitu record baru sudah tersimpan dan terlihat oleh API, record akan
+        // langsung ditambahkan ke tabel tanpa memuat ulang seluruh histori.
         // Rentang khusus dengan waktu akhir tetap tidak dipolling.
+        const HISTORICAL_LIVE_POLL_INTERVAL_MS = 1000;
         setInterval(() => {
-            if (document.visibilityState === 'visible' && $('page-historical')?.classList.contains('active')) {
+            if (document.visibilityState === 'visible' &&
+                $('page-historical')?.classList.contains('active') &&
+                historyLiveMode) {
                 pollHistoricalLiveData();
             }
-        }, 5000);
+        }, HISTORICAL_LIVE_POLL_INTERVAL_MS);
         setInterval(() => {
             const esp32Aktif = lastDeviceTime > 0 && (Date.now() - lastDeviceTime) <= ESP32_TIMEOUT_MS;
             if (!esp32Aktif && !isDeviceOffline && lastDeviceTime > 0) {
