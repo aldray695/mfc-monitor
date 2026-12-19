@@ -3429,7 +3429,7 @@
         let mqttClient = null;
         let mqttConnected = false;
         let lastDeviceTime = 0; // Waktu terakhir menerima paket data valid dari ESP32
-        const ESP32_TIMEOUT_MS = 30000; // ESP32 dianggap offline jika tidak ada data selama 30 detik
+        const ESP32_TIMEOUT_MS = 10000; // ESP32 dianggap offline jika tidak ada data selama 10 detik
         let lastStorageUpdateTime = 0;
         let latestStorageInfo = null;
 
