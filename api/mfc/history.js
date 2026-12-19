@@ -4,7 +4,7 @@ const mysql = require("mysql2/promise");
 module.exports = async function handler(req, res) {
   let connection;
 
-  if (req.method !== "GET" && req.method !== "DELETE") {
+  if (req.method !== "GET" && req.method !== "DELETE" && req.method !== "POST") {
     return res.status(405).json({
       success: false,
       message: "Method not allowed"
@@ -65,6 +65,136 @@ module.exports = async function handler(req, res) {
     });
 
     await connection.query("SET time_zone = '+07:00'");
+
+
+    // POST: simpan satu sampel pengukuran dari ESP32/MQTT ke TiDB.
+    // GET dan DELETE tetap menggunakan alur aslinya.
+    if (req.method === "POST") {
+      const body = req.body && typeof req.body === "object" ? req.body : {};
+
+      const validSqlDateTime = value => {
+        if (typeof value !== "string" ||
+            !/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(value)) {
+          return false;
+        }
+        const [datePart, timePart] = value.split(" ");
+        const [year, month, day] = datePart.split("-").map(Number);
+        const [hour, minute, second] = timePart.split(":").map(Number);
+        const date = new Date(Date.UTC(year, month - 1, day));
+        return date.getUTCFullYear() === year &&
+          date.getUTCMonth() === month - 1 &&
+          date.getUTCDate() === day &&
+          hour >= 0 && hour <= 23 &&
+          minute >= 0 && minute <= 59 &&
+          second >= 0 && second <= 59;
+      };
+
+      const measuredAt = body.measured_at;
+      const receivedAt = body.received_at || null;
+
+      if (!validSqlDateTime(measuredAt)) {
+        return res.status(400).json({
+          success: false,
+          message: "measured_at wajib berformat YYYY-MM-DD HH:mm:ss"
+        });
+      }
+      if (receivedAt && !validSqlDateTime(receivedAt)) {
+        return res.status(400).json({
+          success: false,
+          message: "received_at wajib berformat YYYY-MM-DD HH:mm:ss"
+        });
+      }
+
+      const channelList = Array.isArray(body.channels) ? body.channels : [];
+      const toNullableNumber = (value, field) => {
+        if (value === null || value === undefined || value === "") return null;
+        const number = Number(value);
+        if (!Number.isFinite(number)) {
+          throw new Error(`${field} harus berupa angka atau null`);
+        }
+        return number;
+      };
+
+      const values = {};
+      try {
+        for (let ch = 1; ch <= 4; ch++) {
+          const item = channelList.find(entry => Number(entry.channel) === ch);
+          const voltageInput = body[`ch${ch}_voltage_mv`] !== undefined
+            ? body[`ch${ch}_voltage_mv`]
+            : item?.voltage_mV ?? item?.voltage_mv ?? item?.voltage ?? null;
+          const currentInput = body[`ch${ch}_current_ma`] !== undefined
+            ? body[`ch${ch}_current_ma`]
+            : item?.current_mA ?? item?.current_ma ?? item?.current ?? null;
+
+          values[`ch${ch}_voltage_mv`] = toNullableNumber(voltageInput, `Tegangan CH${ch}`);
+          values[`ch${ch}_current_ma`] = toNullableNumber(currentInput, `Arus CH${ch}`);
+
+          // Setiap paket pengukuran harus memiliki tegangan untuk keempat kanal.
+          if (values[`ch${ch}_voltage_mv`] === null) {
+            return res.status(400).json({
+              success: false,
+              message: `Tegangan CH${ch} wajib berupa angka`
+            });
+          }
+        }
+      } catch (validationError) {
+        return res.status(400).json({
+          success: false,
+          message: validationError.message
+        });
+      }
+
+      const messageId = body.message_id === undefined || body.message_id === null ||
+        body.message_id === "" ? null : String(body.message_id).slice(0, 191);
+      const status = typeof body.status === "string" && body.status.trim()
+        ? body.status.trim().slice(0, 32)
+        : "valid";
+
+      // Cegah duplikasi jika browser mengulang request yang sama setelah timeout.
+      if (messageId !== null) {
+        const [existingRows] = await connection.execute(
+          "SELECT history_id FROM mfc_history WHERE message_id = ? LIMIT 1",
+          [messageId]
+        );
+        if (existingRows.length) {
+          return res.status(200).json({
+            success: true,
+            inserted: false,
+            duplicate: true,
+            history_id: Number(existingRows[0].history_id),
+            message_id: messageId,
+            message: "Data dengan message_id tersebut sudah tersimpan"
+          });
+        }
+      }
+
+      const [insertResult] = await connection.execute(
+        `INSERT INTO mfc_history (
+          message_id, measured_at, received_at,
+          ch1_voltage_mv, ch1_current_ma,
+          ch2_voltage_mv, ch2_current_ma,
+          ch3_voltage_mv, ch3_current_ma,
+          ch4_voltage_mv, ch4_current_ma, status
+        ) VALUES (?, ?, COALESCE(?, NOW()),
+          ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          messageId, measuredAt, receivedAt,
+          values.ch1_voltage_mv, values.ch1_current_ma,
+          values.ch2_voltage_mv, values.ch2_current_ma,
+          values.ch3_voltage_mv, values.ch3_current_ma,
+          values.ch4_voltage_mv, values.ch4_current_ma,
+          status
+        ]
+      );
+
+      return res.status(201).json({
+        success: true,
+        inserted: true,
+        history_id: Number(insertResult.insertId || 0),
+        message_id: messageId,
+        message: "Data historis berhasil disimpan ke TiDB"
+      });
+    }
 
     // DELETE: hapus seluruh histori
     if (req.method === "DELETE") {
@@ -238,7 +368,7 @@ module.exports = async function handler(req, res) {
 
     return res.status(500).json({
       success: false,
-      message: "Gagal mengambil atau menghapus histori"
+      message: "Gagal menyimpan, mengambil, atau menghapus histori"
     });
 
   } finally {
