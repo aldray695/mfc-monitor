@@ -84,7 +84,7 @@
         }
         @keyframes bgPulse { 0% { transform: scale(1) rotate(0deg); } 100% { transform: scale(1.1) rotate(5deg); } }
 
-        .sidebar { pointer-events:auto;
+        .sidebar {
             width: 280px; background: var(--bg-sidebar); border-right: 1px solid var(--border-color);
             display: flex; flex-direction: column; position: fixed; top: 0; left: 0; bottom: 0;
             z-index: 100; transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1); overflow-y: auto;
@@ -99,7 +99,7 @@
 
         .sidebar-nav { flex: 1; padding: 16px 14px; display: flex; flex-direction: column; gap: 2px; }
         .nav-label { font-size: 10px; text-transform: uppercase; letter-spacing: 1.5px; color: var(--text-muted); padding: 12px 12px 6px; font-weight: 700; }
-        .nav-item { pointer-events:auto; cursor:pointer; display: flex; align-items: center; gap: 14px; padding: 11px 14px; border-radius: var(--radius-sm); color: var(--text-secondary); text-decoration: none; transition: var(--transition); cursor: pointer; border: none; background: none; width: 100%; text-align: left; font-size: 14px; font-family: inherit; position: relative; }
+        .nav-item { display: flex; align-items: center; gap: 14px; padding: 11px 14px; border-radius: var(--radius-sm); color: var(--text-secondary); text-decoration: none; transition: var(--transition); cursor: pointer; border: none; background: none; width: 100%; text-align: left; font-size: 14px; font-family: inherit; position: relative; }
         .nav-item:hover { background: var(--bg-card-hover); color: var(--unand-green); }
         .nav-item.active { background: var(--unand-green-bg); color: var(--unand-green); font-weight: 600; }
         .nav-item.active::before { content: ''; position: absolute; left: 0; top: 6px; bottom: 6px; width: 3px; background: var(--unand-green); border-radius: 0 4px 4px 0; }
@@ -725,7 +725,7 @@
         }
 
         /* Pengaturan rentang waktu grafik Dashboard dan Historis */
-        .plot-range-panel { position:relative; z-index:5; pointer-events:auto; background: linear-gradient(120deg, #f0fdf4, #ffffff 72%); border: 1px solid #dcefe3; border-radius: var(--radius); padding: 16px 18px; margin-bottom: 20px; box-shadow: var(--shadow); }
+        .plot-range-panel { background: linear-gradient(120deg, #f0fdf4, #ffffff 72%); border: 1px solid #dcefe3; border-radius: var(--radius); padding: 16px 18px; margin-bottom: 20px; box-shadow: var(--shadow); }
         .plot-range-heading { display:flex; align-items:center; gap:10px; margin-bottom:14px; }
         .plot-range-heading i { color:var(--unand-green); font-size:19px; }
         .plot-range-heading h3 { font-size:15px; font-weight:700; color:var(--text-primary); }
@@ -733,19 +733,19 @@
         .plot-range-content { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(280px,1fr) auto; gap:16px; align-items:end; }
         .plot-range-label { display:block; font-size:12px; font-weight:700; color:var(--text-primary); margin-bottom:8px; }
         .plot-preset-list { display:flex; flex-wrap:wrap; gap:6px; }
-        .plot-preset { position:relative; z-index:7; pointer-events:auto; cursor:pointer; border:1px solid var(--border-color); background:#fff; color:var(--text-secondary); border-radius:8px; padding:8px 11px; font:600 11px Inter,sans-serif; cursor:pointer; transition:var(--transition); }
+        .plot-preset { border:1px solid var(--border-color); background:#fff; color:var(--text-secondary); border-radius:8px; padding:8px 11px; font:600 11px Inter,sans-serif; cursor:pointer; transition:var(--transition); }
         .plot-preset:hover { border-color:var(--unand-green); color:var(--unand-green); }
         .plot-preset.active { background:var(--unand-green); color:#fff; border-color:var(--unand-green); }
         .plot-custom-fields { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
         .plot-custom-fields label { font-size:10px; color:var(--text-secondary); display:flex; flex-direction:column; gap:5px; }
         .plot-custom-fields input { width:100%; min-width:0; padding:9px 10px; border:1px solid var(--border-color); border-radius:8px; background:#fff; color:var(--text-primary); font:12px Inter,sans-serif; }
         .plot-range-actions { display:flex; gap:7px; }
-        .plot-range-actions button { position:relative; z-index:7; pointer-events:auto; cursor:pointer; border:0; border-radius:8px; padding:10px 13px; font:600 11px Inter,sans-serif; cursor:pointer; white-space:nowrap; }
+        .plot-range-actions button { border:0; border-radius:8px; padding:10px 13px; font:600 11px Inter,sans-serif; cursor:pointer; white-space:nowrap; }
         .plot-range-reset { background:#f1f5f9; color:var(--text-primary); }
         .plot-range-apply { background:var(--unand-green); color:#fff; }
         .plot-range-note { margin-top:10px; font-size:11px; color:var(--text-secondary); }
 
-        .historical-range-content { position:relative; z-index:6; pointer-events:auto;
+        .historical-range-content {
             display:grid;
             grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr) minmax(130px,.42fr) auto;
             gap:16px;
@@ -795,11 +795,7 @@
             z-index: 4;
             background: #f8fafc;
         }
-        #tablePagination {
-            justify-content: space-between;
-            color: var(--text-secondary);
-            font-size: 12px;
-        }
+        #tablePagination { justify-content:flex-start; color:var(--text-secondary); font-size:12px; }
         .table-batch-control {
             display: inline-flex;
             align-items: center;
@@ -816,6 +812,32 @@
             color: var(--text-primary);
             font: inherit;
         }
+
+
+        /* Penyempurnaan tabel Historis: lebih besar dan kontrol scroll manual/otomatis. */
+        #historicalTableScroll { height: min(72vh, 760px); min-height: 480px; }
+        #historicalTableScroll #dataTable { width:100%; min-width:1180px; font-size:14px; }
+        #historicalTableScroll #dataTable th { padding:13px 14px; font-size:12px; }
+        #historicalTableScroll #dataTable td { padding:12px 14px; font-size:14px; }
+        .history-autoscroll-control { display:inline-flex; align-items:center; gap:8px; padding:9px 12px; border:1px solid var(--border-color); border-radius:8px; background:#fff; color:var(--text-secondary); font-size:12px; font-weight:600; cursor:pointer; }
+        .history-autoscroll-control input { width:16px; height:16px; accent-color:var(--unand-green); cursor:pointer; }
+        .history-autoscroll-control:has(input:checked) { color:var(--unand-green); border-color:#b7dfc5; background:#f0fdf4; }
+        #tablePagination { min-height:26px; padding-top:8px; }
+        .csv-range-modal { display:none; position:fixed; inset:0; z-index:11000; background:rgba(15,23,42,.55); align-items:center; justify-content:center; padding:18px; }
+        .csv-range-modal.show { display:flex; }
+        .csv-range-dialog { width:min(520px,100%); background:#fff; border:1px solid var(--border-color); border-radius:14px; padding:22px; box-shadow:0 20px 60px rgba(15,23,42,.22); }
+        .csv-range-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+        .csv-range-heading h3 { font-size:17px; color:var(--text-primary); }
+        .csv-range-heading h3 i { color:var(--unand-green); margin-right:7px; }
+        .csv-range-dialog p { margin:8px 0 16px; color:var(--text-secondary); font-size:12px; }
+        .csv-range-close { border:0; background:#f1f5f9; width:32px; height:32px; border-radius:8px; cursor:pointer; }
+        .csv-range-fields { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+        .csv-range-fields label { display:flex; flex-direction:column; gap:6px; color:var(--text-secondary); font-size:12px; font-weight:600; }
+        .csv-range-fields input, .csv-range-fields select, .csv-export-mode { width:100%; min-width:0; padding:10px; border:1px solid var(--border-color); border-radius:8px; color:var(--text-primary); background:#fff; font:12px Inter,sans-serif; }
+        .csv-mode-label { display:block; margin:0 0 6px; color:var(--text-secondary); font-size:12px; font-weight:600; }
+        .csv-export-mode { margin-bottom:14px; }
+        .csv-range-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
+        @media(max-width:620px) { .csv-range-fields { grid-template-columns:1fr; } #historicalTableScroll { min-height:380px; height:65vh; } }
 
         /* Tampilan khusus seluruh data: gunakan seluruh viewport pada zoom browser 100%. */
         .range-data-modal {
@@ -977,7 +999,29 @@
         #allRangeTable td { font-size: 14px; padding: 10px 14px; }
         #allRangeTable thead th { padding: 12px 14px; font-size: 12px; }
 
-    </style>
+    
+        .btn-chart-download-pair {
+            border: 1px solid #d5dce5;
+            background: #fff;
+            color: #475569;
+            border-radius: 8px;
+            padding: 7px 11px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background .15s ease, border-color .15s ease;
+        }
+        .btn-chart-download-pair:hover {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+        }
+        .chart-header-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 8px;
+        }
+
+</style>
 </head>
 <body>
 
@@ -1043,7 +1087,7 @@
             </button>
             <button class="nav-item" data-page="settings">
                 <span class="nav-icon"><i class="fas fa-sliders-h"></i></span>
-                <span>Pengaturan</span>
+                <span>Informasi Sistem</span>
             </button>
         </nav>
         <div class="sidebar-footer">
@@ -1179,27 +1223,6 @@
                 <div class="statistics-range-note" id="dashboardStatisticsNote">Statistik berdasarkan data historis yang tersedia.</div>
             </section>
 
-            <!-- Pengaturan rentang waktu grafik realtime Dashboard -->
-            <section class="plot-range-panel" id="dashboardPlotRange">
-                <div class="plot-range-heading"><i class="fas fa-wave-square"></i><div><h3>Pengaturan Rentang Grafik Dashboard</h3><p>Tampilkan data realtime berdasarkan durasi yang dipilih.</p></div></div>
-                <div class="plot-range-content">
-                    <div><span class="plot-range-label">Rentang cepat</span><div class="plot-preset-list">
-                        <button type="button" class="plot-preset" data-dashboard-range="5m">5 Menit</button>
-                        <button type="button" class="plot-preset" data-dashboard-range="15m">15 Menit</button>
-                        <button type="button" class="plot-preset" data-dashboard-range="30m">30 Menit</button>
-                        <button type="button" class="plot-preset active" data-dashboard-range="1h">1 Jam</button>
-                        <button type="button" class="plot-preset" data-dashboard-range="3h">3 Jam</button>
-                        <button type="button" class="plot-preset" data-dashboard-range="6h">6 Jam</button>
-                    </div></div>
-                    <div><span class="plot-range-label">Rentang khusus</span><div class="plot-custom-fields">
-                        <label>Dari<input type="datetime-local" id="dashboardPlotFrom"></label>
-                        <label>Sampai<input type="datetime-local" id="dashboardPlotTo"></label>
-                    </div></div>
-                    <div class="plot-range-actions"><button type="button" class="plot-range-reset" id="dashboardPlotReset"><i class="fas fa-undo"></i> Reset</button><button type="button" class="plot-range-apply" id="dashboardPlotApply"><i class="fas fa-check"></i> Terapkan</button></div>
-                </div>
-                <div class="plot-range-note" id="dashboardPlotNote">Menampilkan data realtime 1 jam terakhir. Data yang diterima ESP32 tetap berjalan.</div>
-            </section>
-
             <!-- Grafik Dashboard: setiap kanal memiliki Tegangan (kiri) dan Arus (kanan) -->
             <div class="charts-grid-container">
                 <section class="chart-section">
@@ -1314,15 +1337,15 @@
             <!-- Grafik historis per kanal: tegangan di kiri dan arus di kanan -->
             <section class="chart-section historical-channel-section" style="margin-bottom: 20px;">
                 <div class="chart-header">
-                    <h3><i class="fas fa-wave-square" style="color:var(--unand-gold);"></i> CH1</h3>
+                    <div class="chart-header-actions"><button type="button" class="btn-chart-download-pair" data-chart-pair="1-2"><i class="fas fa-download"></i> Download Grafik CH1 + CH2</button></div><h3><i class="fas fa-wave-square" style="color:var(--unand-gold);"></i> CH1</h3>
                 </div>
                 <div class="channel-chart-pair">
                     <div class="channel-chart-item">
-                        <div class="channel-chart-title"><span>Tegangan (mV)</span><button class="btn-chart-download" data-chart-download="historicalVoltageCH1"><i class="fas fa-download"></i> Download Chart</button></div>
+                        <div class="channel-chart-title"><span>Tegangan (mV)</span></div>
                         <div class="chart-container"><canvas id="historicalVoltageCH1"></canvas></div>
                     </div>
                     <div class="channel-chart-item">
-                        <div class="channel-chart-title"><span>Arus (mA)</span><button class="btn-chart-download" data-chart-download="historicalCurrentCH1"><i class="fas fa-download"></i> Download Chart</button></div>
+                        <div class="channel-chart-title"><span>Arus (mA)</span></div>
                         <div class="chart-container"><canvas id="historicalCurrentCH1"></canvas></div>
                     </div>
                 </div>
@@ -1333,26 +1356,26 @@
                 </div>
                 <div class="channel-chart-pair">
                     <div class="channel-chart-item">
-                        <div class="channel-chart-title"><span>Tegangan (mV)</span><button class="btn-chart-download" data-chart-download="historicalVoltageCH2"><i class="fas fa-download"></i> Download Chart</button></div>
+                        <div class="channel-chart-title"><span>Tegangan (mV)</span></div>
                         <div class="chart-container"><canvas id="historicalVoltageCH2"></canvas></div>
                     </div>
                     <div class="channel-chart-item">
-                        <div class="channel-chart-title"><span>Arus (mA)</span><button class="btn-chart-download" data-chart-download="historicalCurrentCH2"><i class="fas fa-download"></i> Download Chart</button></div>
+                        <div class="channel-chart-title"><span>Arus (mA)</span></div>
                         <div class="chart-container"><canvas id="historicalCurrentCH2"></canvas></div>
                     </div>
                 </div>
             </section>
             <section class="chart-section historical-channel-section" style="margin-bottom: 20px;">
                 <div class="chart-header">
-                    <h3><i class="fas fa-wave-square" style="color:var(--unand-gold);"></i> CH3</h3>
+                    <div class="chart-header-actions"><button type="button" class="btn-chart-download-pair" data-chart-pair="3-4"><i class="fas fa-download"></i> Download Grafik CH3 + CH4</button></div><h3><i class="fas fa-wave-square" style="color:var(--unand-gold);"></i> CH3</h3>
                 </div>
                 <div class="channel-chart-pair">
                     <div class="channel-chart-item">
-                        <div class="channel-chart-title"><span>Tegangan (mV)</span><button class="btn-chart-download" data-chart-download="historicalVoltageCH3"><i class="fas fa-download"></i> Download Chart</button></div>
+                        <div class="channel-chart-title"><span>Tegangan (mV)</span></div>
                         <div class="chart-container"><canvas id="historicalVoltageCH3"></canvas></div>
                     </div>
                     <div class="channel-chart-item">
-                        <div class="channel-chart-title"><span>Arus (mA)</span><button class="btn-chart-download" data-chart-download="historicalCurrentCH3"><i class="fas fa-download"></i> Download Chart</button></div>
+                        <div class="channel-chart-title"><span>Arus (mA)</span></div>
                         <div class="chart-container"><canvas id="historicalCurrentCH3"></canvas></div>
                     </div>
                 </div>
@@ -1363,11 +1386,11 @@
                 </div>
                 <div class="channel-chart-pair">
                     <div class="channel-chart-item">
-                        <div class="channel-chart-title"><span>Tegangan (mV)</span><button class="btn-chart-download" data-chart-download="historicalVoltageCH4"><i class="fas fa-download"></i> Download Chart</button></div>
+                        <div class="channel-chart-title"><span>Tegangan (mV)</span></div>
                         <div class="chart-container"><canvas id="historicalVoltageCH4"></canvas></div>
                     </div>
                     <div class="channel-chart-item">
-                        <div class="channel-chart-title"><span>Arus (mA)</span><button class="btn-chart-download" data-chart-download="historicalCurrentCH4"><i class="fas fa-download"></i> Download Chart</button></div>
+                        <div class="channel-chart-title"><span>Arus (mA)</span></div>
                         <div class="chart-container"><canvas id="historicalCurrentCH4"></canvas></div>
                     </div>
                 </div>
@@ -1378,7 +1401,7 @@
                 <div class="table-header">
                     <h3><i class="fas fa-table" style="color:var(--unand-green);"></i> Tabel Data Historis</h3>
                     <div class="table-controls">
-                        <button class="btn-secondary" id="openAllRangeModal" type="button"><i class="fas fa-expand"></i> Lihat Semua Data Rentang</button>
+                        <label class="history-autoscroll-control" for="historyAutoScrollToggle"><input type="checkbox" id="historyAutoScrollToggle" checked><span><i class="fas fa-arrows-down-to-line"></i> Auto-scroll</span></label>
                         <button class="btn-download" id="downloadCSV"><i class="fas fa-file-csv"></i> Download CSV</button>
                     </div>
                 </div>
@@ -1434,20 +1457,44 @@
                         <tbody id="tableBody"></tbody>
                     </table>
                 </div>
-                <div class="table-pagination" id="tablePagination">
-                    <span id="pageInfo">Menampilkan 10 data awal. Gulir ke bawah untuk memuat berikutnya otomatis.</span>
-                    <label class="table-batch-control">Per muatan
-                        <select id="rowsPerPage" aria-label="Jumlah data per muatan">
-                            <option value="10" selected>10 data</option>
-                            <option value="25">25 data</option>
-                            <option value="50">50 data</option>
-                            <option value="100">100 data</option>
-                        </select>
-                    </label>
-                    <button class="btn-pagination" id="prevPage" type="button" hidden aria-hidden="true" tabindex="-1"></button>
-                    <button class="btn-pagination" id="nextPage" type="button" hidden aria-hidden="true" tabindex="-1"></button>
+                <div class="table-pagination" id="tablePagination" aria-live="polite">
+                    <span id="pageInfo">Data historis dimuat otomatis saat tabel digulir.</span>
                 </div>
             </section>
+
+            <!-- Dialog pemilihan rentang tanggal dan jam khusus ekspor CSV -->
+            <div class="csv-range-modal" id="csvRangeModal" aria-hidden="true">
+                <section class="csv-range-dialog" role="dialog" aria-modal="true" aria-labelledby="csvRangeTitle">
+                    <div class="csv-range-heading">
+                        <h3 id="csvRangeTitle"><i class="fas fa-file-csv"></i> Download Data Historis</h3>
+                        <button type="button" class="csv-range-close" id="closeCsvRange" aria-label="Tutup"><i class="fas fa-times"></i></button>
+                    </div>
+                    <p>Pilih salah satu cara untuk menentukan data yang akan diunduh dari TiDB.</p>
+                    <label class="csv-mode-label" for="csvExportMode">Metode download</label>
+                    <select id="csvExportMode" class="csv-export-mode">
+                        <option value="range">Fitur 1 — Rentang tanggal dan jam</option>
+                        <option value="duration">Fitur 2 — Tanggal dan durasi 1–10 jam</option>
+                    </select>
+                    <div id="csvRangeFields" class="csv-range-fields">
+                        <label>Dari tanggal &amp; jam<input type="datetime-local" id="csvRangeFrom"></label>
+                        <label>Sampai tanggal &amp; jam<input type="datetime-local" id="csvRangeTo"></label>
+                    </div>
+                    <div id="csvDurationFields" class="csv-range-fields" style="display:none;">
+                        <label>Tanggal pengambilan<input type="date" id="csvDurationDate"></label>
+                        <label>Jam mulai<input type="time" id="csvDurationStart" value="00:00"></label>
+                        <label>Durasi pengambilan
+                            <select id="csvDurationHours">
+                                <option value="1">1 jam</option><option value="2">2 jam</option><option value="3">3 jam</option><option value="4">4 jam</option><option value="5">5 jam</option><option value="6">6 jam</option><option value="7">7 jam</option><option value="8">8 jam</option><option value="9">9 jam</option><option value="10">10 jam</option>
+                            </select>
+                        </label>
+                        <label>Jam selesai otomatis<input type="text" id="csvDurationEndPreview" readonly></label>
+                    </div>
+                    <div class="csv-range-actions">
+                        <button type="button" class="btn-secondary" id="cancelCsvRange">Batal</button>
+                        <button type="button" class="btn-download" id="confirmCsvDownload"><i class="fas fa-download"></i> Unduh CSV</button>
+                    </div>
+                </section>
+            </div>
 
             <!-- Tampilan khusus seluruh sampel pada filter Historis yang sudah diterapkan -->
             <div class="range-data-modal" id="allRangeModal" aria-hidden="true">
@@ -1494,7 +1541,7 @@
         </section>
 
         <!-- ============================================================
-        PAGE: SETTINGS
+        PAGE: INFORMASI SISTEM
         ============================================================ -->
         <section class="page-section" id="page-settings">
 
@@ -1847,80 +1894,13 @@
             filterFrom: null,
             filterTo: null,
             currentPage: 1,
-            rowsPerPage: 10,
+            rowsPerPage: 100,
         };
 
         let charts = { voltageCH1:null, currentCH1:null, voltageCH2:null, currentCH2:null, voltageCH3:null, currentCH3:null, voltageCH4:null, currentCH4:null, historicalVoltageCH1:null, historicalCurrentCH1:null, historicalVoltageCH2:null, historicalCurrentCH2:null, historicalVoltageCH3:null, historicalCurrentCH3:null, historicalVoltageCH4:null, historicalCurrentCH4:null };
 
         const $ = (id) => document.getElementById(id);
         const $$ = (sel) => document.querySelectorAll(sel);
-
-        // Fallback interaksi terpusat: menu dan filter tetap merespons klik
-        // walaupun elemen dibuat ulang atau listener individual gagal terpasang.
-        document.addEventListener('click', async function(event) {
-            const nav = event.target.closest('.nav-item[data-page]');
-            const quick = event.target.closest('[data-historical-range]');
-            const apply = event.target.closest('#applyFilter');
-            const reset = event.target.closest('#resetFilter');
-
-            if (nav) {
-                event.preventDefault();
-                event.stopImmediatePropagation();
-                switchPage(nav.dataset.page);
-                return;
-            }
-
-            if (quick) {
-                event.preventDefault();
-                event.stopImmediatePropagation();
-                await activateHistoricalQuickRange(Number(quick.dataset.historicalRange), true);
-                return;
-            }
-
-            if (reset) {
-                event.preventDefault();
-                event.stopImmediatePropagation();
-                const channel = $('filterChannel');
-                if (channel) channel.value = 'all';
-                await activateHistoricalQuickRange(60, true);
-                showToast('info', 'Filter dikembalikan ke 1 jam terakhir dan semua kanal.');
-                return;
-            }
-
-            if (apply) {
-                event.preventDefault();
-                event.stopImmediatePropagation();
-                const fromValue = $('historicalRangeFrom')?.value || '';
-                const toValue = $('historicalRangeTo')?.value || '';
-                const channel = $('filterChannel')?.value || 'all';
-
-                if (!fromValue) {
-                    showToast('warning', 'Isi waktu Dari terlebih dahulu, atau pilih salah satu rentang cepat.');
-                    return;
-                }
-                const fromMs = new Date(fromValue).getTime();
-                const toMs = toValue ? new Date(toValue).getTime() : NaN;
-                if (!Number.isFinite(fromMs) ||
-                    (toValue && (!Number.isFinite(toMs) || fromMs > toMs))) {
-                    showToast('warning', 'Rentang tanggal tidak valid. Waktu Sampai harus sama atau setelah waktu Dari.');
-                    return;
-                }
-
-                historyLiveMode = !toValue;
-                historyQuickMinutes = null;
-                state.filterChannel = channel;
-                state.filterFrom = fromValue;
-                state.filterTo = toValue || null;
-                state.currentPage = 1;
-                setActivePreset('[data-historical-range]', '', 'data-historical-range');
-                updateHistoricalRangeNote(
-                    historyLiveMode
-                        ? 'LIVE dari TiDB sejak waktu mulai yang dipilih; data baru akan ditambahkan otomatis.'
-                        : 'Rentang khusus dari TiDB; grafik, statistik, tabel, dan CSV mengikuti filter ini.'
-                );
-                await syncHistoryFromAPI(true, true);
-            }
-        }, true);
 
         // Modal dipindahkan langsung ke BODY agar tidak tertutup sidebar/main-content
         // yang memiliki stacking context sendiri. Ini menghilangkan efek seolah layar di-zoom out.
@@ -2066,6 +2046,8 @@
         let historyQuickMinutes = 60;
         let historyLivePollInProgress = false;
         let historyPageInitialized = false;
+        // Bertambah hanya ketika data baru benar-benar diterima dari TiDB.
+        let historicalTableDataRevision = 0;
 
 
         async function syncHistoryFromAPI(showNotice = false, forceFull = false) {
@@ -2082,7 +2064,9 @@
                 state.historicalData = [];
                 state.currentPage = 1;
                 renderHistoricalCharts();
-                renderTable();
+                const historyScrollBox = $('historicalTableScroll');
+                if (historyScrollBox) historyScrollBox.scrollTop = 0;
+                renderTable(false);
                 const note = $('historicalStatisticsNote');
                 if (note) note.textContent = 'Pilih rentang tanggal dan jam, lalu tekan Terapkan untuk mengambil data dari TiDB.';
                 return;
@@ -2139,10 +2123,20 @@
 
                 if (requestId !== historyRangeRequestId) return;
 
+                const previousHistoryIds = new Set(
+                    (state.historicalData || []).map(row => String(row.history_id ?? row.historyId ?? ''))
+                );
                 state.historicalData = rawRows
                     .map(apiRowToDashboardRow)
                     .filter(row => Number.isFinite(getRowTimestamp(row)))
                     .sort((a, b) => getRowTimestamp(a) - getRowTimestamp(b));
+                // Revision hanya berubah jika benar-benar ada history_id baru dari TiDB.
+                // Mengambil ulang baris lama tidak boleh memicu auto-scroll kembali ke atas.
+                const hasActuallyNewHistoryRow = state.historicalData.some(row => {
+                    const id = String(row.history_id ?? row.historyId ?? '');
+                    return id && !previousHistoryIds.has(id);
+                });
+                if (hasActuallyNewHistoryRow) historicalTableDataRevision++;
                 historyLastId = rawRows.reduce((max, row) => Math.max(max, Number(row.history_id) || 0), 0);
                 historyLoadedOnce = true;
                 historyLastSyncAt = new Date();
@@ -2152,7 +2146,9 @@
                     : `Rentang diterapkan • TiDB • ${formatHistoricalRangeLabel()} • ${state.historicalData.length.toLocaleString('id-ID')} sampel.`);
 
                 renderHistoricalCharts();
-                renderTable();
+                const historyScrollBox = $('historicalTableScroll');
+                if (historyScrollBox) historyScrollBox.scrollTop = 0;
+                renderTable(false);
                 maybeAutoLoadHistoricalTable();
 
                 if (note) {
@@ -2262,6 +2258,7 @@
                     const cutoff = state.filterFrom ? new Date(state.filterFrom).getTime() : -Infinity;
                     merged = merged.filter(row => getRowTimestamp(row) >= cutoff);
                     state.historicalData = merged.sort((a, b) => getRowTimestamp(a) - getRowTimestamp(b));
+                    historicalTableDataRevision++;
                     historyLastSyncAt = new Date();
                     renderHistoricalCharts();
                     renderTable(true);
@@ -2351,7 +2348,7 @@
         let tableAutoLoadScheduled = false;
 
         function getHistoricalTableBatchSize() {
-            return Math.max(1, Number.parseInt(state.rowsPerPage, 10) || 10);
+            return 100;
         }
 
         function updateHistoricalTableProgress() {
@@ -2360,7 +2357,7 @@
             const info = $('pageInfo');
             if (info) {
                 info.textContent = total
-                    ? `Menampilkan ${shown.toLocaleString('id-ID')} dari ${total.toLocaleString('id-ID')} data • Tabel bergerak otomatis dan kembali ke atas setelah selesai`
+                    ? `Menampilkan ${shown.toLocaleString('id-ID')} dari ${total.toLocaleString('id-ID')} data historis`
                     : 'Tidak ada data pada rentang yang diterapkan.';
             }
             if ($('prevPage')) $('prevPage').disabled = true;
@@ -2398,9 +2395,14 @@
             updateHistoricalTableProgress();
         }
 
-        function renderTable(preserveScroll = false) {
+        function renderTable(preserveScroll = true) {
             const scrollBox = $('historicalTableScroll');
             const previousScrollTop = preserveScroll && scrollBox ? scrollBox.scrollTop : 0;
+            // Catat apakah pengguna memang sedang berada di bagian paling bawah.
+            // Jika iya, pertahankan posisi bawah setelah data terbaru ditambahkan.
+            const wasAtBottom = preserveScroll && scrollBox
+                ? (scrollBox.scrollHeight - scrollBox.clientHeight - scrollBox.scrollTop < 50)
+                : false;
             renderHistoricalStatistics();
             // Urutkan tampilan dari sampel terlama ke terbaru pada semua mode.
             // Auto-scroll bergerak dari atas ke bawah sehingga pembaca mengikuti
@@ -2433,10 +2435,22 @@
                 .slice(0, historicalTableVisibleCount)
                 .map(renderHistoricalRowHtml).join('');
             if (scrollBox) {
-                if (!preserveScroll) scrollBox.scrollTop = 0;
-                else requestAnimationFrame(() => {
-                    scrollBox.scrollTop = Math.min(previousScrollTop, Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight));
-                });
+                if (!preserveScroll) {
+                    scrollBox.scrollTop = 0;
+                } else {
+                    requestAnimationFrame(() => {
+                        if (wasAtBottom) {
+                            // Pengguna yang sudah di bawah tetap mengikuti data terbaru.
+                            scrollBox.scrollTop = scrollBox.scrollHeight;
+                        } else {
+                            // Pengguna yang sedang membaca data lama tidak dipindahkan.
+                            scrollBox.scrollTop = Math.min(
+                                previousScrollTop,
+                                Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight)
+                            );
+                        }
+                    });
+                }
             }
             attachHistoricalTableSentinel();
 
@@ -2584,29 +2598,26 @@
             document.body.style.overflow = '';
         }
 
-        $('openAllRangeModal')?.addEventListener('click', openAllRangeDataView);
         $('closeAllRangeModal')?.addEventListener('click', closeAllRangeDataView);
         $('allRangeScroll')?.addEventListener('scroll', maybeLoadMoreAllRangeRows, { passive: true });
         $('allRangeModal')?.addEventListener('click', event => {
             if (event.target === $('allRangeModal')) closeAllRangeDataView();
         });
-        $('downloadAllRangeCSV')?.addEventListener('click', () => $('downloadCSV')?.click());
         document.addEventListener('keydown', event => {
             if (event.key === 'Escape' && $('allRangeModal')?.classList.contains('show')) closeAllRangeDataView();
         });
 
-        // AUTO SCROLL: tabel utama dan modal bergerak sendiri dari atas ke bawah.
-        // Saat menyentuh ujung bawah, posisi kembali ke atas lalu siklus dimulai lagi.
-        // Wheel/touch/pointer dari pengguna menahan gerakan sesaat agar data mudah dibaca.
-        function installLoopingTableAutoScroll(element, isActive, speedPxPerSecond = 26) {
+        // AUTO SCROLL HISTORIS:
+        // Bergerak satu arah dari atas ke bawah. Ketika mencapai bawah, berhenti.
+        // Data baru tidak pernah memicu gerakan kembali ke atas.
+        function installLoopingTableAutoScroll(element, isActive, speedPxPerSecond = 26, getDataRevision = null) {
             if (!element) return;
             let lastFrame = 0;
-            let bottomSince = 0;
-            let returning = false;
-            let returnStart = 0;
-            let returnFrom = 0;
             let pauseUntil = 0;
-            const pauseBriefly = () => { pauseUntil = performance.now() + 4500; };
+
+            const pauseBriefly = () => {
+                pauseUntil = performance.now() + 4500;
+            };
             ['wheel', 'touchstart', 'pointerdown'].forEach(name =>
                 element.addEventListener(name, pauseBriefly, { passive: true })
             );
@@ -2614,35 +2625,19 @@
             const step = (now) => {
                 const deltaMs = lastFrame ? Math.min(50, now - lastFrame) : 0;
                 lastFrame = now;
+
                 if (!document.hidden && isActive() && now >= pauseUntil) {
-                    if (returning) {
-                        const progress = Math.min(1, (now - returnStart) / 750);
-                        const eased = 1 - Math.pow(1 - progress, 3);
-                        element.scrollTop = returnFrom * (1 - eased);
-                        if (progress >= 1) {
-                            element.scrollTop = 0;
-                            returning = false;
-                            bottomSince = 0;
-                        }
-                    } else {
-                        const maxScroll = Math.max(0, element.scrollHeight - element.clientHeight);
-                        if (maxScroll > 3) {
-                            if (element.scrollTop >= maxScroll - 2) {
-                                if (!bottomSince) bottomSince = now;
-                                if (now - bottomSince >= 900) {
-                                    returning = true;
-                                    returnStart = now;
-                                    returnFrom = element.scrollTop;
-                                }
-                            } else {
-                                bottomSince = 0;
-                                element.scrollTop = Math.min(maxScroll, element.scrollTop + (deltaMs / 1000) * speedPxPerSecond);
-                            }
-                        } else {
-                            bottomSince = 0;
-                        }
+                    const maxScroll = Math.max(0, element.scrollHeight - element.clientHeight);
+                    if (maxScroll > 3 && element.scrollTop < maxScroll - 2) {
+                        element.scrollTop = Math.min(
+                            maxScroll,
+                            element.scrollTop + (deltaMs / 1000) * speedPxPerSecond
+                        );
                     }
+                    // Saat mencapai bawah, diam di bawah. Jika ada data baru,
+                    // renderTable() akan menjaga posisi bawah tanpa reset ke atas.
                 }
+
                 requestAnimationFrame(step);
             };
             requestAnimationFrame(step);
@@ -2650,13 +2645,16 @@
 
         installLoopingTableAutoScroll(
             $('historicalTableScroll'),
-            () => $('page-historical')?.classList.contains('active') && !$('allRangeModal')?.classList.contains('show'),
-            24
+            () => $('page-historical')?.classList.contains('active') && !$('allRangeModal')?.classList.contains('show') && $('historyAutoScrollToggle')?.checked === true,
+            180,
+            () => historicalTableDataRevision
         );
+        // Modal seluruh rentang merupakan snapshot; tidak kembali ke atas otomatis.
         installLoopingTableAutoScroll(
             $('allRangeScroll'),
             () => $('allRangeModal')?.classList.contains('show'),
-            30
+            150,
+            null
         );
 
         // ============================================================
@@ -3029,48 +3027,178 @@
             }
         }
 
-        // Download masing-masing grafik historis sebagai PNG.
-        document.querySelectorAll('[data-chart-download]').forEach(button => {
+        // Unduh grafik gabungan per dua kanal: tegangan dan arus masing-masing kanal.
+        document.querySelectorAll('[data-chart-pair]').forEach(button => {
             button.addEventListener('click', function() {
-                const chartId = this.dataset.chartDownload;
-                const canvas = document.getElementById(chartId);
-                if (!canvas) return;
+                const pair = this.dataset.chartPair;
+                const channels = pair.split('-').map(Number);
+                const plotIds = channels.flatMap(channel => [
+                    `historicalVoltageCH${channel}`,
+                    `historicalCurrentCH${channel}`
+                ]);
+                const sourceCanvases = plotIds.map(id => document.getElementById(id));
+                if (sourceCanvases.some(canvas => !canvas || !canvas.width || !canvas.height)) {
+                    showToast('error', 'Grafik belum tersedia untuk diunduh.');
+                    return;
+                }
+
+                const scale = 2;
+                const titleHeight = 54;
+                const gap = 22;
+                const sidePadding = 28;
+                const plotWidth = Math.max(...sourceCanvases.map(canvas => canvas.width));
+                const plotHeights = sourceCanvases.map(canvas => canvas.height);
+                const totalHeight = titleHeight + plotHeights.reduce((sum, h) => sum + h, 0) + gap * 3 + 24;
+
+                const output = document.createElement('canvas');
+                output.width = (plotWidth + sidePadding * 2) * scale;
+                output.height = totalHeight * scale;
+                const ctx = output.getContext('2d');
+                ctx.scale(scale, scale);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, output.width / scale, output.height / scale);
+                ctx.fillStyle = '#1e293b';
+                ctx.font = 'bold 22px Arial, sans-serif';
+                ctx.fillText(`Grafik Historis MFC - CH${channels[0]} dan CH${channels[1]}`, sidePadding, 34);
+
+                let y = titleHeight;
+                sourceCanvases.forEach((canvas, index) => {
+                    const channel = channels[Math.floor(index / 2)];
+                    const metric = index % 2 === 0 ? 'Tegangan (mV)' : 'Arus (mA)';
+                    ctx.fillStyle = '#334155';
+                    ctx.font = 'bold 15px Arial, sans-serif';
+                    ctx.fillText(`CH${channel} - ${metric}`, sidePadding, y + 16);
+                    y += 24;
+                    ctx.drawImage(canvas, sidePadding, y, plotWidth, canvas.height);
+                    y += canvas.height + gap;
+                });
+
                 const link = document.createElement('a');
-                link.download = `mfc_${chartId}_${new Date().toISOString().slice(0,10)}.png`;
-                link.href = canvas.toDataURL('image/png');
+                link.download = `mfc_grafik_CH${channels[0]}_CH${channels[1]}_${new Date().toISOString().slice(0,10)}.png`;
+                link.href = output.toDataURL('image/png');
                 link.click();
-                showToast('success', 'Chart berhasil didownload!');
+                showToast('success', `Grafik CH${channels[0]} dan CH${channels[1]} berhasil diunduh.`);
             });
         });
 
-        // Download tabel historis dalam format CSV, mencakup tegangan dan arus CH1-CH4.
-        $('downloadCSV').addEventListener('click', function() {
-            const data = getFilteredData();
-            if (!data.length) { showToast('warning', 'Tidak ada data untuk diekspor!'); return; }
+        // Ekspor CSV TiDB dengan dua mode: rentang bebas atau tanggal + durasi 1-10 jam.
+        const csvRangeModal = $('csvRangeModal');
+        function closeCsvRangeDialog() {
+            csvRangeModal?.classList.remove('show');
+            csvRangeModal?.setAttribute('aria-hidden', 'true');
+        }
+        function setCsvExportMode() {
+            const durationMode = $('csvExportMode')?.value === 'duration';
+            $('csvRangeFields').style.display = durationMode ? 'none' : 'grid';
+            $('csvDurationFields').style.display = durationMode ? 'grid' : 'none';
+        }
+        function updateCsvDurationEnd() {
+            const date = $('csvDurationDate')?.value;
+            const start = $('csvDurationStart')?.value || '00:00';
+            const hours = Number($('csvDurationHours')?.value || 1);
+            if (!date || !/^\d{2}:\d{2}$/.test(start)) {
+                $('csvDurationEndPreview').value = '';
+                return null;
+            }
+            const [year, month, day] = date.split('-').map(Number);
+            const [hour, minute] = start.split(':').map(Number);
+            const begin = new Date(year, month - 1, day, hour, minute, 0, 0);
+            const finish = new Date(begin.getTime() + hours * 3600000);
+            const pad = value => String(value).padStart(2, '0');
+            const endText = `${finish.getFullYear()}-${pad(finish.getMonth()+1)}-${pad(finish.getDate())} ${pad(finish.getHours())}:${pad(finish.getMinutes())}`;
+            $('csvDurationEndPreview').value = endText;
+            return { from: `${date}T${start}`, to: `${finish.getFullYear()}-${pad(finish.getMonth()+1)}-${pad(finish.getDate())}T${pad(finish.getHours())}:${pad(finish.getMinutes())}` };
+        }
+        $('csvExportMode')?.addEventListener('change', setCsvExportMode);
+        ['csvDurationDate','csvDurationStart','csvDurationHours'].forEach(id => $(id)?.addEventListener('change', updateCsvDurationEnd));
+        $('downloadCSV')?.addEventListener('click', () => {
+            $('csvRangeFrom').value = state.filterFrom || '';
+            $('csvRangeTo').value = state.filterTo || '';
+            const now = new Date();
+            const pad = value => String(value).padStart(2, '0');
+            $('csvDurationDate').value = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
+            $('csvDurationStart').value = `${pad(now.getHours())}:00`;
+            $('csvDurationHours').value = '1';
+            updateCsvDurationEnd();
+            $('csvExportMode').value = 'range';
+            setCsvExportMode();
+            csvRangeModal?.classList.add('show');
+            csvRangeModal?.setAttribute('aria-hidden', 'false');
+        });
+        $('closeCsvRange')?.addEventListener('click', closeCsvRangeDialog);
+        $('cancelCsvRange')?.addEventListener('click', closeCsvRangeDialog);
+        csvRangeModal?.addEventListener('click', event => { if (event.target === csvRangeModal) closeCsvRangeDialog(); });
 
+        function csvEscape(value) { return `"${String(value ?? '').replace(/"/g, '""')}"`; }
+        function downloadHistoryRowsCSV(data, fromValue, toValue) {
             const header = ['Waktu','CH1 Tegangan (mV)','CH1 Arus (mA)','CH2 Tegangan (mV)','CH2 Arus (mA)','CH3 Tegangan (mV)','CH3 Arus (mA)','CH4 Tegangan (mV)','CH4 Arus (mA)','Status'];
-            const escapeCSV = value => `"${String(value ?? '').replace(/"/g, '""')}"`;
-            const csvRows = [header.map(escapeCSV).join(',')];
-
+            const rows = [header.map(csvEscape).join(',')];
             data.forEach(row => {
                 const values = [row.time || ''];
-                for (let i = 0; i < 4; i++) {
-                    values.push(row.channels?.[i] ?? '', row.currents?.[i] ?? '');
-                }
-                values.push(row.status || 'Tersimpan');
-                csvRows.push(values.map(escapeCSV).join(','));
+                for (let i = 0; i < 4; i++) values.push(row.channels?.[i] ?? '', row.currents?.[i] ?? '');
+                values.push(row.status || 'valid');
+                rows.push(values.map(csvEscape).join(','));
             });
-
-            const blob = new Blob(['\\uFEFF' + csvRows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `mfc_data_historis_${new Date().toISOString().slice(0,10)}.csv`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            URL.revokeObjectURL(url);
-            showToast('success', 'Data historis berhasil diunduh dalam format CSV!');
+            a.download = `mfc_data_historis_${fromValue.replace(/[:T]/g,'-')}_sampai_${toValue.replace(/[:T]/g,'-')}.csv`;
+            document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+        }
+        async function fetchAllHistoryForCsv(fromValue, toValue) {
+            const fromSql = toHistoryApiDateTime(fromValue, false);
+            const toSql = toHistoryApiDateTime(toValue, true);
+            if (!fromSql || !toSql) throw new Error('Format tanggal dan jam tidak valid.');
+            const first = await fetchHistoryPage({ from: fromSql, to: toSql, offset: '0' });
+            const total = Number(first.total || 0);
+            const raw = [...first.data];
+            const offsets = [];
+            for (let offset = first.data.length; offset < total; offset += HISTORY_PAGE_SIZE) offsets.push(offset);
+            for (let i = 0; i < offsets.length; i += 4) {
+                const pages = await Promise.all(offsets.slice(i, i + 4).map(offset =>
+                    fetchHistoryPage({ from: fromSql, to: toSql, offset: String(offset) })
+                ));
+                pages.forEach(page => raw.push(...page.data));
+            }
+            return raw.map(apiRowToDashboardRow).filter(row => Number.isFinite(getRowTimestamp(row)))
+                .sort((a,b) => getRowTimestamp(a) - getRowTimestamp(b));
+        }
+        $('confirmCsvDownload')?.addEventListener('click', async () => {
+            let fromValue = '';
+            let toValue = '';
+            if ($('csvExportMode').value === 'duration') {
+                const duration = updateCsvDurationEnd();
+                if (!duration) { showToast('warning', 'Pilih tanggal dan jam mulai terlebih dahulu.'); return; }
+                fromValue = duration.from;
+                toValue = duration.to;
+            } else {
+                fromValue = $('csvRangeFrom')?.value || '';
+                toValue = $('csvRangeTo')?.value || '';
+            }
+            if (!fromValue || !toValue) { showToast('warning', 'Lengkapi tanggal dan jam awal serta akhir.'); return; }
+            const fromMs = new Date(fromValue).getTime();
+            const toMs = new Date(toValue).getTime();
+            if (!Number.isFinite(fromMs) || !Number.isFinite(toMs) || fromMs >= toMs) {
+                showToast('warning', 'Rentang waktu tidak valid. Waktu akhir harus setelah waktu awal.'); return;
+            }
+            const button = $('confirmCsvDownload');
+            const original = button.innerHTML;
+            button.disabled = true;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Mengambil data TiDB...';
+            try {
+                const data = await fetchAllHistoryForCsv(fromValue, toValue);
+                if (!data.length) { showToast('warning', 'Tidak ada data TiDB pada rentang tanggal dan jam tersebut.'); return; }
+                downloadHistoryRowsCSV(data, fromValue, toValue);
+                closeCsvRangeDialog();
+                showToast('success', `${data.length.toLocaleString('id-ID')} record TiDB berhasil diekspor ke CSV.`);
+            } catch (error) {
+                console.error('CSV export error:', error);
+                showToast('error', `Gagal mengambil data dari TiDB: ${error.message || 'Kesalahan jaringan/API'}`);
+            } finally {
+                button.disabled = false;
+                button.innerHTML = original;
+            }
         });
 
         // ============================================================
@@ -3091,7 +3219,9 @@
                 return;
             }
 
-            historyLiveMode = !toValue; // tanpa waktu Sampai berarti terus mengikuti data terbaru TiDB
+            // Jika waktu Sampai diisi, rentang menjadi snapshot tetap (tidak live).
+            // Jika kosong, histori mengikuti data baru TiDB sejak waktu Dari.
+            historyLiveMode = !toValue;
             historyQuickMinutes = null;
             state.filterChannel = channel;
             state.filterFrom = fromValue;
@@ -3099,7 +3229,7 @@
             state.currentPage = 1;
             setActivePreset('[data-historical-range]', '', 'data-historical-range');
             updateHistoricalRangeNote(historyLiveMode
-                ? 'LIVE dari TiDB • sejak waktu mulai yang dipilih • record baru akan ditambahkan otomatis.'
+                ? 'LIVE dari TiDB • sinkronisasi setiap 1 detik • record baru ditambahkan otomatis setelah tersimpan.'
                 : 'Sedang mengambil rentang khusus dari TiDB; grafik, statistik, tabel, dan CSV akan mengikuti rentang ini.');
             await syncHistoryFromAPI(true, true);
         });
@@ -3125,68 +3255,18 @@
             }
         });
 
-        // ============================================================
-        // PENGATURAN RENTANG WAKTU GRAFIK
-        // ============================================================
-        function toLocalDateTimeInput(date) {
-            const d = new Date(date);
-            const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
-            return local.toISOString().slice(0, 16);
-        }
-
-        function setActivePreset(selector, value, attribute) {
-            document.querySelectorAll(selector).forEach(button => button.classList.toggle('active', button.getAttribute(attribute) === value));
-        }
-
-        function applyDashboardQuickRange(range) {
-            const minutes = { '5m':5, '15m':15, '30m':30, '1h':60, '3h':180, '6h':360 }[range];
-            if (!minutes) return;
-            const now = new Date();
-            state.dashboardQuickMinutes = minutes;
-            state.dashboardPlotFrom = toLocalDateTimeInput(new Date(now.getTime() - minutes * 60000));
-            state.dashboardPlotTo = null; // terus bergerak mengikuti waktu terbaru
-            $('dashboardPlotFrom').value = state.dashboardPlotFrom;
-            $('dashboardPlotTo').value = '';
-            setActivePreset('[data-dashboard-range]', range, 'data-dashboard-range');
-            renderMainCharts();
-            $('dashboardPlotNote').textContent = `Menampilkan data ${minutes < 60 ? minutes + ' menit' : (minutes / 60) + ' jam'} terakhir dan terus diperbarui saat data ESP32 diterima.`;
-        }
-
-        document.querySelectorAll('[data-dashboard-range]').forEach(button => button.addEventListener('click', () => applyDashboardQuickRange(button.dataset.dashboardRange)));
-        $('dashboardPlotApply')?.addEventListener('click', () => {
-            const from = $('dashboardPlotFrom').value;
-            const to = $('dashboardPlotTo').value;
-            if (from && to && new Date(from).getTime() > new Date(to).getTime()) { showToast('warning', 'Waktu mulai tidak boleh melewati waktu akhir.'); return; }
-            state.dashboardQuickMinutes = null;
-            state.dashboardPlotFrom = from || null;
-            state.dashboardPlotTo = to || null;
-            setActivePreset('[data-dashboard-range]', '', 'data-dashboard-range');
-            renderMainCharts();
-            $('dashboardPlotNote').textContent = from || to ? `Rentang khusus: ${from || 'awal sampel'} sampai ${to || 'data terbaru'}.` : 'Menampilkan seluruh sampel realtime yang masih tersedia di buffer.';
-        });
-        $('dashboardPlotReset')?.addEventListener('click', () => {
-            state.dashboardQuickMinutes = null;
-            state.dashboardPlotFrom = null; state.dashboardPlotTo = null;
-            $('dashboardPlotFrom').value = ''; $('dashboardPlotTo').value = '';
-            setActivePreset('[data-dashboard-range]', '', 'data-dashboard-range');
-            renderMainCharts();
-            $('dashboardPlotNote').textContent = 'Menampilkan seluruh sampel realtime yang masih tersedia di buffer.';
-        });
-
-        // Rentang awal Dashboard 1 jam terakhir; Historis mengambil data setelah filter diterapkan.
-        applyDashboardQuickRange('1h');
+        // Dashboard: rentang grafik ditetapkan otomatis 1 jam terakhir.
+        // Kontrol rentang di Dashboard dihilangkan; pengaturan rentang Historis tetap tersedia.
+        state.dashboardQuickMinutes = 60;
+        state.dashboardPlotFrom = null;
+        state.dashboardPlotTo = null;
+        renderMainCharts();
 
         // ============================================================
         // PAGINATION
         // ============================================================
         // Tidak ada tombol Next: sepuluh data pertama tampil langsung dan batch berikutnya
         // ditambahkan otomatis saat tabel digulir.
-        $('rowsPerPage').addEventListener('change', function() {
-            state.rowsPerPage = Math.max(1, parseInt(this.value, 10) || 10);
-            state.currentPage = 1;
-            renderTable();
-            maybeAutoLoadHistoricalTable();
-        });
 
         // ============================================================
         // NAVIGATION & SIDEBAR
@@ -3200,7 +3280,7 @@
             document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
             targetNav.classList.add('active');
 
-            const titles = { dashboard: 'Dashboard Monitoring', historical: 'Data Historis', settings: 'Pengaturan Sistem' };
+            const titles = { dashboard: 'Dashboard Monitoring', historical: 'Data Historis', settings: 'Informasi Sistem' };
             $('pageTitle').textContent = titles[page] || 'MFC';
             const actionbar = document.querySelector('.dashboard-actionbar');
             if (actionbar) actionbar.classList.toggle('page-actions-hidden', page === 'settings');
@@ -3287,18 +3367,23 @@
         }
         setInterval(updateClock, 1000);
         updateClock();
-        // Live Historis membaca record baru dari TiDB setiap 5 detik.
+        // LIVE HISTORIS: periksa TiDB setiap 1 detik menggunakan cursor afterId.
+        // Begitu record baru sudah tersimpan dan terlihat oleh API, record akan
+        // langsung ditambahkan ke tabel tanpa memuat ulang seluruh histori.
         // Rentang khusus dengan waktu akhir tetap tidak dipolling.
+        const HISTORICAL_LIVE_POLL_INTERVAL_MS = 1000;
         setInterval(() => {
-            if (document.visibilityState === 'visible' && $('page-historical')?.classList.contains('active')) {
+            if (document.visibilityState === 'visible' &&
+                $('page-historical')?.classList.contains('active') &&
+                historyLiveMode) {
                 pollHistoricalLiveData();
             }
-        }, 5000);
+        }, HISTORICAL_LIVE_POLL_INTERVAL_MS);
         setInterval(() => {
             const esp32Aktif = lastDeviceTime > 0 && (Date.now() - lastDeviceTime) <= ESP32_TIMEOUT_MS;
             if (!esp32Aktif && !isDeviceOffline && lastDeviceTime > 0) {
                 isDeviceOffline = true;
-                addActivityLog('ESP32 tidak mengirim data selama lebih dari 30 detik.', 'Peringatan');
+                addActivityLog('ESP32 tidak mengirim pesan selama lebih dari 13 detik.', 'Peringatan');
             } else if (esp32Aktif && isDeviceOffline) {
                 isDeviceOffline = false;
             }
@@ -3336,7 +3421,7 @@
         let mqttClient = null;
         let mqttConnected = false;
         let lastDeviceTime = 0; // Waktu terakhir menerima paket data valid dari ESP32
-        const ESP32_TIMEOUT_MS = 30000; // ESP32 dianggap offline jika tidak ada data selama 30 detik
+        const ESP32_TIMEOUT_MS = 13000; // ESP32 dianggap offline jika tidak ada pesan selama 13 detik
         let lastStorageUpdateTime = 0;
         let latestStorageInfo = null;
 
@@ -3786,7 +3871,7 @@
             const page = document.querySelector('.page-section.active')?.id;
             if (page === 'page-dashboard') return resetDashboardView();
             if (page === 'page-historical') return resetHistoricalView();
-            showToast('info', 'Reset tidak tersedia pada halaman Pengaturan.');
+            showToast('info', 'Reset tidak tersedia pada halaman Informasi Sistem.');
         }
 
         function factoryReset() {
