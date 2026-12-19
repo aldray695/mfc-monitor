@@ -2398,6 +2398,11 @@
         function renderTable(preserveScroll = true) {
             const scrollBox = $('historicalTableScroll');
             const previousScrollTop = preserveScroll && scrollBox ? scrollBox.scrollTop : 0;
+            // Catat apakah pengguna memang sedang berada di bagian paling bawah.
+            // Jika iya, pertahankan posisi bawah setelah data terbaru ditambahkan.
+            const wasAtBottom = preserveScroll && scrollBox
+                ? (scrollBox.scrollHeight - scrollBox.clientHeight - scrollBox.scrollTop < 50)
+                : false;
             renderHistoricalStatistics();
             // Urutkan tampilan dari sampel terlama ke terbaru pada semua mode.
             // Auto-scroll bergerak dari atas ke bawah sehingga pembaca mengikuti
@@ -2430,10 +2435,22 @@
                 .slice(0, historicalTableVisibleCount)
                 .map(renderHistoricalRowHtml).join('');
             if (scrollBox) {
-                if (!preserveScroll) scrollBox.scrollTop = 0;
-                else requestAnimationFrame(() => {
-                    scrollBox.scrollTop = Math.min(previousScrollTop, Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight));
-                });
+                if (!preserveScroll) {
+                    scrollBox.scrollTop = 0;
+                } else {
+                    requestAnimationFrame(() => {
+                        if (wasAtBottom) {
+                            // Pengguna yang sudah di bawah tetap mengikuti data terbaru.
+                            scrollBox.scrollTop = scrollBox.scrollHeight;
+                        } else {
+                            // Pengguna yang sedang membaca data lama tidak dipindahkan.
+                            scrollBox.scrollTop = Math.min(
+                                previousScrollTop,
+                                Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight)
+                            );
+                        }
+                    });
+                }
             }
             attachHistoricalTableSentinel();
 
@@ -2591,20 +2608,16 @@
         });
 
         // AUTO SCROLL HISTORIS:
-        // Tabel bergerak dari atas ke bawah. Ketika mencapai bawah, auto-scroll
-        // berhenti. Tabel hanya kembali ke atas jika ada data baru yang diterima
-        // dari TiDB setelah tabel mencapai posisi bawah.
+        // Bergerak satu arah dari atas ke bawah. Ketika mencapai bawah, berhenti.
+        // Data baru tidak pernah memicu gerakan kembali ke atas.
         function installLoopingTableAutoScroll(element, isActive, speedPxPerSecond = 26, getDataRevision = null) {
             if (!element) return;
             let lastFrame = 0;
-            let bottomSince = 0;
-            let returning = false;
-            let returnStart = 0;
-            let returnFrom = 0;
             let pauseUntil = 0;
-            let revisionAtBottom = getDataRevision ? getDataRevision() : 0;
-            let hasReachedBottom = false;
-            const pauseBriefly = () => { pauseUntil = performance.now() + 4500; };
+
+            const pauseBriefly = () => {
+                pauseUntil = performance.now() + 4500;
+            };
             ['wheel', 'touchstart', 'pointerdown'].forEach(name =>
                 element.addEventListener(name, pauseBriefly, { passive: true })
             );
@@ -2612,45 +2625,19 @@
             const step = (now) => {
                 const deltaMs = lastFrame ? Math.min(50, now - lastFrame) : 0;
                 lastFrame = now;
+
                 if (!document.hidden && isActive() && now >= pauseUntil) {
-                    if (returning) {
-                        const progress = Math.min(1, (now - returnStart) / 450);
-                        const eased = 1 - Math.pow(1 - progress, 3);
-                        element.scrollTop = returnFrom * (1 - eased);
-                        if (progress >= 1) {
-                            element.scrollTop = 0;
-                            returning = false;
-                            bottomSince = 0;
-                            revisionAtBottom = getDataRevision ? getDataRevision() : revisionAtBottom;
-                            hasReachedBottom = true;
-                        }
-                    } else {
-                        const maxScroll = Math.max(0, element.scrollHeight - element.clientHeight);
-                        if (maxScroll > 3) {
-                            if (element.scrollTop >= maxScroll - 2) {
-                                if (!bottomSince) {
-                                    bottomSince = now;
-                                    if (!hasReachedBottom) {
-                                        revisionAtBottom = getDataRevision ? getDataRevision() : revisionAtBottom;
-                                        hasReachedBottom = true;
-                                    }
-                                }
-                                const currentRevision = getDataRevision ? getDataRevision() : revisionAtBottom;
-                                // Tidak ada data baru sejak putaran terakhir: tetap berhenti di bawah.
-                                if (now - bottomSince >= 900 && getDataRevision && currentRevision > revisionAtBottom) {
-                                    returning = true;
-                                    returnStart = now;
-                                    returnFrom = element.scrollTop;
-                                }
-                            } else {
-                                bottomSince = 0;
-                                element.scrollTop = Math.min(maxScroll, element.scrollTop + (deltaMs / 1000) * speedPxPerSecond);
-                            }
-                        } else {
-                            bottomSince = 0;
-                        }
+                    const maxScroll = Math.max(0, element.scrollHeight - element.clientHeight);
+                    if (maxScroll > 3 && element.scrollTop < maxScroll - 2) {
+                        element.scrollTop = Math.min(
+                            maxScroll,
+                            element.scrollTop + (deltaMs / 1000) * speedPxPerSecond
+                        );
                     }
+                    // Saat mencapai bawah, diam di bawah. Jika ada data baru,
+                    // renderTable() akan menjaga posisi bawah tanpa reset ke atas.
                 }
+
                 requestAnimationFrame(step);
             };
             requestAnimationFrame(step);
@@ -3242,7 +3229,7 @@
             state.currentPage = 1;
             setActivePreset('[data-historical-range]', '', 'data-historical-range');
             updateHistoricalRangeNote(historyLiveMode
-                ? 'LIVE dari TiDB • sejak waktu mulai yang dipilih • record baru akan ditambahkan otomatis.'
+                ? 'LIVE dari TiDB • sinkronisasi setiap 1 detik • record baru ditambahkan otomatis setelah tersimpan.'
                 : 'Sedang mengambil rentang khusus dari TiDB; grafik, statistik, tabel, dan CSV akan mengikuti rentang ini.');
             await syncHistoryFromAPI(true, true);
         });
@@ -3380,13 +3367,18 @@
         }
         setInterval(updateClock, 1000);
         updateClock();
-        // Live Historis membaca record baru dari TiDB setiap 5 detik.
+        // LIVE HISTORIS: periksa TiDB setiap 1 detik menggunakan cursor afterId.
+        // Begitu record baru sudah tersimpan dan terlihat oleh API, record akan
+        // langsung ditambahkan ke tabel tanpa memuat ulang seluruh histori.
         // Rentang khusus dengan waktu akhir tetap tidak dipolling.
+        const HISTORICAL_LIVE_POLL_INTERVAL_MS = 1000;
         setInterval(() => {
-            if (document.visibilityState === 'visible' && $('page-historical')?.classList.contains('active')) {
+            if (document.visibilityState === 'visible' &&
+                $('page-historical')?.classList.contains('active') &&
+                historyLiveMode) {
                 pollHistoricalLiveData();
             }
-        }, 5000);
+        }, HISTORICAL_LIVE_POLL_INTERVAL_MS);
         setInterval(() => {
             const esp32Aktif = lastDeviceTime > 0 && (Date.now() - lastDeviceTime) <= ESP32_TIMEOUT_MS;
             if (!esp32Aktif && !isDeviceOffline && lastDeviceTime > 0) {
