@@ -3383,7 +3383,7 @@
             const esp32Aktif = lastDeviceTime > 0 && (Date.now() - lastDeviceTime) <= ESP32_TIMEOUT_MS;
             if (!esp32Aktif && !isDeviceOffline && lastDeviceTime > 0) {
                 isDeviceOffline = true;
-                addActivityLog('ESP32 tidak mengirim data selama lebih dari 30 detik.', 'Peringatan');
+                addActivityLog('ESP32 tidak mengirim pesan selama lebih dari 13 detik.', 'Peringatan');
             } else if (esp32Aktif && isDeviceOffline) {
                 isDeviceOffline = false;
             }
@@ -3421,7 +3421,7 @@
         let mqttClient = null;
         let mqttConnected = false;
         let lastDeviceTime = 0; // Waktu terakhir menerima paket data valid dari ESP32
-        const ESP32_TIMEOUT_MS = 30000; // ESP32 dianggap offline jika tidak ada data selama 30 detik
+        const ESP32_TIMEOUT_MS = 13000; // ESP32 dianggap offline jika tidak ada pesan selama 13 detik
         let lastStorageUpdateTime = 0;
         let latestStorageInfo = null;
 
