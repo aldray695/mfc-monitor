@@ -795,11 +795,7 @@
             z-index: 4;
             background: #f8fafc;
         }
-        #tablePagination {
-            justify-content: space-between;
-            color: var(--text-secondary);
-            font-size: 12px;
-        }
+        #tablePagination { justify-content:flex-start; color:var(--text-secondary); font-size:12px; }
         .table-batch-control {
             display: inline-flex;
             align-items: center;
@@ -816,6 +812,30 @@
             color: var(--text-primary);
             font: inherit;
         }
+
+
+        /* Penyempurnaan tabel Historis: lebih besar dan kontrol scroll manual/otomatis. */
+        #historicalTableScroll { height: min(72vh, 760px); min-height: 480px; }
+        #historicalTableScroll #dataTable { width:100%; min-width:1180px; font-size:14px; }
+        #historicalTableScroll #dataTable th { padding:13px 14px; font-size:12px; }
+        #historicalTableScroll #dataTable td { padding:12px 14px; font-size:14px; }
+        .history-autoscroll-control { display:inline-flex; align-items:center; gap:8px; padding:9px 12px; border:1px solid var(--border-color); border-radius:8px; background:#fff; color:var(--text-secondary); font-size:12px; font-weight:600; cursor:pointer; }
+        .history-autoscroll-control input { width:16px; height:16px; accent-color:var(--unand-green); cursor:pointer; }
+        .history-autoscroll-control:has(input:checked) { color:var(--unand-green); border-color:#b7dfc5; background:#f0fdf4; }
+        #tablePagination { min-height:26px; padding-top:8px; }
+        .csv-range-modal { display:none; position:fixed; inset:0; z-index:11000; background:rgba(15,23,42,.55); align-items:center; justify-content:center; padding:18px; }
+        .csv-range-modal.show { display:flex; }
+        .csv-range-dialog { width:min(520px,100%); background:#fff; border:1px solid var(--border-color); border-radius:14px; padding:22px; box-shadow:0 20px 60px rgba(15,23,42,.22); }
+        .csv-range-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+        .csv-range-heading h3 { font-size:17px; color:var(--text-primary); }
+        .csv-range-heading h3 i { color:var(--unand-green); margin-right:7px; }
+        .csv-range-dialog p { margin:8px 0 16px; color:var(--text-secondary); font-size:12px; }
+        .csv-range-close { border:0; background:#f1f5f9; width:32px; height:32px; border-radius:8px; cursor:pointer; }
+        .csv-range-fields { display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+        .csv-range-fields label { display:flex; flex-direction:column; gap:6px; color:var(--text-secondary); font-size:12px; font-weight:600; }
+        .csv-range-fields input { width:100%; min-width:0; padding:10px; border:1px solid var(--border-color); border-radius:8px; color:var(--text-primary); font:12px Inter,sans-serif; }
+        .csv-range-actions { display:flex; justify-content:flex-end; gap:8px; margin-top:18px; }
+        @media(max-width:620px) { .csv-range-fields { grid-template-columns:1fr; } #historicalTableScroll { min-height:380px; height:65vh; } }
 
         /* Tampilan khusus seluruh data: gunakan seluruh viewport pada zoom browser 100%. */
         .range-data-modal {
@@ -1357,7 +1377,7 @@
                 <div class="table-header">
                     <h3><i class="fas fa-table" style="color:var(--unand-green);"></i> Tabel Data Historis</h3>
                     <div class="table-controls">
-                        <button class="btn-secondary" id="openAllRangeModal" type="button"><i class="fas fa-expand"></i> Lihat Semua Data Rentang</button>
+                        <label class="history-autoscroll-control" for="historyAutoScrollToggle"><input type="checkbox" id="historyAutoScrollToggle" checked><span><i class="fas fa-arrows-down-to-line"></i> Auto-scroll</span></label>
                         <button class="btn-download" id="downloadCSV"><i class="fas fa-file-csv"></i> Download CSV</button>
                     </div>
                 </div>
@@ -1413,20 +1433,29 @@
                         <tbody id="tableBody"></tbody>
                     </table>
                 </div>
-                <div class="table-pagination" id="tablePagination">
-                    <span id="pageInfo">Menampilkan 10 data awal. Gulir ke bawah untuk memuat berikutnya otomatis.</span>
-                    <label class="table-batch-control">Per muatan
-                        <select id="rowsPerPage" aria-label="Jumlah data per muatan">
-                            <option value="10" selected>10 data</option>
-                            <option value="25">25 data</option>
-                            <option value="50">50 data</option>
-                            <option value="100">100 data</option>
-                        </select>
-                    </label>
-                    <button class="btn-pagination" id="prevPage" type="button" hidden aria-hidden="true" tabindex="-1"></button>
-                    <button class="btn-pagination" id="nextPage" type="button" hidden aria-hidden="true" tabindex="-1"></button>
+                <div class="table-pagination" id="tablePagination" aria-live="polite">
+                    <span id="pageInfo">Data historis dimuat otomatis saat tabel digulir.</span>
                 </div>
             </section>
+
+            <!-- Dialog pemilihan rentang tanggal dan jam khusus ekspor CSV -->
+            <div class="csv-range-modal" id="csvRangeModal" aria-hidden="true">
+                <section class="csv-range-dialog" role="dialog" aria-modal="true" aria-labelledby="csvRangeTitle">
+                    <div class="csv-range-heading">
+                        <h3 id="csvRangeTitle"><i class="fas fa-file-csv"></i> Download Data Historis</h3>
+                        <button type="button" class="csv-range-close" id="closeCsvRange" aria-label="Tutup"><i class="fas fa-times"></i></button>
+                    </div>
+                    <p>Pilih tanggal dan jam awal serta akhir data yang ingin diekspor.</p>
+                    <div class="csv-range-fields">
+                        <label>Dari tanggal &amp; jam<input type="datetime-local" id="csvRangeFrom"></label>
+                        <label>Sampai tanggal &amp; jam<input type="datetime-local" id="csvRangeTo"></label>
+                    </div>
+                    <div class="csv-range-actions">
+                        <button type="button" class="btn-secondary" id="cancelCsvRange">Batal</button>
+                        <button type="button" class="btn-download" id="confirmCsvDownload"><i class="fas fa-download"></i> Unduh CSV</button>
+                    </div>
+                </section>
+            </div>
 
             <!-- Tampilan khusus seluruh sampel pada filter Historis yang sudah diterapkan -->
             <div class="range-data-modal" id="allRangeModal" aria-hidden="true">
@@ -1826,7 +1855,7 @@
             filterFrom: null,
             filterTo: null,
             currentPage: 1,
-            rowsPerPage: 10,
+            rowsPerPage: 100,
         };
 
         let charts = { voltageCH1:null, currentCH1:null, voltageCH2:null, currentCH2:null, voltageCH3:null, currentCH3:null, voltageCH4:null, currentCH4:null, historicalVoltageCH1:null, historicalCurrentCH1:null, historicalVoltageCH2:null, historicalCurrentCH2:null, historicalVoltageCH3:null, historicalCurrentCH3:null, historicalVoltageCH4:null, historicalCurrentCH4:null };
@@ -2280,7 +2309,7 @@
         let tableAutoLoadScheduled = false;
 
         function getHistoricalTableBatchSize() {
-            return Math.max(1, Number.parseInt(state.rowsPerPage, 10) || 10);
+            return 100;
         }
 
         function updateHistoricalTableProgress() {
@@ -2289,7 +2318,7 @@
             const info = $('pageInfo');
             if (info) {
                 info.textContent = total
-                    ? `Menampilkan ${shown.toLocaleString('id-ID')} dari ${total.toLocaleString('id-ID')} data • Auto-scroll berhenti di bawah dan hanya kembali ke atas setelah ada data baru`
+                    ? `Menampilkan ${shown.toLocaleString('id-ID')} dari ${total.toLocaleString('id-ID')} data historis`
                     : 'Tidak ada data pada rentang yang diterapkan.';
             }
             if ($('prevPage')) $('prevPage').disabled = true;
@@ -2513,13 +2542,11 @@
             document.body.style.overflow = '';
         }
 
-        $('openAllRangeModal')?.addEventListener('click', openAllRangeDataView);
         $('closeAllRangeModal')?.addEventListener('click', closeAllRangeDataView);
         $('allRangeScroll')?.addEventListener('scroll', maybeLoadMoreAllRangeRows, { passive: true });
         $('allRangeModal')?.addEventListener('click', event => {
             if (event.target === $('allRangeModal')) closeAllRangeDataView();
         });
-        $('downloadAllRangeCSV')?.addEventListener('click', () => $('downloadCSV')?.click());
         document.addEventListener('keydown', event => {
             if (event.key === 'Escape' && $('allRangeModal')?.classList.contains('show')) closeAllRangeDataView();
         });
@@ -2592,7 +2619,7 @@
 
         installLoopingTableAutoScroll(
             $('historicalTableScroll'),
-            () => $('page-historical')?.classList.contains('active') && !$('allRangeModal')?.classList.contains('show'),
+            () => $('page-historical')?.classList.contains('active') && !$('allRangeModal')?.classList.contains('show') && $('historyAutoScrollToggle')?.checked === true,
             180,
             () => historicalTableDataRevision
         );
@@ -2988,34 +3015,62 @@
             });
         });
 
-        // Download tabel historis dalam format CSV, mencakup tegangan dan arus CH1-CH4.
-        $('downloadCSV').addEventListener('click', function() {
-            const data = getFilteredData();
-            if (!data.length) { showToast('warning', 'Tidak ada data untuk diekspor!'); return; }
-
+        // Ekspor CSV berdasarkan rentang tanggal dan jam yang dipilih pengguna.
+        const csvRangeModal = $('csvRangeModal');
+        function closeCsvRangeDialog() {
+            csvRangeModal?.classList.remove('show');
+            csvRangeModal?.setAttribute('aria-hidden', 'true');
+        }
+        $('downloadCSV')?.addEventListener('click', () => {
+            // Isi awal mengikuti filter Historis yang sedang diterapkan bila tersedia.
+            $('csvRangeFrom').value = state.filterFrom || '';
+            $('csvRangeTo').value = state.filterTo || '';
+            csvRangeModal?.classList.add('show');
+            csvRangeModal?.setAttribute('aria-hidden', 'false');
+        });
+        $('closeCsvRange')?.addEventListener('click', closeCsvRangeDialog);
+        $('cancelCsvRange')?.addEventListener('click', closeCsvRangeDialog);
+        csvRangeModal?.addEventListener('click', event => { if (event.target === csvRangeModal) closeCsvRangeDialog(); });
+        $('confirmCsvDownload')?.addEventListener('click', () => {
+            const fromValue = $('csvRangeFrom')?.value || '';
+            const toValue = $('csvRangeTo')?.value || '';
+            if (!fromValue || !toValue) {
+                showToast('warning', 'Pilih tanggal dan jam Dari serta Sampai untuk ekspor CSV.');
+                return;
+            }
+            const fromMs = new Date(fromValue).getTime();
+            const toMs = new Date(toValue).getTime() + 59999; // inklusif sampai menit terakhir
+            if (!Number.isFinite(fromMs) || !Number.isFinite(toMs) || fromMs > toMs) {
+                showToast('warning', 'Rentang tanggal dan jam tidak valid. Periksa waktu Dari dan Sampai.');
+                return;
+            }
+            const data = (state.historicalData || [])
+                .filter(row => {
+                    const timestamp = getRowTimestamp(row);
+                    return Number.isFinite(timestamp) && timestamp >= fromMs && timestamp <= toMs;
+                })
+                .sort((a,b) => getRowTimestamp(a) - getRowTimestamp(b));
+            if (!data.length) {
+                showToast('warning', 'Tidak ada data TiDB pada rentang tanggal dan jam tersebut.');
+                return;
+            }
             const header = ['Waktu','CH1 Tegangan (mV)','CH1 Arus (mA)','CH2 Tegangan (mV)','CH2 Arus (mA)','CH3 Tegangan (mV)','CH3 Arus (mA)','CH4 Tegangan (mV)','CH4 Arus (mA)','Status'];
             const escapeCSV = value => `"${String(value ?? '').replace(/"/g, '""')}"`;
             const csvRows = [header.map(escapeCSV).join(',')];
-
             data.forEach(row => {
                 const values = [row.time || ''];
-                for (let i = 0; i < 4; i++) {
-                    values.push(row.channels?.[i] ?? '', row.currents?.[i] ?? '');
-                }
+                for (let i = 0; i < 4; i++) values.push(row.channels?.[i] ?? '', row.currents?.[i] ?? '');
                 values.push(row.status || 'Tersimpan');
                 csvRows.push(values.map(escapeCSV).join(','));
             });
-
-            const blob = new Blob(['\\uFEFF' + csvRows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            const blob = new Blob(['\uFEFF' + csvRows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `mfc_data_historis_${new Date().toISOString().slice(0,10)}.csv`;
-            document.body.appendChild(a);
-            a.click();
-            a.remove();
-            URL.revokeObjectURL(url);
-            showToast('success', 'Data historis berhasil diunduh dalam format CSV!');
+            a.download = `mfc_data_historis_${fromValue.replace(/[:T]/g,'-')}_sampai_${toValue.replace(/[:T]/g,'-')}.csv`;
+            document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
+            closeCsvRangeDialog();
+            showToast('success', `${data.length.toLocaleString('id-ID')} data berhasil diekspor ke CSV.`);
         });
 
         // ============================================================
@@ -3084,12 +3139,6 @@
         // ============================================================
         // Tidak ada tombol Next: sepuluh data pertama tampil langsung dan batch berikutnya
         // ditambahkan otomatis saat tabel digulir.
-        $('rowsPerPage').addEventListener('change', function() {
-            state.rowsPerPage = Math.max(1, parseInt(this.value, 10) || 10);
-            state.currentPage = 1;
-            renderTable();
-            maybeAutoLoadHistoricalTable();
-        });
 
         // ============================================================
         // NAVIGATION & SIDEBAR
