@@ -997,7 +997,29 @@
         #allRangeTable td { font-size: 14px; padding: 10px 14px; }
         #allRangeTable thead th { padding: 12px 14px; font-size: 12px; }
 
-    </style>
+    
+        .btn-chart-download-pair {
+            border: 1px solid #d5dce5;
+            background: #fff;
+            color: #475569;
+            border-radius: 8px;
+            padding: 7px 11px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background .15s ease, border-color .15s ease;
+        }
+        .btn-chart-download-pair:hover {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+        }
+        .chart-header-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-bottom: 8px;
+        }
+
+</style>
 </head>
 <body>
 
@@ -1313,15 +1335,15 @@
             <!-- Grafik historis per kanal: tegangan di kiri dan arus di kanan -->
             <section class="chart-section historical-channel-section" style="margin-bottom: 20px;">
                 <div class="chart-header">
-                    <h3><i class="fas fa-wave-square" style="color:var(--unand-gold);"></i> CH1</h3>
+                    <div class="chart-header-actions"><button type="button" class="btn-chart-download-pair" data-chart-pair="1-2"><i class="fas fa-download"></i> Download Grafik CH1 + CH2</button></div><h3><i class="fas fa-wave-square" style="color:var(--unand-gold);"></i> CH1</h3>
                 </div>
                 <div class="channel-chart-pair">
                     <div class="channel-chart-item">
-                        <div class="channel-chart-title"><span>Tegangan (mV)</span><button class="btn-chart-download" data-chart-download="historicalVoltageCH1"><i class="fas fa-download"></i> Download Chart</button></div>
+                        <div class="channel-chart-title"><span>Tegangan (mV)</span></div>
                         <div class="chart-container"><canvas id="historicalVoltageCH1"></canvas></div>
                     </div>
                     <div class="channel-chart-item">
-                        <div class="channel-chart-title"><span>Arus (mA)</span><button class="btn-chart-download" data-chart-download="historicalCurrentCH1"><i class="fas fa-download"></i> Download Chart</button></div>
+                        <div class="channel-chart-title"><span>Arus (mA)</span></div>
                         <div class="chart-container"><canvas id="historicalCurrentCH1"></canvas></div>
                     </div>
                 </div>
@@ -1332,26 +1354,26 @@
                 </div>
                 <div class="channel-chart-pair">
                     <div class="channel-chart-item">
-                        <div class="channel-chart-title"><span>Tegangan (mV)</span><button class="btn-chart-download" data-chart-download="historicalVoltageCH2"><i class="fas fa-download"></i> Download Chart</button></div>
+                        <div class="channel-chart-title"><span>Tegangan (mV)</span></div>
                         <div class="chart-container"><canvas id="historicalVoltageCH2"></canvas></div>
                     </div>
                     <div class="channel-chart-item">
-                        <div class="channel-chart-title"><span>Arus (mA)</span><button class="btn-chart-download" data-chart-download="historicalCurrentCH2"><i class="fas fa-download"></i> Download Chart</button></div>
+                        <div class="channel-chart-title"><span>Arus (mA)</span></div>
                         <div class="chart-container"><canvas id="historicalCurrentCH2"></canvas></div>
                     </div>
                 </div>
             </section>
             <section class="chart-section historical-channel-section" style="margin-bottom: 20px;">
                 <div class="chart-header">
-                    <h3><i class="fas fa-wave-square" style="color:var(--unand-gold);"></i> CH3</h3>
+                    <div class="chart-header-actions"><button type="button" class="btn-chart-download-pair" data-chart-pair="3-4"><i class="fas fa-download"></i> Download Grafik CH3 + CH4</button></div><h3><i class="fas fa-wave-square" style="color:var(--unand-gold);"></i> CH3</h3>
                 </div>
                 <div class="channel-chart-pair">
                     <div class="channel-chart-item">
-                        <div class="channel-chart-title"><span>Tegangan (mV)</span><button class="btn-chart-download" data-chart-download="historicalVoltageCH3"><i class="fas fa-download"></i> Download Chart</button></div>
+                        <div class="channel-chart-title"><span>Tegangan (mV)</span></div>
                         <div class="chart-container"><canvas id="historicalVoltageCH3"></canvas></div>
                     </div>
                     <div class="channel-chart-item">
-                        <div class="channel-chart-title"><span>Arus (mA)</span><button class="btn-chart-download" data-chart-download="historicalCurrentCH3"><i class="fas fa-download"></i> Download Chart</button></div>
+                        <div class="channel-chart-title"><span>Arus (mA)</span></div>
                         <div class="chart-container"><canvas id="historicalCurrentCH3"></canvas></div>
                     </div>
                 </div>
@@ -1362,11 +1384,11 @@
                 </div>
                 <div class="channel-chart-pair">
                     <div class="channel-chart-item">
-                        <div class="channel-chart-title"><span>Tegangan (mV)</span><button class="btn-chart-download" data-chart-download="historicalVoltageCH4"><i class="fas fa-download"></i> Download Chart</button></div>
+                        <div class="channel-chart-title"><span>Tegangan (mV)</span></div>
                         <div class="chart-container"><canvas id="historicalVoltageCH4"></canvas></div>
                     </div>
                     <div class="channel-chart-item">
-                        <div class="channel-chart-title"><span>Arus (mA)</span><button class="btn-chart-download" data-chart-download="historicalCurrentCH4"><i class="fas fa-download"></i> Download Chart</button></div>
+                        <div class="channel-chart-title"><span>Arus (mA)</span></div>
                         <div class="chart-container"><canvas id="historicalCurrentCH4"></canvas></div>
                     </div>
                 </div>
@@ -3001,55 +3023,57 @@
             }
         }
 
-        // Download grafik gabungan: tegangan dan arus untuk CH1 serta CH2.
-        // Satu klik pada tombol Download Chart menghasilkan satu PNG berisi 4 grafik.
-        document.querySelectorAll('[data-chart-download]').forEach(button => {
+        // Unduh grafik gabungan per dua kanal: tegangan dan arus masing-masing kanal.
+        document.querySelectorAll('[data-chart-pair]').forEach(button => {
             button.addEventListener('click', function() {
-                const chartIds = [
-                    ['historicalVoltageCH1', 'historicalCurrentCH1'],
-                    ['historicalVoltageCH2', 'historicalCurrentCH2']
-                ];
-                const chartsToExport = chartIds.map(pair => pair.map(id => document.getElementById(id)));
-                if (chartsToExport.some(pair => pair.some(canvas => !canvas))) {
-                    showToast('warning', 'Grafik CH1 dan CH2 belum tersedia untuk diunduh.');
+                const pair = this.dataset.chartPair;
+                const channels = pair.split('-').map(Number);
+                const plotIds = channels.flatMap(channel => [
+                    `historicalVoltageCH${channel}`,
+                    `historicalCurrentCH${channel}`
+                ]);
+                const sourceCanvases = plotIds.map(id => document.getElementById(id));
+                if (sourceCanvases.some(canvas => !canvas || !canvas.width || !canvas.height)) {
+                    showToast('error', 'Grafik belum tersedia untuk diunduh.');
                     return;
                 }
 
-                const panelWidth = Math.max(...chartsToExport.flat().map(canvas => canvas.width));
-                const panelHeight = Math.max(...chartsToExport.flat().map(canvas => canvas.height));
-                const headerHeight = 54;
-                const gap = 28;
+                const scale = 2;
+                const titleHeight = 54;
+                const gap = 22;
+                const sidePadding = 28;
+                const plotWidth = Math.max(...sourceCanvases.map(canvas => canvas.width));
+                const plotHeights = sourceCanvases.map(canvas => canvas.height);
+                const totalHeight = titleHeight + plotHeights.reduce((sum, h) => sum + h, 0) + gap * 3 + 24;
+
                 const output = document.createElement('canvas');
-                output.width = panelWidth * 2 + gap * 3;
-                output.height = (panelHeight + headerHeight) * 2 + gap * 3;
-
+                output.width = (plotWidth + sidePadding * 2) * scale;
+                output.height = totalHeight * scale;
                 const ctx = output.getContext('2d');
+                ctx.scale(scale, scale);
                 ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, output.width, output.height);
-                ctx.fillStyle = '#1f2937';
-                ctx.font = 'bold 26px Arial';
-                ctx.fillText('Grafik Historis MFC - CH1 dan CH2', gap, 38);
+                ctx.fillRect(0, 0, output.width / scale, output.height / scale);
+                ctx.fillStyle = '#1e293b';
+                ctx.font = 'bold 22px Arial, sans-serif';
+                ctx.fillText(`Grafik Historis MFC - CH${channels[0]} dan CH${channels[1]}`, sidePadding, 34);
 
-                const panels = [
-                    { id: 'historicalVoltageCH1', title: 'CH1 - Tegangan (mV)', x: gap, y: gap + headerHeight },
-                    { id: 'historicalCurrentCH1', title: 'CH1 - Arus (mA)', x: panelWidth + gap * 2, y: gap + headerHeight },
-                    { id: 'historicalVoltageCH2', title: 'CH2 - Tegangan (mV)', x: gap, y: panelHeight + headerHeight + gap * 2 },
-                    { id: 'historicalCurrentCH2', title: 'CH2 - Arus (mA)', x: panelWidth + gap * 2, y: panelHeight + headerHeight + gap * 2 }
-                ];
-
-                panels.forEach(panel => {
-                    const source = document.getElementById(panel.id);
-                    ctx.fillStyle = '#374151';
-                    ctx.font = 'bold 18px Arial';
-                    ctx.fillText(panel.title, panel.x, panel.y - 12);
-                    ctx.drawImage(source, panel.x, panel.y, panelWidth, panelHeight);
+                let y = titleHeight;
+                sourceCanvases.forEach((canvas, index) => {
+                    const channel = channels[Math.floor(index / 2)];
+                    const metric = index % 2 === 0 ? 'Tegangan (mV)' : 'Arus (mA)';
+                    ctx.fillStyle = '#334155';
+                    ctx.font = 'bold 15px Arial, sans-serif';
+                    ctx.fillText(`CH${channel} - ${metric}`, sidePadding, y + 16);
+                    y += 24;
+                    ctx.drawImage(canvas, sidePadding, y, plotWidth, canvas.height);
+                    y += canvas.height + gap;
                 });
 
                 const link = document.createElement('a');
-                link.download = `mfc_grafik_CH1_CH2_${new Date().toISOString().slice(0,10)}.png`;
+                link.download = `mfc_grafik_CH${channels[0]}_CH${channels[1]}_${new Date().toISOString().slice(0,10)}.png`;
                 link.href = output.toDataURL('image/png');
                 link.click();
-                showToast('success', 'Grafik tegangan dan arus CH1 serta CH2 berhasil diunduh.');
+                showToast('success', `Grafik CH${channels[0]} dan CH${channels[1]} berhasil diunduh.`);
             });
         });
 
