@@ -1087,7 +1087,7 @@
             </button>
             <button class="nav-item" data-page="settings">
                 <span class="nav-icon"><i class="fas fa-sliders-h"></i></span>
-                <span>Pengaturan</span>
+                <span>Informasi Sistem</span>
             </button>
         </nav>
         <div class="sidebar-footer">
@@ -3293,7 +3293,7 @@
             document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
             targetNav.classList.add('active');
 
-            const titles = { dashboard: 'Dashboard Monitoring', historical: 'Data Historis', settings: 'Pengaturan Sistem' };
+            const titles = { dashboard: 'Dashboard Monitoring', historical: 'Data Historis', settings: 'Informasi Sistem' };
             $('pageTitle').textContent = titles[page] || 'MFC';
             const actionbar = document.querySelector('.dashboard-actionbar');
             if (actionbar) actionbar.classList.toggle('page-actions-hidden', page === 'settings');
