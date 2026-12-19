@@ -1294,7 +1294,7 @@
                     <i class="fas fa-wave-square"></i>
                     <div>
                         <h3>Pengaturan Rentang Grafik Historis</h3>
-                        <p>Data ditampilkan dari database TiDB. Rentang cepat diperbarui otomatis; rentang khusus mengikuti tanggal yang diterapkan.</p>
+                        <p>Rentang waktu dan kanal ini berlaku serentak untuk grafik, statistik, dan daftar tabel. Data diambil dari TiDB; rentang cepat diperbarui otomatis.</p>
                     </div>
                 </div>
                 <div class="historical-range-content">
@@ -1433,7 +1433,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="statistics-range-note" id="historicalStatisticsNote">Mengikuti rentang waktu dan kanal yang diterapkan pada tabel.</div>
+                <div class="statistics-range-note" id="historicalStatisticsNote">Grafik, statistik, dan daftar tabel mengikuti rentang waktu serta kanal yang sama di atas.</div>
             </section>
 
                 <div class="table-container" id="historicalTableScroll">
@@ -2084,7 +2084,11 @@
                 applyButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memuat...';
             }
 
-            state.historicalData = [];
+            // Simpan ID data sebelumnya sebelum mengambil rentang baru. Data lama
+            // dipertahankan sementara request berjalan agar tabel tidak berkedip/kosong.
+            const previousHistoryIds = new Set(
+                (state.historicalData || []).map(row => String(row.history_id ?? row.historyId ?? ''))
+            );
             state.currentPage = 1;
             const tbody = $('tableBody');
             if (tbody) {
@@ -2123,9 +2127,6 @@
 
                 if (requestId !== historyRangeRequestId) return;
 
-                const previousHistoryIds = new Set(
-                    (state.historicalData || []).map(row => String(row.history_id ?? row.historyId ?? ''))
-                );
                 state.historicalData = rawRows
                     .map(apiRowToDashboardRow)
                     .filter(row => Number.isFinite(getRowTimestamp(row)))
@@ -2146,8 +2147,8 @@
                     : `Rentang diterapkan • TiDB • ${formatHistoricalRangeLabel()} • ${state.historicalData.length.toLocaleString('id-ID')} sampel.`);
 
                 renderHistoricalCharts();
-                const historyScrollBox = $('historicalTableScroll');
-                if (historyScrollBox) historyScrollBox.scrollTop = 0;
+                // Rentang yang baru diterapkan memulai daftar tabel dari baris pertama.
+                // Pembaruan LIVE berikutnya memakai renderTable(true) agar scroll pengguna tetap.
                 renderTable(false);
                 maybeAutoLoadHistoricalTable();
 
@@ -3244,15 +3245,14 @@
             button.addEventListener('click', () => activateHistoricalQuickRange(Number(button.dataset.historicalRange), false));
         });
         $('filterChannel')?.addEventListener('change', async function() {
-            if (historyLiveMode && historyQuickMinutes !== null) {
-                state.filterChannel = this.value || 'all';
-                state.currentPage = 1;
-                renderHistoricalCharts();
-                renderTable();
-                updateHistoricalRangeNote(`Live dari TiDB • kanal ${state.filterChannel === 'all' ? 'Semua' : 'CH' + state.filterChannel} • rentang cepat tetap aktif.`);
-                // Ambil ulang rentang yang sama dengan filter kanal yang baru dipilih.
-                await syncHistoryFromAPI(false, true);
-            }
+            // Filter kanal berlaku untuk grafik, statistik, DAN daftar tabel, baik pada
+            // rentang cepat/live maupun rentang tanggal khusus (snapshot).
+            state.filterChannel = this.value || 'all';
+            state.currentPage = 1;
+            updateHistoricalRangeNote(
+                `${historyLiveMode ? 'LIVE' : 'Rentang tetap'} • memuat ulang ${state.filterChannel === 'all' ? 'semua kanal' : 'CH' + state.filterChannel}...`
+            );
+            await syncHistoryFromAPI(false, true);
         });
 
         // Dashboard: rentang grafik ditetapkan otomatis 1 jam terakhir.
