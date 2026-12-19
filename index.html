@@ -2599,6 +2599,18 @@
         }
 
         $('closeAllRangeModal')?.addEventListener('click', closeAllRangeDataView);
+        // Ekspor seluruh baris yang sedang ditampilkan pada modal rentang data.
+        $('downloadAllRangeCSV')?.addEventListener('click', () => {
+            const data = Array.isArray(allRangeModalData) ? allRangeModalData : [];
+            if (!data.length) {
+                showToast('warning', 'Tidak ada data pada tampilan rentang untuk diekspor.');
+                return;
+            }
+            const fromValue = state.filterFrom || new Date(getRowTimestamp(data[0])).toISOString().slice(0,16);
+            const toValue = state.filterTo || new Date(getRowTimestamp(data[data.length - 1])).toISOString().slice(0,16);
+            downloadHistoryRowsCSV(data, fromValue, toValue);
+            showToast('success', `${data.length.toLocaleString('id-ID')} data pada rentang berhasil diekspor ke CSV.`);
+        });
         $('allRangeScroll')?.addEventListener('scroll', maybeLoadMoreAllRangeRows, { passive: true });
         $('allRangeModal')?.addEventListener('click', event => {
             if (event.target === $('allRangeModal')) closeAllRangeDataView();
@@ -3874,6 +3886,49 @@
             showToast('info', 'Reset tidak tersedia pada halaman Informasi Sistem.');
         }
 
+        // Reset Semua Data menghapus histori di TiDB dan catatan lokal setelah konfirmasi/token.
+        // Operasi tidak dijalankan diam-diam karena penghapusan database bersifat permanen.
+        async function resetAllData() {
+            if (!confirm('Reset Semua Data akan menghapus SELURUH data historis pada TiDB serta log dan cache lokal browser. Tindakan tidak dapat dibatalkan. Lanjutkan?')) return;
+            const token = prompt('Masukkan token reset MFC untuk menghapus seluruh data historis:');
+            if (!token) { showToast('info', 'Reset dibatalkan.'); return; }
+            try {
+                const response = await fetch(HISTORY_API_URL, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Accept': 'application/json' }
+                });
+                let result = {};
+                try { result = await response.json(); } catch (_) {}
+                if (!response.ok || result.success !== true) throw new Error(result.message || `HTTP ${response.status}`);
+
+                [ACTIVITY_LOG_KEY, 'mfc_historical_data', 'mfc_offline_data'].forEach(key => {
+                    try { localStorage.removeItem(key); } catch (error) { console.warn('Tidak dapat menghapus cache:', error); }
+                });
+                state.historicalData = [];
+                state.logs = [];
+                state.currentPage = 1;
+                state.currentData = [null, null, null, null];
+                state.currentFromDevice = [null, null, null, null];
+                state.powerFromDevice = [null, null, null, null];
+                state.resistanceFromDevice = [null, null, null, null];
+                state.realtimeSamples = [];
+                state.realtimeSampleCount = 0;
+                state.realtimeLastTimestamp = null;
+                renderChannels();
+                renderStats();
+                renderHistoricalCharts();
+                renderTable();
+                renderDashboardStatistics();
+                renderLogs();
+                renderMainCharts();
+                closeAllRangeDataView();
+                showToast('success', `Reset semua data berhasil. ${Number(result.deleted || 0).toLocaleString('id-ID')} record TiDB dihapus.`);
+            } catch (error) {
+                console.error('MFC RESET ALL ERROR:', error);
+                showToast('error', `Reset semua data gagal: ${error.message}`);
+            }
+        }
+
         function factoryReset() {
             if (!confirm('Factory Reset akan menghapus konfigurasi dan data MFC dari browser. Lanjutkan?')) return;
             [
@@ -3934,6 +3989,9 @@
             }
         }
         $('downloadPDFBtn')?.addEventListener('click', exportCurrentPagePDF);
+
+        // Ekspos fungsi yang dipanggil oleh atribut onclick pada elemen dinamis/statis.
+        Object.assign(window, { prosesLogin, prosesLogout, applyLogFilter, resetLogFilter, resetAllData, factoryReset, showToast });
 
         // INIT
         // ============================================================
