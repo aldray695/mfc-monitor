@@ -24,6 +24,11 @@ function getTidbPool() {
       throw new Error(`Missing TiDB environment variables: ${missing.join(", ")}`);
     }
 
+    const requestedPoolLimit = Number.parseInt(process.env.DB_POOL_LIMIT || "5", 10);
+    const poolLimit = Number.isFinite(requestedPoolLimit)
+      ? Math.min(10, Math.max(1, requestedPoolLimit))
+      : 5;
+
     tidbPool = mysql.createPool({
       host: process.env.DB_HOST,
       port: Number(process.env.DB_PORT || 4000),
@@ -35,10 +40,12 @@ function getTidbPool() {
       },
 
       waitForConnections: true,
-      connectionLimit: 2,
-      maxIdle: 1,
-      idleTimeout: 5000,
-      queueLimit: 20,
+      // Supports a 3-5 message in-flight window without creating a new
+      // TCP/TLS connection for every record. Can be tuned in Vercel env.
+      connectionLimit: poolLimit,
+      maxIdle: Math.min(5, poolLimit),
+      idleTimeout: 15000,
+      queueLimit: 50,
       connectTimeout: 10000,
       enableKeepAlive: true,
       keepAliveInitialDelay: 0,
@@ -51,9 +58,10 @@ function getTidbPool() {
 // Reuse HTTPS/TLS connections when publishing ACKs to EMQX.
 const emqxHttpsAgent = new https.Agent({
   keepAlive: true,
-  maxSockets: 4,
-  maxFreeSockets: 2,
-  timeout: 10000,
+  // Multiple ACKs in a batch can share TLS connections.
+  maxSockets: 10,
+  maxFreeSockets: 5,
+  timeout: 15000,
 });
 
 // =====================================================
@@ -282,6 +290,357 @@ function publishEmqxAck({ deviceId, recordId, ackStatus }) {
   });
 }
 
+
+
+// =====================================================
+// 2C. VALIDASI DAN PROSES BATCH 1-10 RECORD
+// =====================================================
+const MAX_BATCH_RECORDS = 10;
+
+function prepareBatchRecord(item, index) {
+  if (!item || typeof item !== "object" || Array.isArray(item)) {
+    return { error: `Record ${index + 1} must be a JSON object` };
+  }
+
+  if (!Array.isArray(item.channels) || item.channels.length !== 4) {
+    return { error: `Record ${index + 1} must contain exactly 4 channels` };
+  }
+
+  const normalized = normalizeChannels(item.channels);
+  if (normalized.error) {
+    return { error: `Record ${index + 1}: ${normalized.error}` };
+  }
+
+  if (item.timestamp === undefined || item.timestamp === null || item.timestamp === "") {
+    return { error: `Record ${index + 1}: timestamp is required` };
+  }
+
+  let measuredAt;
+  try {
+    measuredAt = toWIBDateTime(item.timestamp);
+  } catch (error) {
+    return { error: `Record ${index + 1}: ${error.message}` };
+  }
+
+  const messageId = String(item.record_id || "").trim();
+  if (!messageId || messageId.length > 64 || !/^[A-Za-z0-9_-]+$/.test(messageId)) {
+    return { error: `Record ${index + 1}: invalid or missing record_id` };
+  }
+
+  const deviceId = String(item.device_id || "MFC-DAQ-001").trim();
+  if (!/^[A-Za-z0-9_-]{1,48}$/.test(deviceId)) {
+    return { error: `Record ${index + 1}: invalid device_id` };
+  }
+
+  const [ch1, ch2, ch3, ch4] = normalized.channels;
+  return {
+    data: item,
+    messageId,
+    deviceId,
+    measuredAt,
+    channels: normalized.channels,
+    ch1, ch2, ch3, ch4,
+  };
+}
+
+function sameStoredRecord(existing, record) {
+  const sameValue = (a, b, tolerance = 0.001) => {
+    if (a === null || b === null) return a === null && b === null;
+    return Math.abs(Number(a) - Number(b)) <= tolerance;
+  };
+
+  return (
+    existing.measured_at_text === record.measuredAt &&
+    sameValue(existing.ch1_voltage_mv, record.ch1.voltage, 0.01) &&
+    sameValue(existing.ch1_current_ma, record.ch1.current) &&
+    sameValue(existing.ch2_voltage_mv, record.ch2.voltage, 0.01) &&
+    sameValue(existing.ch2_current_ma, record.ch2.current) &&
+    sameValue(existing.ch3_voltage_mv, record.ch3.voltage, 0.01) &&
+    sameValue(existing.ch3_current_ma, record.ch3.current) &&
+    sameValue(existing.ch4_voltage_mv, record.ch4.voltage, 0.01) &&
+    sameValue(existing.ch4_current_ma, record.ch4.current)
+  );
+}
+
+async function handleBatchRecords(rawRecords, requestStartedAt) {
+  if (!Array.isArray(rawRecords) || rawRecords.length < 1 || rawRecords.length > MAX_BATCH_RECORDS) {
+    return {
+      statusCode: 400,
+      body: {
+        success: false,
+        ack: false,
+        message: `Batch must contain between 1 and ${MAX_BATCH_RECORDS} records`,
+        max_batch_records: MAX_BATCH_RECORDS,
+      },
+    };
+  }
+
+  const records = [];
+  const seenIds = new Set();
+  for (let i = 0; i < rawRecords.length; i++) {
+    const prepared = prepareBatchRecord(rawRecords[i], i);
+    if (prepared.error) {
+      return {
+        statusCode: 400,
+        body: { success: false, ack: false, message: prepared.error },
+      };
+    }
+    if (seenIds.has(prepared.messageId)) {
+      return {
+        statusCode: 400,
+        body: {
+          success: false,
+          ack: false,
+          message: "Duplicate record_id inside the same batch",
+          record_id: prepared.messageId,
+        },
+      };
+    }
+    seenIds.add(prepared.messageId);
+    records.push(prepared);
+  }
+
+  let connection;
+  const dbStartedAt = Date.now();
+  const results = records.map((record) => ({
+    record_id: record.messageId,
+    device_id: record.deviceId,
+    status: "pending",
+  }));
+
+  try {
+    const acquireStartedAt = Date.now();
+    connection = await getTidbPool().getConnection();
+    const acquireMs = Date.now() - acquireStartedAt;
+
+    const sessionStartedAt = Date.now();
+    await connection.query("SET time_zone = '+07:00'");
+    const sessionMs = Date.now() - sessionStartedAt;
+
+    const ids = records.map((record) => record.messageId);
+    const idPlaceholders = ids.map(() => "?").join(", ");
+
+    // First read identifies already-stored IDs and catches conflicts before insert.
+    const selectExistingStartedAt = Date.now();
+    const [existingRows] = await connection.execute(
+      `SELECT
+        message_id,
+        CAST(measured_at AS CHAR) AS measured_at_text,
+        ch1_voltage_mv, ch1_current_ma,
+        ch2_voltage_mv, ch2_current_ma,
+        ch3_voltage_mv, ch3_current_ma,
+        ch4_voltage_mv, ch4_current_ma
+      FROM mfc_history
+      WHERE message_id IN (${idPlaceholders})`,
+      ids
+    );
+    const selectExistingMs = Date.now() - selectExistingStartedAt;
+
+    const existingById = new Map(existingRows.map((row) => [String(row.message_id), row]));
+    const newRecords = [];
+    const conflicts = [];
+
+    for (let i = 0; i < records.length; i++) {
+      const record = records[i];
+      const existing = existingById.get(record.messageId);
+
+      if (existing) {
+        if (sameStoredRecord(existing, record)) {
+          results[i].status = "already_stored";
+        } else {
+          results[i].status = "conflict";
+          conflicts.push({ record_id: record.messageId, device_id: record.deviceId });
+        }
+      } else {
+        newRecords.push(record);
+      }
+    }
+
+    let insertAffectedRows = 0;
+    let insertMs = 0;
+
+    if (newRecords.length > 0) {
+      const rowSql = "(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'valid')";
+      const valuesSql = newRecords.map(() => rowSql).join(", ");
+      const insertValues = [];
+
+      for (const record of newRecords) {
+        insertValues.push(
+          record.messageId,
+          record.measuredAt,
+          record.ch1.voltage, record.ch1.current,
+          record.ch2.voltage, record.ch2.current,
+          record.ch3.voltage, record.ch3.current,
+          record.ch4.voltage, record.ch4.current
+        );
+      }
+
+      const insertStartedAt = Date.now();
+      // INSERT IGNORE handles a simultaneous retry/race on UNIQUE(message_id).
+      // A follow-up SELECT verifies the final stored values before any ACK is sent.
+      const [insertResult] = await connection.execute(
+        `INSERT IGNORE INTO mfc_history (
+          message_id, measured_at,
+          ch1_voltage_mv, ch1_current_ma,
+          ch2_voltage_mv, ch2_current_ma,
+          ch3_voltage_mv, ch3_current_ma,
+          ch4_voltage_mv, ch4_current_ma,
+          status
+        ) VALUES ${valuesSql}`,
+        insertValues
+      );
+      insertAffectedRows = Number(insertResult.affectedRows || 0);
+      insertMs = Date.now() - insertStartedAt;
+
+      const verifyStartedAt = Date.now();
+      const newIds = newRecords.map((record) => record.messageId);
+      const newPlaceholders = newIds.map(() => "?").join(", ");
+      const [verifiedRows] = await connection.execute(
+        `SELECT
+          message_id,
+          CAST(measured_at AS CHAR) AS measured_at_text,
+          ch1_voltage_mv, ch1_current_ma,
+          ch2_voltage_mv, ch2_current_ma,
+          ch3_voltage_mv, ch3_current_ma,
+          ch4_voltage_mv, ch4_current_ma
+        FROM mfc_history
+        WHERE message_id IN (${newPlaceholders})`,
+        newIds
+      );
+      const verifiedById = new Map(verifiedRows.map((row) => [String(row.message_id), row]));
+
+      for (const record of newRecords) {
+        const existing = verifiedById.get(record.messageId);
+        const index = records.findIndex((item) => item.messageId === record.messageId);
+        if (!existing) {
+          results[index].status = "not_stored";
+          conflicts.push({ record_id: record.messageId, device_id: record.deviceId, reason: "record_not_found_after_insert" });
+          continue;
+        }
+        if (!sameStoredRecord(existing, record)) {
+          results[index].status = "conflict";
+          conflicts.push({ record_id: record.messageId, device_id: record.deviceId });
+          continue;
+        }
+        results[index].status = existingById.has(record.messageId) ? "already_stored" : "stored";
+      }
+
+      var verifyMs = Date.now() - verifyStartedAt;
+    } else {
+      var verifyMs = 0;
+    }
+
+    console.log("MFC BATCH DB COMPLETE:", {
+      batch_count: records.length,
+      inserted_count: insertAffectedRows,
+      existing_count: existingRows.length,
+      conflict_count: conflicts.length,
+      acquire_ms: acquireMs,
+      session_setup_ms: sessionMs,
+      initial_select_ms: selectExistingMs,
+      insert_ms: insertMs,
+      verify_ms: verifyMs,
+      db_total_ms: Date.now() - dbStartedAt,
+    });
+  } finally {
+    if (connection) {
+      connection.release();
+      connection = null;
+    }
+  }
+
+  const validForAck = records.filter((record) => {
+    const result = results.find((item) => item.record_id === record.messageId);
+    return result && (result.status === "stored" || result.status === "already_stored");
+  });
+
+  // Publish per-record ACKs concurrently. Each ACK retains its own record_id;
+  // ESP32 can acknowledge records independently and advance its checkpoint safely.
+  const ackStartedAt = Date.now();
+  const ackOutcomes = await Promise.allSettled(
+    validForAck.map((record) => publishEmqxAck({
+      deviceId: record.deviceId,
+      recordId: record.messageId,
+      ackStatus: results.find((item) => item.record_id === record.messageId).status,
+    }))
+  );
+
+  const ackFailures = [];
+  let ackSuccessCount = 0;
+  ackOutcomes.forEach((outcome, index) => {
+    const record = validForAck[index];
+    if (outcome.status === "fulfilled") {
+      ackSuccessCount++;
+      console.log("MFC BATCH ACK PUBLISHED:", {
+        topic: outcome.value.topic,
+        record_id: record.messageId,
+        device_id: record.deviceId,
+        emqx_http_status: outcome.value.statusCode,
+      });
+    } else {
+      ackFailures.push({
+        record_id: record.messageId,
+        device_id: record.deviceId,
+        message: outcome.reason?.message || "Unknown EMQX publish error",
+      });
+    }
+  });
+
+  const totalMs = Date.now() - requestStartedAt;
+  console.log("MFC BATCH COMPLETE:", {
+    batch_count: records.length,
+    ack_success_count: ackSuccessCount,
+    ack_failure_count: ackFailures.length,
+    conflict_count: conflicts.length,
+    ack_publish_ms: Date.now() - ackStartedAt,
+    total_ms: totalMs,
+  });
+
+  if (ackFailures.length > 0) {
+    return {
+      statusCode: 502,
+      body: {
+        success: false,
+        ack: false,
+        batch: true,
+        message: "Some MQTT ACK messages could not be published; retry the same batch",
+        records: results,
+        ack_failures: ackFailures,
+        processing_duration_ms: totalMs,
+      },
+    };
+  }
+
+  if (conflicts.length > 0) {
+    return {
+      statusCode: 409,
+      body: {
+        success: false,
+        ack: false,
+        batch: true,
+        message: "Some record_id values conflict with data already stored",
+        records: results,
+        conflicts,
+        processing_duration_ms: totalMs,
+      },
+    };
+  }
+
+  return {
+    statusCode: 200,
+    body: {
+      success: true,
+      ack: true,
+      batch: true,
+      batch_count: records.length,
+      ack_count: ackSuccessCount,
+      records: results,
+      processing_duration_ms: totalMs,
+    },
+  };
+}
+
+
 // =====================================================
 // 3. API HANDLER
 // =====================================================
@@ -331,7 +690,20 @@ module.exports = async function handler(req, res) {
       }
     }
 
-    if (!data || typeof data !== "object") {
+    // Backward-compatible input shapes:
+    // 1) Existing single-record object: { device_id, record_id, timestamp, channels }
+    // 2) Batch envelope: { records: [record1, ...] }
+    // 3) Bare JSON array: [record1, record2, ...]
+    const batchRecords = Array.isArray(data)
+      ? data
+      : (data && Array.isArray(data.records) ? data.records : null);
+
+    if (batchRecords !== null) {
+      const batchResult = await handleBatchRecords(batchRecords, requestStartedAt);
+      return res.status(batchResult.statusCode).json(batchResult.body);
+    }
+
+    if (!data || typeof data !== "object" || Array.isArray(data)) {
       return res.status(400).json({
         success: false,
         message: "Invalid payload",
@@ -909,5 +1281,8 @@ return res.status(200).json({
 module.exports._helpers = {
   toWIBDateTime,
   resolveMessageId,
-  normalizeChannels
+  normalizeChannels,
+  prepareBatchRecord,
+  sameStoredRecord,
+  MAX_BATCH_RECORDS
 };
