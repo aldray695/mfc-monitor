@@ -3758,14 +3758,7 @@
                             const packetDate = new Date(packetTime);
                             const realtimeTimestamp = Number.isNaN(packetDate.getTime()) ? new Date() : packetDate;
                             const timestampISO = realtimeTimestamp.toISOString();
-                            const sampleMessageId = message.message_id ?? message.messageId ?? message.seq ?? message.sequence ?? null;
-                            // Simpan sampel MQTT ke TiDB. Jika API/jaringan gagal, antrekan dicoba ulang.
-                            enqueueHistoryWrite(buildHistoryApiPayload(
-                                message,
-                                newData,
-                                state.currentFromDevice,
-                                realtimeTimestamp
-                            ));
+                            const sampleMessageId = message.record_id ?? message.message_id ?? message.messageId ?? message.seq ?? message.sequence ?? null;
                             const sampleKey = sampleMessageId !== null
                                 ? `id:${sampleMessageId}`
                                 : `time:${timestampISO}|${newData.map(v => Number.isFinite(Number(v)) ? Number(v) : 'null').join(',')}`;
