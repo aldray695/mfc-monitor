@@ -1,5 +1,6 @@
 const mysql = require("mysql2/promise");
 const crypto = require("crypto");
+const https = require("https");
 
 // =====================================================
 // 1. KONVERSI TIMESTAMP KE DATETIME WIB
@@ -141,6 +142,91 @@ function normalizeChannels(channels) {
     channels: [1, 2, 3, 4].map(channel => result.get(channel))
   };
 }
+
+// =====================================================
+// 2B. MENGIRIM ACK KEMBALI KE ESP32 MELALUI EMQX
+// =====================================================
+function publishEmqxAck({ deviceId, recordId, ackStatus }) {
+  const apiBase = String(process.env.EMQX_API_URL || "").trim().replace(/\/+$/, "");
+  const appId = String(process.env.EMQX_APP_ID || "").trim();
+  const appSecret = String(process.env.EMQX_APP_SECRET || "");
+  const topicPrefix = String(
+    process.env.EMQX_ACK_TOPIC_PREFIX || "mfc/ack"
+  ).trim().replace(/^\/+|\/+$/g, "");
+
+  if (!apiBase || !appId || !appSecret || !topicPrefix) {
+    throw new Error("EMQX ACK environment variables are incomplete");
+  }
+
+  const publishUrl = new URL(`${apiBase}/publish`);
+  if (publishUrl.protocol !== "https:") {
+    throw new Error("EMQX_API_URL must use HTTPS");
+  }
+
+  const topic = `${topicPrefix}/${deviceId}`;
+  const ackMessage = {
+    ack: true,
+    success: true,
+    device_id: deviceId,
+    record_id: recordId,
+    ack_status: ackStatus,
+  };
+
+  const requestBody = Buffer.from(JSON.stringify({
+    topic,
+    qos: 1,
+    retain: false,
+    payload_encoding: "plain",
+    payload: JSON.stringify(ackMessage),
+  }));
+
+  const authorization = Buffer.from(`${appId}:${appSecret}`).toString("base64");
+
+  return new Promise((resolve, reject) => {
+    const request = https.request(
+      publishUrl,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Basic ${authorization}`,
+          "Content-Type": "application/json",
+          "Content-Length": requestBody.length,
+        },
+        timeout: 7000,
+      },
+      (response) => {
+        const chunks = [];
+
+        response.on("data", (chunk) => chunks.push(Buffer.from(chunk)));
+        response.on("end", () => {
+          const responseBody = Buffer.concat(chunks).toString("utf8");
+          const statusCode = response.statusCode || 0;
+
+          // EMQX documents 200 as delivered to a subscriber.
+          // 202 means there was no matching subscriber, so do not
+          // report the transaction as fully acknowledged to the ESP32.
+          if (statusCode !== 200) {
+            reject(new Error(
+              `EMQX publish failed (HTTP ${statusCode}): ${responseBody.slice(0, 300)}`
+            ));
+            return;
+          }
+
+          resolve({ topic, statusCode, responseBody });
+        });
+      }
+    );
+
+    request.on("error", reject);
+    request.on("timeout", () => {
+      request.destroy(new Error("EMQX publish request timed out"));
+    });
+
+    request.write(requestBody);
+    request.end();
+  });
+}
+
 // =====================================================
 // 3. API HANDLER
 // =====================================================
@@ -406,8 +492,19 @@ if (
   });
 }
 
-// Gunakan ID asli dari perangkat.
+// Gunakan ID asli dari perangkat. Device ID dipakai untuk topic ACK.
 const messageId = recordId;
+const deviceId = String(data.device_id || "MFC-DAQ-001").trim();
+
+if (!/^[A-Za-z0-9_-]{1,48}$/.test(deviceId)) {
+  return res.status(400).json({
+    success: false,
+    ack: false,
+    message: "Invalid device_id",
+    error_code: "INVALID_DEVICE_ID",
+  });
+}
+
 console.log("MFC RECORD CHECK:", {
   record_id: messageId,
   device: data.device,
@@ -590,7 +687,7 @@ try {
 }
 
 // =================================================
-// 13. HASIL PENYIMPANAN DAN ACK
+// 13. TERBITKAN MQTT ACK SETELAH DATA AMAN DI TIDB
 // =================================================
 
 console.log("MFC HISTORY RESULT:", {
@@ -599,6 +696,45 @@ console.log("MFC HISTORY RESULT:", {
   saved,
   duplicate,
 });
+
+// ACK juga dikirim untuk duplicate yang sudah diverifikasi identik.
+// Konflik record_id sudah return 409 di atas, jadi tidak pernah mendapat ACK sukses.
+const ackStatus = duplicate ? "already_stored" : "stored";
+
+try {
+  const ackPublish = await publishEmqxAck({
+    deviceId,
+    recordId: messageId,
+    ackStatus,
+  });
+
+  console.log("MFC MQTT ACK PUBLISHED:", {
+    topic: ackPublish.topic,
+    device_id: deviceId,
+    record_id: messageId,
+    ack_status: ackStatus,
+    emqx_http_status: ackPublish.statusCode,
+  });
+} catch (ackError) {
+  console.error("MFC MQTT ACK PUBLISH FAILED:", {
+    device_id: deviceId,
+    record_id: messageId,
+    message: ackError.message,
+  });
+
+  // Data mungkin sudah tersimpan di TiDB. ESP32 akan mengirim ulang record
+  // yang sama; jalur duplicate di atas akan memeriksa data lalu mencoba ACK lagi.
+  return res.status(502).json({
+    success: false,
+    ack: false,
+    saved,
+    duplicate,
+    device_id: deviceId,
+    record_id: messageId,
+    message: "Data processed but MQTT ACK could not be delivered",
+    error_code: "EMQX_ACK_PUBLISH_FAILED",
+  });
+}
 
 // Jika data sudah pernah tersimpan dan isinya sama.
 if (duplicate) {
@@ -609,6 +745,8 @@ if (duplicate) {
     duplicate: true,
     ack_status: "already_stored",
     device: data.device || null,
+    device_id: deviceId,
+    record_id: messageId,
     message_id: messageId,
     measured_at: measuredAt,
     message: "Duplicate data already stored",
@@ -623,6 +761,8 @@ return res.status(200).json({
   duplicate: false,
   ack_status: "stored",
   device: data.device || null,
+  device_id: deviceId,
+  record_id: messageId,
   message_id: messageId,
   measured_at: measuredAt,
 
