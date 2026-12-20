@@ -402,6 +402,26 @@
         .settings-card h3 { font-size: 16px; font-weight: 600; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; color: var(--text-primary); }
         .settings-card.danger { border-color: rgba(192, 57, 43, 0.3); }
         .settings-card.danger h3 { color: var(--unand-red); }
+        /* Kartu kapasitas TiDB ditambahkan terpisah agar tampilan Informasi Sistem lama tetap utuh. */
+        .tidb-card-header { display:flex; align-items:flex-start; justify-content:space-between; gap:14px; flex-wrap:wrap; }
+        .tidb-card-description { color:var(--text-secondary); font-size:12px; margin-top:2px; }
+        .tidb-card-actions { display:flex; align-items:center; gap:9px; flex-wrap:wrap; }
+        .tidb-refresh-button { display:inline-flex; align-items:center; gap:7px; padding:7px 12px; font-size:12px; }
+        .tidb-refresh-button:disabled { opacity:.6; cursor:wait; }
+        .tidb-capacity-grid { margin-top:14px; }
+        .tidb-usage-panel { margin-top:14px; padding:14px 16px; border:1px solid var(--border-color); border-radius:10px; background:var(--bg-primary); }
+        .tidb-usage-heading { display:flex; justify-content:space-between; align-items:center; gap:12px; color:var(--text-secondary); font-size:12px; font-weight:600; margin-bottom:9px; }
+        .tidb-usage-heading strong { color:var(--text-primary); font-size:14px; font-variant-numeric:tabular-nums; }
+        .tidb-progress-track { height:11px; width:100%; overflow:hidden; border-radius:999px; background:#e2e8f0; }
+        .tidb-progress-fill { height:100%; width:0%; border-radius:999px; background:var(--unand-green); transition:width .25s ease, background .25s ease; }
+        .tidb-capacity-detail { margin-top:8px; color:var(--text-secondary); font-size:11px; line-height:1.5; }
+        .tidb-meta-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin-top:12px; }
+        .tidb-meta-grid > div { display:flex; flex-direction:column; gap:4px; min-width:0; padding:10px 12px; border:1px solid var(--border-color); border-radius:8px; background:#fff; }
+        .tidb-meta-label { color:var(--text-muted); font-size:10px; font-weight:600; text-transform:uppercase; letter-spacing:.35px; }
+        .tidb-meta-grid strong { color:var(--text-primary); font-size:13px; overflow-wrap:anywhere; }
+        .tidb-capacity-note { margin-top:11px; color:var(--text-muted); font-size:10px; line-height:1.5; }
+        .tidb-capacity-note i { color:var(--unand-green); margin-right:4px; }
+        @media (max-width:700px) { .tidb-meta-grid { grid-template-columns:1fr; } .tidb-card-actions { width:100%; justify-content:space-between; } }
         .settings-group { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
         .settings-group label { min-width: 140px; font-size: 14px; color: var(--text-secondary); font-weight: 500; }
         .duration-unlimited-option { display: inline-flex; align-items: center; gap: 8px; min-width: unset !important; cursor: pointer; }
@@ -1571,6 +1591,59 @@
                         </div>
                     </div>
 
+                </div>
+
+                <!-- TiDB Database Capacity: card tambahan, tidak mengubah Informasi SD Card -->
+                <div class="settings-card tidb-capacity-card" id="tidbCapacityCard">
+                    <div class="tidb-card-header">
+                        <div>
+                            <h3 style="margin-bottom:4px;"><i class="fas fa-database" style="color:var(--unand-green);"></i> Kapasitas Database TiDB</h3>
+                            <p class="tidb-card-description">Informasi ukuran penyimpanan database MFC yang dibaca langsung dari TiDB Cloud.</p>
+                        </div>
+                        <div class="tidb-card-actions">
+                            <span id="tidbCapacityStatus" class="status-badge warning"><i class="fas fa-clock"></i> Menunggu pemeriksaan</span>
+                            <button class="btn-secondary tidb-refresh-button" id="refreshTidbCapacity" type="button">
+                                <i class="fas fa-sync-alt"></i> Perbarui
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="device-info-grid tidb-capacity-grid">
+                        <div class="device-info-item">
+                            <span class="info-label"><i class="fas fa-server"></i> Database</span>
+                            <span class="info-value" id="tidbDatabaseName">--</span>
+                        </div>
+                        <div class="device-info-item">
+                            <span class="info-label"><i class="fas fa-chart-pie"></i> Batas Kapasitas</span>
+                            <span class="info-value" id="tidbTotalCapacity">--</span>
+                        </div>
+                        <div class="device-info-item">
+                            <span class="info-label"><i class="fas fa-database"></i> Estimasi Terpakai</span>
+                            <span class="info-value" id="tidbUsedCapacity">--</span>
+                        </div>
+                        <div class="device-info-item">
+                            <span class="info-label"><i class="fas fa-hdd"></i> Estimasi Tersisa</span>
+                            <span class="info-value" id="tidbFreeCapacity">--</span>
+                        </div>
+                    </div>
+
+                    <div class="tidb-usage-panel">
+                        <div class="tidb-usage-heading">
+                            <span>Penggunaan terhadap batas kapasitas</span>
+                            <strong id="tidbUsagePercent">--</strong>
+                        </div>
+                        <div class="tidb-progress-track" role="progressbar" aria-label="Penggunaan kapasitas TiDB" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="tidbUsageProgress">
+                            <div class="tidb-progress-fill" id="tidbUsageBar"></div>
+                        </div>
+                        <p class="tidb-capacity-detail" id="tidbCapacityDetail">Menunggu data kapasitas dari API TiDB.</p>
+                    </div>
+
+                    <div class="tidb-meta-grid">
+                        <div><span class="tidb-meta-label">Jumlah data historis</span><strong id="tidbHistoryRows">--</strong></div>
+                        <div><span class="tidb-meta-label">Jumlah tabel</span><strong id="tidbTableCount">--</strong></div>
+                        <div><span class="tidb-meta-label">Pembaruan terakhir</span><strong id="tidbCapacityUpdated">--</strong></div>
+                    </div>
+                    <p class="tidb-capacity-note"><i class="fas fa-info-circle"></i> Ukuran terpakai merupakan estimasi total DATA_LENGTH + INDEX_LENGTH. Batas dan sisa kapasitas ditampilkan jika DB_STORAGE_LIMIT_GB sudah diatur di Environment Variables Vercel sesuai kuota cluster TiDB.</p>
                 </div>
 
                 <!-- Device Info: identitas perangkat dengan empat kelompok collapsible -->
@@ -3460,6 +3533,10 @@
             }
             closeSidebar();
 
+            if (page === 'settings') {
+                loadTiDBStorageInfo();
+            }
+
             if (page === 'historical') {
                 // Pertama kali masuk: tampilkan 1 jam terakhir dari TiDB secara otomatis.
                 // Bila sebelumnya memakai preset live, segarkan lagi window-nya; rentang
@@ -3539,6 +3616,13 @@
                 pollHistoricalLiveData();
             }
         }, 5000);
+        // Kapasitas TiDB diperbarui berkala hanya saat halaman Informasi Sistem aktif.
+        setInterval(() => {
+            if (document.visibilityState === 'visible' && $('page-settings')?.classList.contains('active')) {
+                loadTiDBStorageInfo();
+            }
+        }, 60000);
+
         setInterval(() => {
             const esp32Aktif = lastDeviceTime > 0 && (Date.now() - lastDeviceTime) <= ESP32_TIMEOUT_MS;
             if (!esp32Aktif && !isDeviceOffline && lastDeviceTime > 0) {
@@ -3682,6 +3766,156 @@
                 statusEl.innerHTML = '<i class="fas fa-check-circle"></i> Normal';
             }
         }
+
+        // ============================================================
+        // KAPASITAS DATABASE TiDB (GET /api/mfc/database-status)
+        // Tidak mengubah sumber data atau tampilan Informasi SD Card.
+        // ============================================================
+        const TIDB_STATUS_API_URL = '/api/mfc/database-status';
+        let tidbStatusRequestInProgress = false;
+        let tidbStatusLastUpdatedAt = 0;
+
+        function formatTiDBBytes(bytes) {
+            const value = Number(bytes);
+            if (!Number.isFinite(value) || value < 0) return '--';
+            if (value === 0) return '0 B';
+            const units = ['B', 'KiB', 'MiB', 'GiB', 'TiB'];
+            const index = Math.min(Math.floor(Math.log(value) / Math.log(1024)), units.length - 1);
+            return `${(value / Math.pow(1024, index)).toFixed(index === 0 ? 0 : 2)} ${units[index]}`;
+        }
+
+        function setTiDBStatusBadge(status, message) {
+            const statusEl = $('tidbCapacityStatus');
+            if (!statusEl) return;
+
+            const presets = {
+                normal: ['status-badge ok', '<i class="fas fa-check-circle"></i> Normal'],
+                warning: ['status-badge warning', '<i class="fas fa-exclamation-circle"></i> Mendekati batas'],
+                critical: ['status-badge error', '<i class="fas fa-exclamation-triangle"></i> Kritis'],
+                full: ['status-badge error', '<i class="fas fa-times-circle"></i> Penuh'],
+                unconfigured: ['status-badge warning', '<i class="fas fa-sliders-h"></i> Batas belum diatur'],
+                unavailable: ['status-badge error', '<i class="fas fa-unlink"></i> Tidak tersedia']
+            };
+
+            const selected = presets[status] || presets.unavailable;
+            statusEl.className = selected[0];
+            statusEl.innerHTML = message || selected[1];
+        }
+
+        function renderTiDBStorageInfo(data) {
+            const databaseEl = $('tidbDatabaseName');
+            const totalEl = $('tidbTotalCapacity');
+            const usedEl = $('tidbUsedCapacity');
+            const freeEl = $('tidbFreeCapacity');
+            const percentEl = $('tidbUsagePercent');
+            const progressEl = $('tidbUsageProgress');
+            const barEl = $('tidbUsageBar');
+            const detailEl = $('tidbCapacityDetail');
+
+            const estimatedBytes = Number(data.estimatedBytes);
+            const hasEstimate = Number.isFinite(estimatedBytes) && estimatedBytes >= 0;
+            const limitBytes = Number(data.limitBytes);
+            const hasLimit = Number.isFinite(limitBytes) && limitBytes > 0;
+            const usagePercent = data.usagePercent === null || data.usagePercent === undefined
+                ? null : Number(data.usagePercent);
+
+            if (databaseEl) databaseEl.textContent = data.database || '--';
+            if (usedEl) usedEl.textContent = hasEstimate ? formatTiDBBytes(estimatedBytes) : '--';
+            if ($('tidbHistoryRows')) $('tidbHistoryRows').textContent =
+                Number.isFinite(Number(data.historyRows)) ? Number(data.historyRows).toLocaleString('id-ID') : '--';
+            if ($('tidbTableCount')) $('tidbTableCount').textContent =
+                Number.isFinite(Number(data.tableCount)) ? Number(data.tableCount).toLocaleString('id-ID') : '--';
+
+            if (hasLimit) {
+                if (totalEl) totalEl.textContent = `${Number(data.limitGiB).toLocaleString('id-ID', { maximumFractionDigits: 2 })} GiB`;
+                const freeBytes = Math.max(0, limitBytes - (hasEstimate ? estimatedBytes : 0));
+                if (freeEl) freeEl.textContent = formatTiDBBytes(freeBytes);
+                const safePercent = Number.isFinite(usagePercent)
+                    ? Math.max(0, Math.min(100, usagePercent)) : null;
+                if (percentEl) percentEl.textContent = safePercent === null ? '--' : `${usagePercent.toFixed(2)}%`;
+                if (barEl) {
+                    barEl.style.width = `${safePercent ?? 0}%`;
+                    barEl.style.background = data.status === 'full' || data.status === 'critical'
+                        ? '#dc2626' : data.status === 'warning' ? '#d97706' : 'var(--unand-green)';
+                }
+                if (progressEl) progressEl.setAttribute('aria-valuenow', String(safePercent ?? 0));
+                if (detailEl) {
+                    detailEl.textContent = hasEstimate
+                        ? `${formatTiDBBytes(estimatedBytes)} terpakai dari batas ${formatTiDBBytes(limitBytes)}. Sisa estimasi ${formatTiDBBytes(freeBytes)}.`
+                        : 'Batas kapasitas tersedia, tetapi ukuran penggunaan belum dapat dibaca.';
+                }
+            } else {
+                if (totalEl) totalEl.textContent = 'Belum diatur';
+                if (freeEl) freeEl.textContent = '--';
+                if (percentEl) percentEl.textContent = '--';
+                if (barEl) { barEl.style.width = '0%'; barEl.style.background = 'var(--unand-green)'; }
+                if (progressEl) progressEl.setAttribute('aria-valuenow', '0');
+                if (detailEl) {
+                    detailEl.textContent = `Estimasi penggunaan database: ${hasEstimate ? formatTiDBBytes(estimatedBytes) : '--'}. Untuk menghitung sisa dan persentase, atur DB_STORAGE_LIMIT_GB di Vercel sesuai batas penyimpanan cluster TiDB.`;
+                }
+            }
+
+            const measuredAt = data.measuredAt ? new Date(data.measuredAt) : new Date();
+            if ($('tidbCapacityUpdated')) {
+                $('tidbCapacityUpdated').textContent = Number.isNaN(measuredAt.getTime())
+                    ? 'Waktu tidak tersedia'
+                    : measuredAt.toLocaleString('id-ID', { hour12: false });
+            }
+
+            if (data.status === 'normal') setTiDBStatusBadge('normal');
+            else if (data.status === 'warning') setTiDBStatusBadge('warning');
+            else if (data.status === 'critical') setTiDBStatusBadge('critical');
+            else if (data.status === 'full') setTiDBStatusBadge('full');
+            else setTiDBStatusBadge('unconfigured');
+        }
+
+        async function loadTiDBStorageInfo(force = false) {
+            if (tidbStatusRequestInProgress) return;
+            if (!force && tidbStatusLastUpdatedAt && Date.now() - tidbStatusLastUpdatedAt < 45000) return;
+
+            tidbStatusRequestInProgress = true;
+            const refreshButton = $('refreshTidbCapacity');
+            if (refreshButton) {
+                refreshButton.disabled = true;
+                refreshButton.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Memuat';
+            }
+
+            try {
+                const response = await fetch(TIDB_STATUS_API_URL, {
+                    method: 'GET',
+                    cache: 'no-store',
+                    headers: { 'Accept': 'application/json' }
+                });
+
+                let result = {};
+                try { result = await response.json(); } catch (_) {}
+
+                if (!response.ok || result.success !== true) {
+                    throw new Error(result.message || `API TiDB mengembalikan HTTP ${response.status}`);
+                }
+
+                renderTiDBStorageInfo(result);
+                setTiDBStatusBadge(result.status);
+                tidbStatusLastUpdatedAt = Date.now();
+            } catch (error) {
+                console.error('MFC TiDB STORAGE STATUS ERROR:', error);
+                setTiDBStatusBadge('unavailable');
+                if ($('tidbCapacityDetail')) {
+                    $('tidbCapacityDetail').textContent = `Gagal membaca kapasitas TiDB: ${error.message}. Periksa endpoint /api/mfc/database-status dan log Vercel.`;
+                }
+                if ($('tidbCapacityUpdated')) {
+                    $('tidbCapacityUpdated').textContent = 'Gagal diperbarui';
+                }
+            } finally {
+                tidbStatusRequestInProgress = false;
+                if (refreshButton) {
+                    refreshButton.disabled = false;
+                    refreshButton.innerHTML = '<i class="fas fa-sync-alt"></i> Perbarui';
+                }
+            }
+        }
+
+        $('refreshTidbCapacity')?.addEventListener('click', () => loadTiDBStorageInfo(true));
 
         // ============================================================
         // IDENTITAS PERANGKAT ESP32 (MQTT: mfc/device)
