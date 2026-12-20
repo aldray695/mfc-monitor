@@ -745,6 +745,9 @@
         .plot-range-apply { background:var(--unand-green); color:#fff; }
         .plot-range-note { margin-top:10px; font-size:11px; color:var(--text-secondary); }
 
+        .historical-range-presets { margin: 0 0 14px; }
+        .historical-range-presets .plot-preset { min-width: 70px; }
+        .historical-range-presets .plot-preset:focus-visible { outline: 3px solid rgba(26,138,63,.22); outline-offset: 2px; }
         .historical-range-content {
             display:grid;
             grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr) minmax(130px,.42fr) auto;
@@ -1297,12 +1300,23 @@
                         <p>Data ditampilkan dari database TiDB. Rentang waktu mengikuti tanggal dan kanal yang diterapkan.</p>
                     </div>
                 </div>
+                <div class="historical-range-presets">
+                    <span class="plot-range-label">Rentang cepat</span>
+                    <div class="plot-preset-list" role="group" aria-label="Pilihan rentang waktu historis">
+                        <button type="button" class="plot-preset" data-historical-range="5" aria-pressed="false">5 menit</button>
+                        <button type="button" class="plot-preset" data-historical-range="15" aria-pressed="false">15 menit</button>
+                        <button type="button" class="plot-preset" data-historical-range="30" aria-pressed="false">30 menit</button>
+                        <button type="button" class="plot-preset" data-historical-range="60" aria-pressed="false">1 jam</button>
+                        <button type="button" class="plot-preset" data-historical-range="180" aria-pressed="false">3 jam</button>
+                        <button type="button" class="plot-preset" data-historical-range="360" aria-pressed="false">6 jam</button>
+                    </div>
+                </div>
                 <div class="historical-range-content">
                     <div>
                         <span class="plot-range-label">Rentang khusus</span>
                         <div class="historical-plot-custom-fields">
-                            <label>Dari<input type="datetime-local" id="historicalRangeFrom" aria-label="Waktu mulai historis"></label>
-                            <label>Sampai<input type="datetime-local" id="historicalRangeTo" aria-label="Waktu akhir historis"></label>
+                            <label>Dari<input type="datetime-local" id="historicalRangeFrom" step="1" aria-label="Waktu mulai historis"></label>
+                            <label>Sampai<input type="datetime-local" id="historicalRangeTo" step="1" aria-label="Waktu akhir historis"></label>
                         </div>
                     </div>
                     <div class="historical-range-channel">
@@ -1390,7 +1404,7 @@
                 <div class="table-header">
                     <h3><i class="fas fa-table" style="color:var(--unand-green);"></i> Tabel Data Historis</h3>
                     <div class="table-controls">
-                        <label class="history-autoscroll-control" for="historyAutoScrollToggle"><input type="checkbox" id="historyAutoScrollToggle" checked><span><i class="fas fa-arrows-down-to-line"></i> Auto-scroll</span></label>
+                        <label class="history-autoscroll-control" for="historyAutoScrollToggle"><input type="checkbox" id="historyAutoScrollToggle"><span><i class="fas fa-arrows-down-to-line"></i> Auto-scroll ke bawah</span></label>
                         <button class="btn-download" id="downloadCSV"><i class="fas fa-file-csv"></i> Download CSV</button>
                     </div>
                 </div>
@@ -1775,7 +1789,7 @@
         function localDateTimeValue(date) {
             const d = date instanceof Date ? date : new Date(date);
             const pad = n => String(n).padStart(2, '0');
-            return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+            return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
         }
 
         // Waktu historis disimpan sebagai teks Indonesia (dd/mm/yyyy HH:mm:ss).
@@ -2111,9 +2125,12 @@
         // Tidak memakai new Date() di sini agar jam lokal WIB tidak bergeser zona waktu.
         function toHistoryApiDateTime(value, isEnd = false) {
             if (!value) return null;
-            const match = String(value).match(/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})$/);
+            // datetime-local bisa berisi HH:mm atau HH:mm:ss.
+            // Bila detik dipilih, hormati nilai persis dari pengguna.
+            const match = String(value).match(/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?$/);
             if (!match) return null;
-            return `${match[1]} ${match[2]}:${match[3]}:${isEnd ? '59' : '00'}`;
+            const seconds = match[4] !== undefined ? match[4] : (isEnd ? '59' : '00');
+            return `${match[1]} ${match[2]}:${match[3]}:${seconds}`;
         }
 
         let historyRangeRequestId = 0;
@@ -2124,6 +2141,20 @@
         // Bertambah hanya ketika data baru benar-benar diterima dari TiDB.
         let historicalTableDataRevision = 0;
 
+        // Menandai preset aktif. Fungsi ini juga dipakai oleh Reset dan Terapkan.
+        function setActivePreset(selector, activeValue, attributeName) {
+            document.querySelectorAll(selector).forEach(button => {
+                const matches = activeValue !== '' && String(button.getAttribute(attributeName)) === String(activeValue);
+                button.classList.toggle('active', matches);
+                button.setAttribute('aria-pressed', String(matches));
+            });
+        }
+
+        function markHistoricalFilterDraft() {
+            const note = $('historicalRangeNote');
+            if (note) note.textContent = 'Ada perubahan rentang atau kanal yang belum diterapkan. Tekan Terapkan untuk memperbarui grafik, statistik, dan tabel.';
+            setActivePreset('[data-historical-range]', '', 'data-historical-range');
+        }
 
         async function syncHistoryFromAPI(showNotice = false, forceFull = false) {
             // Histori tidak lagi mengunduh seluruh tabel. Hanya ambil baris dalam filter aktif.
@@ -2139,12 +2170,11 @@
                 state.historicalData = [];
                 state.currentPage = 1;
                 renderHistoricalCharts();
-                const historyScrollBox = $('historicalTableScroll');
-                if (historyScrollBox) historyScrollBox.scrollTop = 0;
-                renderTable(false);
+                // Jangan memindahkan posisi scroll secara otomatis saat data berubah.
+                renderTable(true);
                 const note = $('historicalStatisticsNote');
                 if (note) note.textContent = 'Pilih rentang tanggal dan jam, lalu tekan Terapkan untuk mengambil data dari TiDB.';
-                return;
+                return true;
             }
             if (fromSql && toSql && new Date(state.filterFrom).getTime() > new Date(state.filterTo).getTime()) {
                 showToast('warning', 'Waktu mulai tidak boleh melewati waktu akhir.');
@@ -2163,12 +2193,10 @@
             const previousHistoryIds = new Set(
                 previousRows.map(row => String(row.history_id ?? row.historyId ?? ''))
             );
-            state.historicalData = [];
-            state.currentPage = 1;
+            const previousPage = state.currentPage;
             const tbody = $('tableBody');
-            if (tbody) {
-                tbody.innerHTML = '<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--text-secondary);"><i class="fas fa-spinner fa-spin"></i> Mengambil data sesuai rentang dari TiDB...</td></tr>';
-            }
+            // Pertahankan data lama selama rentang baru dimuat agar tabel tidak kosong
+            // dan posisi baca pengguna tidak meloncat ke atas.
             const note = $('historicalStatisticsNote');
             if (note) note.textContent = 'Memuat data sesuai rentang tanggal dan jam yang dipilih...';
             renderHistoricalCharts();
@@ -2180,7 +2208,7 @@
 
                 // Ambil halaman pertama untuk mendapatkan jumlah record pada rentang.
                 const firstPage = await fetchHistoryPage({ ...rangeParams, offset: '0' });
-                if (requestId !== historyRangeRequestId) return;
+                if (requestId !== historyRangeRequestId) return false;
 
                 const total = Number(firstPage.total || 0);
                 const rawRows = [...firstPage.data];
@@ -2196,16 +2224,17 @@
                     const pages = await Promise.all(batchOffsets.map(offset =>
                         fetchHistoryPage({ ...rangeParams, offset: String(offset) })
                     ));
-                    if (requestId !== historyRangeRequestId) return;
+                    if (requestId !== historyRangeRequestId) return false;
                     pages.forEach(page => rawRows.push(...page.data));
                 }
 
-                if (requestId !== historyRangeRequestId) return;
+                if (requestId !== historyRangeRequestId) return false;
 
                 state.historicalData = rawRows
                     .map(apiRowToDashboardRow)
                     .filter(row => Number.isFinite(getRowTimestamp(row)))
                     .sort((a, b) => getRowTimestamp(a) - getRowTimestamp(b));
+                state.currentPage = 1;
                 // Revision hanya berubah jika benar-benar ada history_id baru dari TiDB.
                 // Mengambil ulang baris lama tidak boleh memicu auto-scroll kembali ke atas.
                 const hasActuallyNewHistoryRow = state.historicalData.some(row => {
@@ -2222,9 +2251,9 @@
                     : `Rentang diterapkan • TiDB • ${formatHistoricalRangeLabel()} • ${state.historicalData.length.toLocaleString('id-ID')} sampel.`);
 
                 renderHistoricalCharts();
-                const historyScrollBox = $('historicalTableScroll');
-                if (historyScrollBox) historyScrollBox.scrollTop = 0;
-                renderTable(false);
+                // Render ulang tanpa mengirim scrollTop ke 0. Posisi lama dipertahankan
+                // selama masih muat di tinggi konten hasil filter terbaru.
+                renderTable(true);
                 maybeAutoLoadHistoricalTable();
 
                 if (note) {
@@ -2238,17 +2267,20 @@
                 if (rawRows.length) {
                     addActivityLog(`Filter histori TiDB: ${rawRows.length.toLocaleString('id-ID')} data diterima.`, 'Database');
                 }
+                return true;
             } catch (error) {
                 if (requestId === historyRangeRequestId) {
                     console.error('MFC HISTORY RANGE ERROR:', error);
                     state.historicalData = previousRows;
-                    state.currentPage = 1;
+                    state.currentPage = previousPage;
                     renderHistoricalCharts();
-                    renderTable(false);
+                    renderTable(true);
                     if (tbody && !previousRows.length) tbody.innerHTML = `<tr><td colspan="10" style="text-align:center;padding:24px;color:var(--unand-red);">Gagal memuat data: ${String(error.message || error).replace(/[&<>]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[ch]))}</td></tr>`;
                     updateHistoricalRangeNote(`Gagal memperbarui data TiDB. Data sebelumnya tetap ditampilkan. ${error.message || error}`);
                     showToast('error', `Gagal mengambil histori: ${error.message || 'Periksa koneksi/API TiDB.'}`);
+                    return false;
                 }
+                return false;
             } finally {
                 if (requestId === historyRangeRequestId) {
                     historySyncInProgress = false;
@@ -2383,8 +2415,11 @@
                 data = data.filter(row => getRowTimestamp(row) >= from);
             }
             if (state.filterTo) {
-                // Input datetime-local hanya sampai menit; sertakan seluruh detik pada menit akhir.
-                const to = new Date(state.filterTo).getTime() + 59999;
+                // Jika pengguna memilih detik, sertakan hingga akhir detik tersebut;
+                // jika input hanya sampai menit, sertakan seluruh menit akhir.
+                const hasSeconds = /T\d{2}:\d{2}:\d{2}$/.test(String(state.filterTo));
+                const endPadding = hasSeconds ? 999 : 59999;
+                const to = new Date(state.filterTo).getTime() + endPadding;
                 data = data.filter(row => getRowTimestamp(row) <= to);
             }
             if (state.filterChannel !== 'all') {
@@ -2476,9 +2511,9 @@
             updateHistoricalTableProgress();
         }
 
-        function renderTable(preserveScroll = true) {
+        function renderTable() {
             const scrollBox = $('historicalTableScroll');
-            const previousScrollTop = preserveScroll && scrollBox ? scrollBox.scrollTop : 0;
+            const previousScrollTop = scrollBox ? scrollBox.scrollTop : 0;
             renderHistoricalStatistics();
             // Urutkan tampilan dari sampel terlama ke terbaru pada semua mode.
             // Auto-scroll bergerak dari atas ke bawah sehingga pembaca mengikuti
@@ -2511,8 +2546,8 @@
                 .slice(0, historicalTableVisibleCount)
                 .map(renderHistoricalRowHtml).join('');
             if (scrollBox) {
-                if (!preserveScroll) scrollBox.scrollTop = 0;
-                else requestAnimationFrame(() => {
+                // Selalu pertahankan posisi baca; tidak pernah memaksa tabel kembali ke atas.
+                requestAnimationFrame(() => {
                     scrollBox.scrollTop = Math.min(previousScrollTop, Math.max(0, scrollBox.scrollHeight - scrollBox.clientHeight));
                 });
             }
@@ -2671,65 +2706,29 @@
             if (event.key === 'Escape' && $('allRangeModal')?.classList.contains('show')) closeAllRangeDataView();
         });
 
-        // AUTO SCROLL HISTORIS:
-        // Tabel bergerak dari atas ke bawah. Ketika mencapai bawah, auto-scroll
-        // berhenti. Tabel hanya kembali ke atas jika ada data baru yang diterima
-        // dari TiDB setelah tabel mencapai posisi bawah.
-        function installLoopingTableAutoScroll(element, isActive, speedPxPerSecond = 26, getDataRevision = null) {
+        // AUTO-SCROLL HISTORIS SATU ARAH:
+        // Jika diaktifkan, tabel hanya bergerak ke bawah. Tidak ada animasi kembali
+        // ke scrollTop=0 ketika data baru datang. Default toggle dimatikan agar
+        // pembaca dapat menentukan posisi tabel secara manual.
+        function installDownOnlyTableAutoScroll(element, isActive, speedPxPerSecond = 26) {
             if (!element) return;
             let lastFrame = 0;
-            let bottomSince = 0;
-            let returning = false;
-            let returnStart = 0;
-            let returnFrom = 0;
             let pauseUntil = 0;
-            let revisionAtBottom = getDataRevision ? getDataRevision() : 0;
-            let hasReachedBottom = false;
-            const pauseBriefly = () => { pauseUntil = performance.now() + 4500; };
+            const pauseBriefly = () => { pauseUntil = performance.now() + 8000; };
             ['wheel', 'touchstart', 'pointerdown'].forEach(name =>
                 element.addEventListener(name, pauseBriefly, { passive: true })
             );
 
-            const step = (now) => {
+            const step = now => {
                 const deltaMs = lastFrame ? Math.min(50, now - lastFrame) : 0;
                 lastFrame = now;
                 if (!document.hidden && isActive() && now >= pauseUntil) {
-                    if (returning) {
-                        const progress = Math.min(1, (now - returnStart) / 450);
-                        const eased = 1 - Math.pow(1 - progress, 3);
-                        element.scrollTop = returnFrom * (1 - eased);
-                        if (progress >= 1) {
-                            element.scrollTop = 0;
-                            returning = false;
-                            bottomSince = 0;
-                            revisionAtBottom = getDataRevision ? getDataRevision() : revisionAtBottom;
-                            hasReachedBottom = true;
-                        }
-                    } else {
-                        const maxScroll = Math.max(0, element.scrollHeight - element.clientHeight);
-                        if (maxScroll > 3) {
-                            if (element.scrollTop >= maxScroll - 2) {
-                                if (!bottomSince) {
-                                    bottomSince = now;
-                                    if (!hasReachedBottom) {
-                                        revisionAtBottom = getDataRevision ? getDataRevision() : revisionAtBottom;
-                                        hasReachedBottom = true;
-                                    }
-                                }
-                                const currentRevision = getDataRevision ? getDataRevision() : revisionAtBottom;
-                                // Tidak ada data baru sejak putaran terakhir: tetap berhenti di bawah.
-                                if (now - bottomSince >= 900 && getDataRevision && currentRevision > revisionAtBottom) {
-                                    returning = true;
-                                    returnStart = now;
-                                    returnFrom = element.scrollTop;
-                                }
-                            } else {
-                                bottomSince = 0;
-                                element.scrollTop = Math.min(maxScroll, element.scrollTop + (deltaMs / 1000) * speedPxPerSecond);
-                            }
-                        } else {
-                            bottomSince = 0;
-                        }
+                    const maxScroll = Math.max(0, element.scrollHeight - element.clientHeight);
+                    if (maxScroll > 3 && element.scrollTop < maxScroll - 2) {
+                        element.scrollTop = Math.min(
+                            maxScroll,
+                            element.scrollTop + (deltaMs / 1000) * speedPxPerSecond
+                        );
                     }
                 }
                 requestAnimationFrame(step);
@@ -2737,18 +2736,18 @@
             requestAnimationFrame(step);
         }
 
-        installLoopingTableAutoScroll(
+        installDownOnlyTableAutoScroll(
             $('historicalTableScroll'),
-            () => $('page-historical')?.classList.contains('active') && !$('allRangeModal')?.classList.contains('show') && $('historyAutoScrollToggle')?.checked === true,
-            180,
-            () => historicalTableDataRevision
+            () => $('page-historical')?.classList.contains('active') &&
+                  !$('allRangeModal')?.classList.contains('show') &&
+                  $('historyAutoScrollToggle')?.checked === true,
+            180
         );
-        // Modal seluruh rentang merupakan snapshot; tidak kembali ke atas otomatis.
-        installLoopingTableAutoScroll(
+        // Modal seluruh rentang juga hanya bergerak ke bawah; tidak pernah mengulang ke atas.
+        installDownOnlyTableAutoScroll(
             $('allRangeScroll'),
             () => $('allRangeModal')?.classList.contains('show'),
-            150,
-            null
+            150
         );
 
         // ============================================================
@@ -3312,10 +3311,15 @@
                 fromInput?.focus();
                 return;
             }
+
+            const fromSql = toHistoryApiDateTime(fromValue, false);
+            const toSql = toHistoryApiDateTime(toValue, true);
             const fromTime = new Date(fromValue).getTime();
             const toTime = toValue ? new Date(toValue).getTime() : null;
-            if (!Number.isFinite(fromTime) || (toValue && !Number.isFinite(toTime))) {
+
+            if (!fromSql || (toValue && !toSql) || !Number.isFinite(fromTime) || (toValue && !Number.isFinite(toTime))) {
                 showToast('warning', 'Tanggal atau waktu tidak valid. Periksa kembali rentang khusus.');
+                fromInput?.focus();
                 return;
             }
             if (toValue && fromTime > toTime) {
@@ -3325,9 +3329,24 @@
             }
             if (!['all', '1', '2', '3', '4'].includes(channel)) {
                 showToast('warning', 'Pilihan kanal tidak valid.');
+                channelInput?.focus();
                 return;
             }
-            if (historySyncInProgress) return;
+            if (historySyncInProgress) {
+                showToast('info', 'Permintaan histori sebelumnya masih diproses. Tunggu hingga selesai.');
+                return;
+            }
+
+            const previousFilter = {
+                from: state.filterFrom,
+                to: state.filterTo,
+                channel: state.filterChannel,
+                liveMode: historyLiveMode,
+                quickMinutes: historyQuickMinutes,
+                currentPage: state.currentPage,
+                fromInput: state.filterFrom || '',
+                toInput: state.filterTo || '',
+            };
 
             // Waktu Sampai terisi = snapshot tetap. Kosong = live sejak waktu Dari.
             historyLiveMode = !toValue;
@@ -3338,9 +3357,29 @@
             state.currentPage = 1;
             setActivePreset('[data-historical-range]', '', 'data-historical-range');
             updateHistoricalRangeNote(historyLiveMode
-                ? 'LIVE dari TiDB • sejak waktu mulai yang dipilih • record baru akan ditambahkan otomatis.'
-                : 'Sedang mengambil rentang khusus dari TiDB; grafik, statistik, tabel, dan CSV akan mengikuti rentang ini.');
-            await syncHistoryFromAPI(true, true);
+                ? 'Mengambil data LIVE dari TiDB sejak waktu mulai yang dipilih...'
+                : 'Mengambil snapshot TiDB sesuai waktu mulai, waktu akhir, dan kanal yang dipilih...');
+
+            const applyButton = $('applyFilter');
+            const loaded = await syncHistoryFromAPI(true, true);
+            if (!loaded) {
+                // Jangan tinggalkan filter baru aktif bila pengambilan dari TiDB gagal.
+                state.filterFrom = previousFilter.from;
+                state.filterTo = previousFilter.to;
+                state.filterChannel = previousFilter.channel;
+                historyLiveMode = previousFilter.liveMode;
+                historyQuickMinutes = previousFilter.quickMinutes;
+                state.currentPage = previousFilter.currentPage;
+                if (fromInput) fromInput.value = previousFilter.fromInput;
+                if (toInput) toInput.value = previousFilter.toInput;
+                if (channelInput) channelInput.value = previousFilter.channel || 'all';
+                setActivePreset('[data-historical-range]', previousFilter.quickMinutes === null ? '' : String(previousFilter.quickMinutes), 'data-historical-range');
+                renderHistoricalCharts();
+                renderTable(true);
+                updateHistoricalRangeNote('Rentang sebelumnya tetap aktif karena pengambilan data gagal. Periksa koneksi lalu tekan Terapkan kembali.');
+                return;
+            }
+            if (applyButton) applyButton.blur();
         }
 
         async function resetHistoricalFilter() {
@@ -3371,16 +3410,14 @@
         document.querySelectorAll('[data-historical-range]').forEach(button => {
             button.addEventListener('click', () => activateHistoricalQuickRange(Number(button.dataset.historicalRange), false));
         });
-        $('filterChannel')?.addEventListener('change', async function() {
-            if (historyLiveMode && historyQuickMinutes !== null) {
-                state.filterChannel = this.value || 'all';
-                state.currentPage = 1;
-                renderHistoricalCharts();
-                renderTable();
-                updateHistoricalRangeNote(`Live dari TiDB • kanal ${state.filterChannel === 'all' ? 'Semua' : 'CH' + state.filterChannel} • rentang cepat tetap aktif.`);
-                // Ambil ulang rentang yang sama dengan filter kanal yang baru dipilih.
-                await syncHistoryFromAPI(false, true);
-            }
+        $('filterChannel')?.addEventListener('change', markHistoricalFilterDraft);
+        $('historicalRangeFrom')?.addEventListener('change', markHistoricalFilterDraft);
+        $('historicalRangeTo')?.addEventListener('change', markHistoricalFilterDraft);
+
+        $('historyAutoScrollToggle')?.addEventListener('change', function() {
+            showToast('info', this.checked
+                ? 'Auto-scroll ke bawah diaktifkan. Tabel tidak akan kembali ke atas otomatis.'
+                : 'Auto-scroll dimatikan. Posisi tabel mengikuti guliran manual.');
         });
 
         // Dashboard: rentang grafik ditetapkan otomatis 1 jam terakhir.
