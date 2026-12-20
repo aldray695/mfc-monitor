@@ -2,6 +2,60 @@ const mysql = require("mysql2/promise");
 const crypto = require("crypto");
 const https = require("https");
 
+
+// =====================================================
+// SHARED CONNECTIONS (Vercel warm instances)
+// =====================================================
+// Reuse a small TiDB pool instead of opening a new TLS/TCP connection
+// for every MQTT message. Each warm Vercel instance owns its own pool.
+let tidbPool;
+
+function getTidbPool() {
+  if (!tidbPool) {
+    const required = [
+      "DB_HOST",
+      "DB_USER",
+      "DB_PASSWORD",
+      "DB_NAME",
+    ];
+
+    const missing = required.filter((key) => !process.env[key]);
+    if (missing.length > 0) {
+      throw new Error(`Missing TiDB environment variables: ${missing.join(", ")}`);
+    }
+
+    tidbPool = mysql.createPool({
+      host: process.env.DB_HOST,
+      port: Number(process.env.DB_PORT || 4000),
+      user: process.env.DB_USER,
+      password: process.env.DB_PASSWORD,
+      database: process.env.DB_NAME,
+      ssl: {
+        rejectUnauthorized: true,
+      },
+
+      waitForConnections: true,
+      connectionLimit: 2,
+      maxIdle: 1,
+      idleTimeout: 5000,
+      queueLimit: 20,
+      connectTimeout: 10000,
+      enableKeepAlive: true,
+      keepAliveInitialDelay: 0,
+    });
+  }
+
+  return tidbPool;
+}
+
+// Reuse HTTPS/TLS connections when publishing ACKs to EMQX.
+const emqxHttpsAgent = new https.Agent({
+  keepAlive: true,
+  maxSockets: 4,
+  maxFreeSockets: 2,
+  timeout: 10000,
+});
+
 // =====================================================
 // 1. KONVERSI TIMESTAMP KE DATETIME WIB
 // =====================================================
@@ -192,6 +246,7 @@ function publishEmqxAck({ deviceId, recordId, ackStatus }) {
           "Content-Type": "application/json",
           "Content-Length": requestBody.length,
         },
+        agent: emqxHttpsAgent,
         timeout: 7000,
       },
       (response) => {
@@ -256,6 +311,7 @@ module.exports = async function handler(req, res) {
   }
 
   let connection;
+  const requestStartedAt = Date.now();
 
   try {
 
@@ -520,24 +576,23 @@ console.log("MFC RECORD CHECK:", {
   }
 });
     // =================================================
-    // 11. KONEKSI TIDB
+    // 11. AMBIL KONEKSI DARI POOL TIDB
     // =================================================
-    connection = await mysql.createConnection({
-      host: process.env.DB_HOST,
-      port: Number(process.env.DB_PORT || 4000),
-      user: process.env.DB_USER,
-      password: process.env.DB_PASSWORD,
-      database: process.env.DB_NAME,
-      ssl: {
-        rejectUnauthorized: true,
-      },
+    const dbAcquireStartedAt = Date.now();
+    connection = await getTidbPool().getConnection();
+
+    console.log("TIDB POOL CONNECTION ACQUIRED:", {
+      duration_ms: Date.now() - dbAcquireStartedAt,
     });
 
-    await connection.query(
-      "SET time_zone = '+07:00'"
-    );
+    // Atur zona waktu pada sesi yang dipinjam. Koneksi akan dikembalikan
+    // ke pool setelah transaksi DB selesai, bukan ditutup setiap request.
+    const dbSessionStartedAt = Date.now();
+    await connection.query("SET time_zone = '+07:00'");
 
-    console.log("TIDB CONNECTION SUCCESS");
+    console.log("TIDB SESSION READY:", {
+      duration_ms: Date.now() - dbSessionStartedAt,
+    });
 
 // =================================================
 // 12. INSERT KE MFC_HISTORY
@@ -562,6 +617,7 @@ const values = [
 
 let saved = false;
 let duplicate = false;
+const dbOperationStartedAt = Date.now();
 
 try {
   const [result] = await connection.execute(
@@ -686,6 +742,20 @@ try {
   duplicate = true;
 }
 
+console.log("TIDB WRITE COMPLETE:", {
+  record_id: messageId,
+  saved,
+  duplicate,
+  duration_ms: Date.now() - dbOperationStartedAt,
+});
+
+// Data sudah committed (autocommit). Kembalikan koneksi pool sebelum
+// menunggu panggilan HTTPS ke EMQX agar tidak menahan slot database.
+if (connection) {
+  connection.release();
+  connection = null;
+}
+
 // =================================================
 // 13. TERBITKAN MQTT ACK SETELAH DATA AMAN DI TIDB
 // =================================================
@@ -700,6 +770,7 @@ console.log("MFC HISTORY RESULT:", {
 // ACK juga dikirim untuk duplicate yang sudah diverifikasi identik.
 // Konflik record_id sudah return 409 di atas, jadi tidak pernah mendapat ACK sukses.
 const ackStatus = duplicate ? "already_stored" : "stored";
+const ackPublishStartedAt = Date.now();
 
 try {
   const ackPublish = await publishEmqxAck({
@@ -714,6 +785,7 @@ try {
     record_id: messageId,
     ack_status: ackStatus,
     emqx_http_status: ackPublish.statusCode,
+    duration_ms: Date.now() - ackPublishStartedAt,
   });
 } catch (ackError) {
   console.error("MFC MQTT ACK PUBLISH FAILED:", {
@@ -738,6 +810,13 @@ try {
 
 // Jika data sudah pernah tersimpan dan isinya sama.
 if (duplicate) {
+  const processingDuration = Date.now() - requestStartedAt;
+  console.log("MFC REQUEST COMPLETE:", {
+    record_id: messageId,
+    duplicate: true,
+    processing_duration_ms: processingDuration,
+  });
+
   return res.status(200).json({
     success: true,
     ack: true,
@@ -750,10 +829,18 @@ if (duplicate) {
     message_id: messageId,
     measured_at: measuredAt,
     message: "Duplicate data already stored",
+    processing_duration_ms: processingDuration,
   });
 }
 
 // Jika data baru berhasil disimpan.
+const processingDuration = Date.now() - requestStartedAt;
+console.log("MFC REQUEST COMPLETE:", {
+  record_id: messageId,
+  duplicate: false,
+  processing_duration_ms: processingDuration,
+});
+
 return res.status(200).json({
   success: true,
   ack: true,
@@ -772,6 +859,7 @@ return res.status(200).json({
     CH3: ch3,
     CH4: ch4,
   },
+  processing_duration_ms: processingDuration,
 });
 
 
@@ -783,6 +871,9 @@ return res.status(200).json({
     console.error("MFC INGEST ERROR:", {
       message: error.message,
       code: error.code,
+      processing_duration_ms: requestStartedAt
+        ? Date.now() - requestStartedAt
+        : null,
       stack: error.stack,
     });
 
@@ -796,15 +887,15 @@ return res.status(200).json({
   } finally {
 
     // =================================================
-    // 15. MENUTUP KONEKSI
+    // 15. MENGEMBALIKAN KONEKSI KE POOL
     // =================================================
     if (connection) {
       try {
-        await connection.end();
-      } catch (closeError) {
+        connection.release();
+      } catch (releaseError) {
         console.error(
-          "DATABASE CLOSE ERROR:",
-          closeError.message
+          "DATABASE RELEASE ERROR:",
+          releaseError.message
         );
       }
     }
