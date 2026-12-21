@@ -3298,15 +3298,32 @@
         $('cancelCsvRange')?.addEventListener('click', closeCsvRangeDialog);
         csvRangeModal?.addEventListener('click', event => { if (event.target === csvRangeModal) closeCsvRangeDialog(); });
 
-        function csvEscape(value) { return `"${String(value ?? '').replace(/"/g, '""')}"`; }
+        function csvEscape(value) {
+            return `"${String(value ?? '').replace(/"/g, '""')}"`;
+        }
+
+        // CSV mengikuti format regional Indonesia: kolom dipisahkan titik koma,
+        // desimal memakai koma, dan angka ditampilkan tiga digit seperti tabel.
+        function formatCsvDecimal(value) {
+            if (value === null || value === undefined || value === '') return '';
+            const number = Number(value);
+            return Number.isFinite(number) ? number.toFixed(3).replace('.', ',') : '';
+        }
+
         function downloadHistoryRowsCSV(data, fromValue, toValue) {
+            const delimiter = ';';
             const header = ['Waktu','CH1 Tegangan (mV)','CH1 Arus (mA)','CH2 Tegangan (mV)','CH2 Arus (mA)','CH3 Tegangan (mV)','CH3 Arus (mA)','CH4 Tegangan (mV)','CH4 Arus (mA)','Status'];
-            const rows = [header.map(csvEscape).join(',')];
+            const rows = [header.map(csvEscape).join(delimiter)];
             data.forEach(row => {
                 const values = [row.time || ''];
-                for (let i = 0; i < 4; i++) values.push(row.channels?.[i] ?? '', row.currents?.[i] ?? '');
+                for (let i = 0; i < 4; i++) {
+                    values.push(
+                        formatCsvDecimal(row.channels?.[i]),
+                        formatCsvDecimal(row.currents?.[i])
+                    );
+                }
                 values.push(row.status || 'valid');
-                rows.push(values.map(csvEscape).join(','));
+                rows.push(values.map(csvEscape).join(delimiter));
             });
             const blob = new Blob(['\uFEFF' + rows.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
             const url = URL.createObjectURL(blob);
