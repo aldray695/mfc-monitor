@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>MFC - Instrumentasi &amp; Data Logger</title>
+    <title>MFC - Data Logger</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet" />
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
@@ -1044,6 +1044,17 @@
             margin-bottom: 8px;
         }
 
+
+        /* SIDEBAR TOGGLE: tertutup secara default pada desktop dan mobile */
+        .sidebar { transform: translateX(-100%); }
+        .sidebar.open { transform: translateX(0); }
+        .main-content { margin-left: 0 !important; width: 100% !important; max-width: 100vw !important; }
+        .btn-hamburger { display: inline-flex !important; align-items: center; justify-content: center; }
+        .sidebar-overlay { display: none; }
+        .sidebar-overlay.active { display: block; }
+        @media (min-width: 769px) {
+            .sidebar-overlay.active { background: rgba(15, 23, 42, 0.28); }
+        }
 </style>
 </head>
 <body>
@@ -1056,7 +1067,7 @@
             <div style="margin-bottom: 20px;">
                 <img class="login-brand-logo" src="https://upload.wikimedia.org/wikipedia/commons/0/01/Logo_Unand.svg" alt="Lambang Universitas Andalas">
                 <h2 style="color: var(--unand-green); font-size: 22px; font-weight: 800;">MFC</h2>
-                <p style="color: var(--unand-green); font-size: 17px; line-height: 1.35; font-weight: 700;">Instrumentasi &amp; Data Logger</p>
+                <p style="color: var(--unand-green); font-size: 17px; line-height: 1.35; font-weight: 700;">Data Logger</p>
             </div>
 
             <div style="text-align: left; margin-bottom: 15px;">
@@ -1095,7 +1106,7 @@
             <img class="brand-logo" src="https://upload.wikimedia.org/wikipedia/commons/0/01/Logo_Unand.svg" alt="Lambang Universitas Andalas">
             <div class="brand-text">
                 <span class="brand-title">MFC</span>
-                <span class="brand-subtitle">Instrumentasi &amp; Data Logger</span>
+                <span class="brand-subtitle">Data Logger</span>
             </div>
         </div>
         <nav class="sidebar-nav">
@@ -3551,15 +3562,24 @@
         });
 
         function toggleSidebar() {
-            document.getElementById('sidebar').classList.toggle('open');
-            document.getElementById('sidebarOverlay').classList.toggle('active');
+            const sidebar = document.getElementById('sidebar');
+            const isOpen = sidebar.classList.toggle('open');
+            document.getElementById('sidebarOverlay').classList.toggle('active', isOpen);
+            $('hamburgerBtn').setAttribute('aria-expanded', String(isOpen));
+            $('hamburgerBtn').setAttribute('aria-label', isOpen ? 'Tutup menu' : 'Buka menu');
         }
         function closeSidebar() {
             document.getElementById('sidebar').classList.remove('open');
             document.getElementById('sidebarOverlay').classList.remove('active');
+            $('hamburgerBtn').setAttribute('aria-expanded', 'false');
+            $('hamburgerBtn').setAttribute('aria-label', 'Buka menu');
         }
+        $('hamburgerBtn').setAttribute('aria-expanded', 'false');
         $('hamburgerBtn').addEventListener('click', toggleSidebar);
         $('sidebarOverlay').addEventListener('click', closeSidebar);
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') closeSidebar();
+        });
 
         // ============================================================
         // CLOCK & AUTO REFRESH
