@@ -343,70 +343,24 @@ function prepareBatchRecord(item, index) {
   };
 }
 
-function compareStoredRecord(existing, record) {
-  const fields = [
-    ["ch1_voltage_mv", record.ch1.voltage, 0.01],
-    ["ch1_current_ma", record.ch1.current, 0.001],
-    ["ch2_voltage_mv", record.ch2.voltage, 0.01],
-    ["ch2_current_ma", record.ch2.current, 0.001],
-    ["ch3_voltage_mv", record.ch3.voltage, 0.01],
-    ["ch3_current_ma", record.ch3.current, 0.001],
-    ["ch4_voltage_mv", record.ch4.voltage, 0.01],
-    ["ch4_current_ma", record.ch4.current, 0.001],
-  ];
-
-  if (existing.measured_at_text !== record.measuredAt) {
-    return { compatible: false, needsUpdate: false };
-  }
-
-  let needsUpdate = false;
-  for (const [column, incoming, tolerance] of fields) {
-    const stored = existing[column];
-
-    // Nilai lama yang NULL boleh dilengkapi, tetapi nilai terisi tidak ditimpa.
-    if (stored === null || stored === undefined) {
-      if (incoming !== null && incoming !== undefined) needsUpdate = true;
-      continue;
-    }
-
-    // Payload tanpa nilai tidak boleh menghapus nilai yang sudah tersimpan.
-    if (incoming === null || incoming === undefined) continue;
-
-    if (Math.abs(Number(stored) - Number(incoming)) > tolerance) {
-      return { compatible: false, needsUpdate: false };
-    }
-  }
-  return { compatible: true, needsUpdate };
-}
-
 function sameStoredRecord(existing, record) {
-  return compareStoredRecord(existing, record).compatible;
-}
+  const sameValue = (a, b, tolerance = 0.001) => {
+    if (a === null || b === null) return a === null && b === null;
+    return Math.abs(Number(a) - Number(b)) <= tolerance;
+  };
 
-async function fillMissingStoredValues(connection, record) {
-  const columns = [
-    "ch1_voltage_mv", "ch1_current_ma",
-    "ch2_voltage_mv", "ch2_current_ma",
-    "ch3_voltage_mv", "ch3_current_ma",
-    "ch4_voltage_mv", "ch4_current_ma",
-  ];
-  const values = [
-    record.ch1.voltage, record.ch1.current,
-    record.ch2.voltage, record.ch2.current,
-    record.ch3.voltage, record.ch3.current,
-    record.ch4.voltage, record.ch4.current,
-    record.messageId,
-  ];
-  const assignments = columns.map((column) =>
-    `${column} = COALESCE(${column}, ?)`
-  ).join(", ");
-
-  await connection.execute(
-    `UPDATE mfc_history SET ${assignments} WHERE message_id = ?`,
-    values
+  return (
+    existing.measured_at_text === record.measuredAt &&
+    sameValue(existing.ch1_voltage_mv, record.ch1.voltage, 0.01) &&
+    sameValue(existing.ch1_current_ma, record.ch1.current) &&
+    sameValue(existing.ch2_voltage_mv, record.ch2.voltage, 0.01) &&
+    sameValue(existing.ch2_current_ma, record.ch2.current) &&
+    sameValue(existing.ch3_voltage_mv, record.ch3.voltage, 0.01) &&
+    sameValue(existing.ch3_current_ma, record.ch3.current) &&
+    sameValue(existing.ch4_voltage_mv, record.ch4.voltage, 0.01) &&
+    sameValue(existing.ch4_current_ma, record.ch4.current)
   );
 }
-
 
 async function handleBatchRecords(rawRecords, requestStartedAt) {
   if (!Array.isArray(rawRecords) || rawRecords.length < 1 || rawRecords.length > MAX_BATCH_RECORDS) {
@@ -491,14 +445,8 @@ async function handleBatchRecords(rawRecords, requestStartedAt) {
       const existing = existingById.get(record.messageId);
 
       if (existing) {
-        const comparison = compareStoredRecord(existing, record);
-        if (comparison.compatible) {
-          if (comparison.needsUpdate) {
-            await fillMissingStoredValues(connection, record);
-            results[i].status = "updated_missing_fields";
-          } else {
-            results[i].status = "already_stored";
-          }
+        if (sameStoredRecord(existing, record)) {
+          results[i].status = "already_stored";
         } else {
           results[i].status = "conflict";
           conflicts.push({ record_id: record.messageId, device_id: record.deviceId });
@@ -569,20 +517,12 @@ async function handleBatchRecords(rawRecords, requestStartedAt) {
           conflicts.push({ record_id: record.messageId, device_id: record.deviceId, reason: "record_not_found_after_insert" });
           continue;
         }
-        const comparison = compareStoredRecord(existing, record);
-        if (!comparison.compatible) {
+        if (!sameStoredRecord(existing, record)) {
           results[index].status = "conflict";
           conflicts.push({ record_id: record.messageId, device_id: record.deviceId });
           continue;
         }
-        if (comparison.needsUpdate) {
-          await fillMissingStoredValues(connection, record);
-          results[index].status = "updated_missing_fields";
-        } else {
-          results[index].status = existingById.has(record.messageId)
-            ? "already_stored"
-            : "stored";
-        }
+        results[index].status = existingById.has(record.messageId) ? "already_stored" : "stored";
       }
 
       var verifyMs = Date.now() - verifyStartedAt;
@@ -611,11 +551,7 @@ async function handleBatchRecords(rawRecords, requestStartedAt) {
 
   const validForAck = records.filter((record) => {
     const result = results.find((item) => item.record_id === record.messageId);
-    return result && (
-      result.status === "stored" ||
-      result.status === "already_stored" ||
-      result.status === "updated_missing_fields"
-    );
+    return result && (result.status === "stored" || result.status === "already_stored");
   });
 
   // Publish per-record ACKs concurrently. Each ACK retains its own record_id;
@@ -1116,12 +1052,26 @@ try {
   // [PATCH] Toleransi kecil: data replay dari SD card dibaca ulang dari CSV
   // (6 desimal) sehingga bisa berbeda sangat kecil dari data live.
   // Tegangan (mV) memakai toleransi 0.01, arus (mA) 0.001.
-  const comparison = compareStoredRecord(existing, {
-    measuredAt,
-    ch1, ch2, ch3, ch4
-  });
+  const sameValue = (a, b, tolerance = 0.001) => {
+    if (a === null || b === null) {
+      return a === null && b === null;
+    }
 
- if (!comparison.compatible) {
+    return Math.abs(Number(a) - Number(b)) <= tolerance;
+  };
+
+  const sameRecord =
+    existing.measured_at_text === measuredAt &&
+    sameValue(existing.ch1_voltage_mv, ch1.voltage, 0.01) &&
+    sameValue(existing.ch1_current_ma, ch1.current) &&
+    sameValue(existing.ch2_voltage_mv, ch2.voltage, 0.01) &&
+    sameValue(existing.ch2_current_ma, ch2.current) &&
+    sameValue(existing.ch3_voltage_mv, ch3.voltage, 0.01) &&
+    sameValue(existing.ch3_current_ma, ch3.current) &&
+    sameValue(existing.ch4_voltage_mv, ch4.voltage, 0.01) &&
+    sameValue(existing.ch4_current_ma, ch4.current);
+
+ if (!sameRecord) {
   console.error("MFC RECORD ID CONFLICT:", {
     messageId,
     incoming: {
@@ -1160,17 +1110,6 @@ try {
     message_id: messageId,
   });
 }
-
-  if (comparison.needsUpdate) {
-    await fillMissingStoredValues(connection, {
-      messageId,
-      ch1, ch2, ch3, ch4
-    });
-    console.log("MFC EXISTING RECORD ENRICHED:", {
-      record_id: messageId,
-      updated_missing_fields: true
-    });
-  }
 
   duplicate = true;
 }
@@ -1345,6 +1284,5 @@ module.exports._helpers = {
   normalizeChannels,
   prepareBatchRecord,
   sameStoredRecord,
-  compareStoredRecord,
   MAX_BATCH_RECORDS
 };
