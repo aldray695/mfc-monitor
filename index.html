@@ -1328,7 +1328,7 @@
                     <i class="fas fa-wave-square"></i>
                     <div>
                         <h3>Pengaturan Rentang Grafik dan Tabel Historis</h3>
-                        <p>Data ditampilkan dari database TiDB. Rentang waktu mengikuti tanggal dan kanal yang diterapkan.</p>
+                        <p>Data ditampilkan dari database TiDB. Seluruh tanggal dan jam menggunakan WIB (UTC+7) dan mengikuti rentang serta kanal yang diterapkan.</p>
                     </div>
                 </div>
                 <div class="historical-range-presets">
@@ -1846,10 +1846,45 @@
         const CHANNEL_COLORS = ['#3B82F6', '#10B981', '#8B5CF6', '#F59E0B'];
         const CHANNEL_NAMES = ['CH1', 'CH2', 'CH3', 'CH4'];
 
-        // Format waktu lokal 24 jam: 00:00 sampai 23:59 (tanpa AM/PM).
+        // Seluruh tampilan dan input waktu aplikasi dikunci ke WIB (Asia/Jakarta),
+        // tidak mengikuti zona waktu komputer/browser maupun zona waktu server Vercel.
+        const APP_TIME_ZONE = 'Asia/Jakarta';
+        const WIB_OFFSET_MS = 7 * 60 * 60 * 1000;
+
+        function getWIBDateParts(date) {
+            const d = date instanceof Date ? date : new Date(date);
+            if (Number.isNaN(d.getTime())) return null;
+            const parts = new Intl.DateTimeFormat('en-GB', {
+                timeZone: APP_TIME_ZONE,
+                year: 'numeric', month: '2-digit', day: '2-digit',
+                hour: '2-digit', minute: '2-digit', second: '2-digit',
+                hourCycle: 'h23'
+            }).formatToParts(d);
+            const result = {};
+            parts.forEach(part => { result[part.type] = part.value; });
+            return result;
+        }
+
+        // datetime-local adalah waktu dinding tanpa zona. Tafsirkan nilainya sebagai WIB,
+        // lalu ubah ke epoch UTC agar perbandingan tetap benar di browser zona mana pun.
+        function parseWIBDateTimeInput(value) {
+            if (!value) return null;
+            const match = String(value).trim().match(/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2})(?:\.(\d{1,3}))?)?$/);
+            if (!match) return null;
+            const [, y, mo, day, h, mi, sec = '0', fraction = '0'] = match;
+            const year = Number(y), month = Number(mo), date = Number(day);
+            const hour = Number(h), minute = Number(mi), second = Number(sec);
+            const ms = Number((fraction + '000').slice(0, 3));
+            const check = new Date(Date.UTC(year, month - 1, date));
+            if (check.getUTCFullYear() !== year || check.getUTCMonth() !== month - 1 ||
+                check.getUTCDate() !== date || hour > 23 || minute > 59 || second > 59) return null;
+            return Date.UTC(year, month - 1, date, hour, minute, second, ms) - WIB_OFFSET_MS;
+        }
+
         function formatTime24(date, withSeconds = false) {
             const d = date instanceof Date ? date : new Date(date);
             return new Intl.DateTimeFormat('id-ID', {
+                timeZone: APP_TIME_ZONE,
                 hour: '2-digit', minute: '2-digit',
                 ...(withSeconds ? { second: '2-digit' } : {}),
                 hourCycle: 'h23'
@@ -1858,14 +1893,17 @@
         function formatDateTime24(date, withSeconds = true) {
             const d = date instanceof Date ? date : new Date(date);
             const datePart = new Intl.DateTimeFormat('id-ID', {
+                timeZone: APP_TIME_ZONE,
                 day: '2-digit', month: '2-digit', year: 'numeric'
             }).format(d);
             return `${datePart} ${formatTime24(d, withSeconds)}`;
         }
+        // Menghasilkan nilai yang bisa langsung dimasukkan ke input datetime-local dalam WIB.
         function localDateTimeValue(date) {
             const d = date instanceof Date ? date : new Date(date);
-            const pad = n => String(n).padStart(2, '0');
-            return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+            const parts = getWIBDateParts(d);
+            if (!parts) return '';
+            return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}`;
         }
 
         // Waktu historis disimpan sebagai teks Indonesia (dd/mm/yyyy HH:mm:ss).
@@ -1879,7 +1917,7 @@
             const match = raw.match(/^(\\d{1,2})[\\/-](\\d{1,2})[\\/-](\\d{4})(?:[ ,T]+(\\d{1,2}):(\\d{2})(?::(\\d{2}))?)?$/);
             if (match) {
                 const [, day, month, year, hour = '0', minute = '0', second = '0'] = match;
-                return new Date(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute), Number(second)).getTime();
+                return Date.UTC(Number(year), Number(month) - 1, Number(day), Number(hour), Number(minute), Number(second)) - WIB_OFFSET_MS;
             }
             const parsed = new Date(raw).getTime();
             return Number.isFinite(parsed) ? parsed : NaN;
@@ -1889,9 +1927,7 @@
         const ACTIVITY_LOG_KEY = 'mfc_activity_log_v1';
         function formatActivityDateTime(value) {
             const d = new Date(value);
-            if (Number.isNaN(d.getTime())) return '--';
-            const pad = n => String(n).padStart(2, '0');
-            return `${pad(d.getDate())}/${pad(d.getMonth()+1)}/${d.getFullYear()} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+            return Number.isNaN(d.getTime()) ? '--' : formatDateTime24(d, true);
         }
         function addActivityLog(message, category='Aktivitas') {
             const entry = { timestamp: Date.now(), category, message: String(message) };
@@ -1909,8 +1945,8 @@
         function applyLogFilter() {
             const fromValue = $('logFrom')?.value || '';
             const toValue = $('logTo')?.value || '';
-            const from = fromValue ? new Date(fromValue).getTime() : null;
-            const to = toValue ? new Date(toValue).getTime() : null;
+            const from = fromValue ? parseWIBDateTimeInput(fromValue) : null;
+            const to = toValue ? parseWIBDateTimeInput(toValue) : null;
             if ((fromValue && !Number.isFinite(from)) || (toValue && !Number.isFinite(to))) {
                 $('logRangeInfo').textContent = 'Tanggal atau jam tidak valid. Periksa kembali rentang waktu.';
                 return false;
@@ -2048,25 +2084,25 @@
         let historyLoadedOnce = false;
         let historyLastId = 0;
 
-        // TiDB menyimpan measured_at/received_at sebagai DATETIME (waktu dinding WIB).
-        // Driver MySQL mengirim objek Date yang kemudian menjadi string ISO berakhiran
-        // "Z". Untuk kolom DATETIME, akhiran Z tersebut bukan zona waktu pengukuran;
-        // itu hanya hasil serialisasi JavaScript. Karena itu jam harus dipertahankan
-        // sebagai waktu lokal browser agar cocok dengan filter datetime-local (WIB).
+        // measured_at/received_at di TiDB adalah DATETIME berisi jam WIB tanpa zona.
+        // Jika mysql2 menserialisasikan DATETIME menjadi ISO ...Z, akhiran Z itu bukan
+        // zona pengukuran; komponen jamnya tetap ditafsirkan sebagai waktu dinding WIB.
         function parseTidbHistoryDateTime(value) {
             if (value === null || value === undefined || value === '') return null;
+            if (value instanceof Date) return Number.isNaN(value.getTime()) ? null : value;
             const raw = String(value).trim();
             const match = raw.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2}):(\d{2})(?:\.(\d{1,3}))?Z?$/i);
             if (match) {
                 const [, year, month, day, hour, minute, second, fraction = '0'] = match;
                 const milliseconds = Number((fraction + '000').slice(0, 3));
-                const date = new Date(
+                const wallClockAsUtc = Date.UTC(
                     Number(year), Number(month) - 1, Number(day),
                     Number(hour), Number(minute), Number(second), milliseconds
                 );
+                const date = new Date(wallClockAsUtc - WIB_OFFSET_MS);
                 return Number.isNaN(date.getTime()) ? null : date;
             }
-            const parsed = new Date(raw);
+            const parsed = new Date(raw); // ISO dengan offset eksplisit: parse sebagai instant.
             return Number.isNaN(parsed.getTime()) ? null : parsed;
         }
 
@@ -2108,9 +2144,9 @@
         let historyWriteErrorShown = false;
 
         function toSqlDateTimeFromDate(date) {
-            const pad = value => String(value).padStart(2, '0');
-            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ` +
-                `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+            const parts = getWIBDateParts(date);
+            if (!parts) throw new Error('Waktu pengukuran tidak valid');
+            return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}:${parts.second}`;
         }
 
         function buildHistoryApiPayload(message, voltageValues, currentValues, measuredDate) {
@@ -2252,7 +2288,7 @@
                 if (note) note.textContent = 'Pilih rentang tanggal dan jam, lalu tekan Terapkan untuk mengambil data dari TiDB.';
                 return true;
             }
-            if (fromSql && toSql && new Date(state.filterFrom).getTime() > new Date(state.filterTo).getTime()) {
+            if (fromSql && toSql && parseWIBDateTimeInput(state.filterFrom) > parseWIBDateTimeInput(state.filterTo)) {
                 showToast('warning', 'Waktu mulai tidak boleh melewati waktu akhir.');
                 return;
             }
@@ -2424,7 +2460,7 @@
         function formatHistoricalRangeLabel() {
             const fromLabel = state.filterFrom || 'awal data';
             const toLabel = state.filterTo || 'data terbaru';
-            return `${state.filterChannel === 'all' ? 'Semua kanal' : `CH${state.filterChannel}`} • ${fromLabel.replace('T', ' ')} sampai ${toLabel.replace('T', ' ')}`;
+            return `${state.filterChannel === 'all' ? 'Semua kanal' : `CH${state.filterChannel}`} • ${fromLabel.replace('T', ' ')} sampai ${toLabel.replace('T', ' ')} WIB`; 
         }
 
         // Mode live hanya meminta history_id yang lebih baru, bukan mengunduh ulang rentang.
@@ -2482,7 +2518,7 @@
                             if ($('historicalRangeFrom')) $('historicalRangeFrom').value = state.filterFrom;
                         }
                     }
-                    const cutoff = state.filterFrom ? new Date(state.filterFrom).getTime() : -Infinity;
+                    const cutoff = state.filterFrom ? parseWIBDateTimeInput(state.filterFrom) : -Infinity;
                     merged = merged.filter(row => getRowTimestamp(row) >= cutoff);
                     state.historicalData = merged.sort((a, b) => getRowTimestamp(a) - getRowTimestamp(b));
                     historicalTableDataRevision++;
@@ -2525,7 +2561,7 @@
         function getFilteredData() {
             let data = getAllHistoricalData();
             if (state.filterFrom) {
-                const from = new Date(state.filterFrom).getTime();
+                const from = parseWIBDateTimeInput(state.filterFrom);
                 data = data.filter(row => getRowTimestamp(row) >= from);
             }
             if (state.filterTo) {
@@ -2533,7 +2569,7 @@
                 // jika input hanya sampai menit, sertakan seluruh menit akhir.
                 const hasSeconds = /T\d{2}:\d{2}:\d{2}$/.test(String(state.filterTo));
                 const endPadding = hasSeconds ? 999 : 59999;
-                const to = new Date(state.filterTo).getTime() + endPadding;
+                const to = parseWIBDateTimeInput(state.filterTo) + endPadding;
                 data = data.filter(row => getRowTimestamp(row) <= to);
             }
             if (state.filterChannel !== 'all') {
@@ -2791,8 +2827,8 @@
                 return;
             }
 
-            const fromText = state.filterFrom ? formatDateTime24(new Date(state.filterFrom), true) : 'awal data';
-            const toText = state.filterTo ? formatDateTime24(new Date(state.filterTo), true) : 'data terbaru';
+            const fromText = state.filterFrom ? formatDateTime24(new Date(parseWIBDateTimeInput(state.filterFrom)), true) : 'awal data';
+            const toText = state.filterTo ? formatDateTime24(new Date(parseWIBDateTimeInput(state.filterTo)), true) : 'data terbaru';
             const channelText = state.filterChannel === 'all' ? 'Semua kanal' : `CH${state.filterChannel}`;
             $('allRangeSummary').textContent = `${channelText} • ${fromText} sampai ${toText} • ${allRangeModalData.length.toLocaleString('id-ID')} sampel`;
             $('allRangeScroll').scrollTop = 0;
@@ -2965,8 +3001,8 @@
             container.innerHTML = '';
             const fromValue = $('logFrom')?.value;
             const toValue = $('logTo')?.value;
-            const from = fromValue ? new Date(fromValue).getTime() : -Infinity;
-            const to = toValue ? new Date(toValue).getTime() : Infinity;
+            const from = fromValue ? parseWIBDateTimeInput(fromValue) : -Infinity;
+            const to = toValue ? parseWIBDateTimeInput(toValue) : Infinity;
             if (fromValue && toValue && from > to) {
                 $('logRangeInfo').textContent = 'Rentang tidak valid: waktu Dari melewati waktu Sampai.';
                 return;
@@ -3079,9 +3115,7 @@
         function formatChartTime(row) {
             const timestamp = getRowTimestamp(row);
             if (!Number.isFinite(timestamp)) return '';
-            const d = new Date(timestamp);
-            const pad = n => String(n).padStart(2, '0');
-            return `${pad(d.getHours())}.${pad(d.getMinutes())}`;
+            return formatTime24(new Date(timestamp), false).replace(':', '.');
         }
 
         function renderMainCharts() {
@@ -3198,8 +3232,10 @@
             const labels = chartData.map(row => {
                 const t = getRowTimestamp(row);
                 if (!Number.isFinite(t)) return '';
-                const d = new Date(t);
-                return `${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+                const datePart = new Intl.DateTimeFormat('id-ID', {
+                    timeZone: APP_TIME_ZONE, day: '2-digit', month: '2-digit'
+                }).format(new Date(t));
+                return `${datePart} ${formatTime24(new Date(t), false)}`;
             });
             for (let index = 0; index < 4; index++) {
                 const channel = index + 1;
@@ -3281,7 +3317,7 @@
                 });
 
                 const link = document.createElement('a');
-                link.download = `mfc_grafik_CH${channels[0]}_CH${channels[1]}_${new Date().toISOString().slice(0,10)}.png`;
+                link.download = `mfc_grafik_CH${channels[0]}_CH${channels[1]}_${localDateTimeValue(new Date()).slice(0,10)}.png`;
                 link.href = output.toDataURL('image/png');
                 link.click();
                 showToast('success', `Grafik CH${channels[0]} dan CH${channels[1]} berhasil diunduh.`);
@@ -3307,24 +3343,24 @@
                 $('csvDurationEndPreview').value = '';
                 return null;
             }
-            const [year, month, day] = date.split('-').map(Number);
-            const [hour, minute] = start.split(':').map(Number);
-            const begin = new Date(year, month - 1, day, hour, minute, 0, 0);
-            const finish = new Date(begin.getTime() + hours * 3600000);
-            const pad = value => String(value).padStart(2, '0');
-            const endText = `${finish.getFullYear()}-${pad(finish.getMonth()+1)}-${pad(finish.getDate())} ${pad(finish.getHours())}:${pad(finish.getMinutes())}`;
-            $('csvDurationEndPreview').value = endText;
-            return { from: `${date}T${start}`, to: `${finish.getFullYear()}-${pad(finish.getMonth()+1)}-${pad(finish.getDate())}T${pad(finish.getHours())}:${pad(finish.getMinutes())}` };
+            const beginMs = parseWIBDateTimeInput(`${date}T${start}:00`);
+            if (!Number.isFinite(beginMs) || !Number.isFinite(hours) || hours < 1 || hours > 10) {
+                $('csvDurationEndPreview').value = '';
+                return null;
+            }
+            const finish = new Date(beginMs + hours * 3600000);
+            const finishValue = localDateTimeValue(finish).slice(0, 16);
+            $('csvDurationEndPreview').value = finishValue.replace('T', ' ');
+            return { from: `${date}T${start}`, to: finishValue };
         }
         $('csvExportMode')?.addEventListener('change', setCsvExportMode);
         ['csvDurationDate','csvDurationStart','csvDurationHours'].forEach(id => $(id)?.addEventListener('change', updateCsvDurationEnd));
         $('downloadCSV')?.addEventListener('click', () => {
             $('csvRangeFrom').value = state.filterFrom || '';
             $('csvRangeTo').value = state.filterTo || '';
-            const now = new Date();
-            const pad = value => String(value).padStart(2, '0');
-            $('csvDurationDate').value = `${now.getFullYear()}-${pad(now.getMonth()+1)}-${pad(now.getDate())}`;
-            $('csvDurationStart').value = `${pad(now.getHours())}:00`;
+            const nowWib = localDateTimeValue(new Date());
+            $('csvDurationDate').value = nowWib.slice(0, 10);
+            $('csvDurationStart').value = `${nowWib.slice(11, 13)}:00`;
             $('csvDurationHours').value = '1';
             updateCsvDurationEnd();
             $('csvExportMode').value = 'range';
@@ -3401,8 +3437,8 @@
                 toValue = $('csvRangeTo')?.value || '';
             }
             if (!fromValue || !toValue) { showToast('warning', 'Lengkapi tanggal dan jam awal serta akhir.'); return; }
-            const fromMs = new Date(fromValue).getTime();
-            const toMs = new Date(toValue).getTime();
+            const fromMs = parseWIBDateTimeInput(fromValue);
+            const toMs = parseWIBDateTimeInput(toValue);
             if (!Number.isFinite(fromMs) || !Number.isFinite(toMs) || fromMs >= toMs) {
                 showToast('warning', 'Rentang waktu tidak valid. Waktu akhir harus setelah waktu awal.'); return;
             }
@@ -3445,8 +3481,8 @@
 
             const fromSql = toHistoryApiDateTime(fromValue, false);
             const toSql = toHistoryApiDateTime(toValue, true);
-            const fromTime = new Date(fromValue).getTime();
-            const toTime = toValue ? new Date(toValue).getTime() : null;
+            const fromTime = parseWIBDateTimeInput(fromValue);
+            const toTime = toValue ? parseWIBDateTimeInput(toValue) : null;
 
             if (!fromSql || (toValue && !toSql) || !Number.isFinite(fromTime) || (toValue && !Number.isFinite(toTime))) {
                 showToast('warning', 'Tanggal atau waktu tidak valid. Periksa kembali rentang khusus.');
@@ -3642,11 +3678,11 @@
         function formatLastMeasurementDateTime(date) {
             const d = date instanceof Date ? date : new Date(date);
             if (Number.isNaN(d.getTime())) return 'Waktu tidak valid';
-
-            const pad = n => String(n).padStart(2, '0');
-            // Format sesuai desain: DD/MM/YYYY HH.MM.SS
-            return `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()} ` +
-                   `${pad(d.getHours())}.${pad(d.getMinutes())}.${pad(d.getSeconds())}`;
+            // Format WIB sesuai desain: DD/MM/YYYY HH.MM.SS
+            const datePart = new Intl.DateTimeFormat('id-ID', {
+                timeZone: APP_TIME_ZONE, day: '2-digit', month: '2-digit', year: 'numeric'
+            }).format(d);
+            return `${datePart} ${formatTime24(d, true).replace(/:/g, '.')}`;
         }
 
         function updateLastMeasurementDisplay() {
@@ -3665,8 +3701,11 @@
         function parseHistoricalTime(value) {
             if (!value) return NaN;
             const m = String(value).match(/(\d{2})\/(\d{2})\/(\d{4})[, ]+([0-2]\d):([0-5]\d)(?::([0-5]\d))?/);
-            if (!m) return new Date(value).getTime();
-            return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(m[4]), Number(m[5]), Number(m[6] || 0)).getTime();
+            if (!m) {
+                const parsed = parseTidbHistoryDateTime(value);
+                return parsed ? parsed.getTime() : NaN;
+            }
+            return Date.UTC(Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(m[4]), Number(m[5]), Number(m[6] || 0)) - WIB_OFFSET_MS;
         }
 
         function updateClock() {
@@ -3790,7 +3829,7 @@
                 if (percentEl) percentEl.textContent = '--';
                 if (barEl) { barEl.style.width = '0%'; barEl.style.background = '#dc2626'; }
                 if (detailEl) detailEl.textContent = 'ESP32 melaporkan SD Card tidak tersedia atau gagal dibaca.';
-                if (updateEl) updateEl.textContent = 'Pembaruan terakhir: ' + new Date().toLocaleTimeString('id-ID', {hour12:false});
+                if (updateEl) updateEl.textContent = 'Pembaruan terakhir: ' + new Date().toLocaleTimeString('id-ID', { timeZone: APP_TIME_ZONE, hour12:false });
                 return;
             }
 
@@ -3805,7 +3844,7 @@
                 statusEl.className = 'status-badge warning';
                 statusEl.innerHTML = '<i class="fas fa-exclamation-circle"></i> Data belum lengkap';
                 if (detailEl) detailEl.textContent = 'SD Card terdeteksi, tetapi data kapasitas belum lengkap.';
-                if (updateEl) updateEl.textContent = 'Pembaruan terakhir: ' + new Date().toLocaleTimeString('id-ID', {hour12:false});
+                if (updateEl) updateEl.textContent = 'Pembaruan terakhir: ' + new Date().toLocaleTimeString('id-ID', { timeZone: APP_TIME_ZONE, hour12:false });
                 return;
             }
 
@@ -3820,7 +3859,7 @@
                 barEl.style.background = percent >= 95 ? '#dc2626' : percent >= 90 ? '#d97706' : 'var(--unand-green)';
             }
             if (detailEl) detailEl.textContent = `${formatStorageBytes(normalizedFree)} ruang tersedia dari ${formatStorageBytes(total)}.`;
-            if (updateEl) updateEl.textContent = 'Pembaruan terakhir: ' + new Date().toLocaleTimeString('id-ID', {hour12:false});
+            if (updateEl) updateEl.textContent = 'Pembaruan terakhir: ' + new Date().toLocaleTimeString('id-ID', { timeZone: APP_TIME_ZONE, hour12:false });
 
             if (percent >= 95 || normalizedFree <= total * 0.05) {
                 statusEl.className = 'status-badge error';
@@ -3926,7 +3965,7 @@
             if ($('tidbCapacityUpdated')) {
                 $('tidbCapacityUpdated').textContent = Number.isNaN(measuredAt.getTime())
                     ? 'Waktu tidak tersedia'
-                    : measuredAt.toLocaleString('id-ID', { hour12: false });
+                    : measuredAt.toLocaleString('id-ID', { timeZone: APP_TIME_ZONE, hour12: false });
             }
 
             if (data.status === 'normal') setTiDBStatusBadge('normal');
@@ -4032,7 +4071,7 @@
             setDeviceField('devSystemType', d.system_type);
             setDeviceField('devProtocol', d.mqtt_protocol);
             const updated = $('deviceInfoUpdated');
-            if (updated) updated.textContent = 'Identitas diperbarui: ' + new Date().toLocaleTimeString('id-ID', {hour12:false});
+            if (updated) updated.textContent = 'Identitas diperbarui: ' + new Date().toLocaleTimeString('id-ID', { timeZone: APP_TIME_ZONE, hour12:false });
         }
 
         function connectMQTT() {
