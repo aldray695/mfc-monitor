@@ -2318,7 +2318,12 @@
                     return id && !previousHistoryIds.has(id);
                 });
                 if (hasActuallyNewHistoryRow) historicalTableDataRevision++;
-                historyLastId = rawRows.reduce((max, row) => Math.max(max, Number(row.history_id) || 0), 0);
+                // Pertahankan high-water mark global dari endpoint latest; baris dalam
+                // rentang waktu bisa memiliki ID lebih kecil karena replay/backfill.
+                historyLastId = Math.max(
+                    Number(historyLastId) || 0,
+                    rawRows.reduce((max, row) => Math.max(max, Number(row.history_id) || 0), 0)
+                );
                 historyLoadedOnce = true;
                 historyLastSyncAt = new Date();
                 state.currentPage = 1;
@@ -2376,15 +2381,39 @@
             historyLiveMode = true;
             historyQuickMinutes = Number(minutes);
             state.filterChannel = $('filterChannel')?.value || 'all';
-            const from = new Date(Date.now() - historyQuickMinutes * 60000);
+
+            // Jangan memakai Date.now() sebagai acuan awal: ESP32 bisa offline atau
+            // sedang mengirim ulang data SD Card yang timestamp-nya lebih lama.
+            // Ambil timestamp pengukuran terakhir yang benar-benar tersimpan di TiDB.
+            let anchorDate = null;
+            try {
+                const latest = await fetchHistoryPage({ latest: '1', limit: '1', offset: '0' });
+                if (latest.mode !== 'latest') {
+                    throw new Error('API histori belum mendukung pencarian data terbaru (latest=1). Deploy history.js yang diperbarui.');
+                }
+                historyLastId = Number(latest.latest_history_id || 0);
+                const latestRow = Array.isArray(latest.data) ? latest.data[0] : null;
+                if (latestRow) {
+                    anchorDate = parseTidbHistoryDateTime(latestRow.measured_at || latestRow.received_at);
+                }
+            } catch (error) {
+                console.error('MFC LATEST HISTORY ANCHOR ERROR:', error);
+                updateHistoricalRangeNote(`Tidak dapat membaca timestamp terakhir dari TiDB: ${error.message || error}`);
+                showToast('error', 'Gagal menentukan data historis terbaru. Pastikan history.js versi terbaru sudah di-deploy.');
+                return false;
+            }
+
+            // Tabel masih kosong: gunakan waktu saat ini sebagai fallback awal.
+            if (!anchorDate || !Number.isFinite(anchorDate.getTime())) anchorDate = new Date();
+            const from = new Date(anchorDate.getTime() - historyQuickMinutes * 60000);
             state.filterFrom = localDateTimeValue(from);
             state.filterTo = null;
             state.currentPage = 1;
             if ($('historicalRangeFrom')) $('historicalRangeFrom').value = state.filterFrom;
             if ($('historicalRangeTo')) $('historicalRangeTo').value = '';
             setActivePreset('[data-historical-range]', String(historyQuickMinutes), 'data-historical-range');
-            updateHistoricalRangeNote(`Live dari TiDB • ${historyQuickMinutes < 60 ? historyQuickMinutes + ' menit' : (historyQuickMinutes / 60) + ' jam'} terakhir • diperbarui otomatis setiap 5 detik.`);
-            await syncHistoryFromAPI(showNotice, true);
+            updateHistoricalRangeNote(`LIVE dari TiDB • ${historyQuickMinutes < 60 ? historyQuickMinutes + ' menit' : (historyQuickMinutes / 60) + ' jam'} sebelum data terakhir • pembaruan otomatis setiap 5 detik.`);
+            return await syncHistoryFromAPI(showNotice, true);
         }
 
         function updateHistoricalRangeNote(message) {
@@ -2440,9 +2469,18 @@
                     let merged = Array.from(byId.values());
 
                     if (historyQuickMinutes !== null) {
-                        const rollingFrom = new Date(Date.now() - historyQuickMinutes * 60000);
-                        state.filterFrom = localDateTimeValue(rollingFrom);
-                        if ($('historicalRangeFrom')) $('historicalRangeFrom').value = state.filterFrom;
+                        // Jendela live mengikuti timestamp pengukuran paling baru di data,
+                        // bukan jam browser. Jika tidak ada sampel baru, histori terakhir
+                        // tetap terlihat meskipun ESP32 sedang offline.
+                        const newestMeasuredAt = merged.reduce(
+                            (max, row) => Math.max(max, getRowTimestamp(row)),
+                            -Infinity
+                        );
+                        if (Number.isFinite(newestMeasuredAt)) {
+                            const rollingFrom = new Date(newestMeasuredAt - historyQuickMinutes * 60000);
+                            state.filterFrom = localDateTimeValue(rollingFrom);
+                            if ($('historicalRangeFrom')) $('historicalRangeFrom').value = state.filterFrom;
+                        }
                     }
                     const cutoff = state.filterFrom ? new Date(state.filterFrom).getTime() : -Infinity;
                     merged = merged.filter(row => getRowTimestamp(row) >= cutoff);
